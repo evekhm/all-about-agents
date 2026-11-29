@@ -877,7 +877,7 @@
   <section class="hero" id="intro">
     <div class="hero-card">
       <div class="hero-top">
-        <span class="eyebrow">Episode 03 · AI System Design Interviews · Question 03</span>
+        <span class="eyebrow">All About Agents · Episode 03 · Question 03</span>
         <h1>Production Retail Demand Forecasting and Honest LLM Scoping</h1>
         <p>A retail stakeholder asks if a language model can forecast store-level SKU demand; we cover how retail forecasting works from the ground up and place each model family where it excels.</p>
       </div>
@@ -952,7 +952,7 @@
   forecast_timestamp,
   forecast_value <span class="hl-k">AS</span> p50_demand,                     <span class="hl-c">-- Median (50th percentile) forecast</span>
   prediction_interval_lower_bound <span class="hl-k">AS</span> p10_demand,    <span class="hl-c">-- Lower bound at confidence_level = 0.80</span>
-  prediction_interval_upper_bound <span class="hl-k">AS</span> p90_demand     <span class="hl-c">-- Upper bound (90th percentile safety stock)</span>
+  prediction_interval_upper_bound <span class="hl-k">AS</span> p90_demand     <span class="hl-c">-- Daily marginal P90 bound (use cumulative lead-time window for multi-day safety stock)</span>
 <span class="hl-k">FROM</span>
   <span class="hl-f">AI.FORECAST</span>(
     (<span class="hl-k">SELECT</span> * <span class="hl-k">FROM</span> uncensored_daily_panel),
@@ -1139,7 +1139,7 @@
       <div>
         <span class="sec-badge">Sources</span>
         <h2>References</h2>
-        <p>Primary research papers, engineering benchmarks, and platform documentation cited in this episode.</p>
+        <p>Primary research papers, engineering benchmarks, and platform documentation cited in this question.</p>
       </div>
     </div>
     <div class="sheet-b">

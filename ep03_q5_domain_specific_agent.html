@@ -880,14 +880,14 @@
   <section class="hero" id="intro">
     <div class="hero-card">
       <div class="hero-top">
-        <span class="eyebrow">Episode 03 · AI System Design Interviews · Question 05</span>
+        <span class="eyebrow">All About Agents · Episode 03 · Question 05</span>
         <h1>Building a Lean, Domain-Specific Agent</h1>
         <p>Equipping one lean agent with the specialized capabilities required to understand domain terminology, navigate cross-referenced rules, and handle conflicting information using minimal components.</p>
       </div>
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In this episode, we bring trust controls, model selection, and modern retrieval together to build a lean, domain-specific agent. Starting from a single-agent whiteboard sketch, we harden five policy-specific seams—compiled whole-section RAG, auto-injected defined terms, parameterized DB lookups, deterministic precedence, and verbatim-quote verification—then trace a prior-authorization request and an ADK 2.x workflow.</p>
+        <p>In this episode, we bring trust controls, model selection, and modern retrieval together to build a lean, domain-specific agent. Starting from a single-agent whiteboard sketch, we harden five policy-specific seams—compiled whole-section RAG, auto-injected defined terms, parameterized DB lookups, deterministic precedence, and verbatim-quote verification—then trace a commercial contract-compliance request and an ADK 2.x workflow.</p>
         <p>Review all five topics side by side in the <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>.</p>
       </div>
     </div>
@@ -898,7 +898,7 @@
       <div class="post-prose">
 
         <p>
-          Suppose an enterprise asks us to build a domain-specific agent for a vertical workflow such as policy and prior-authorization verification: evaluating incoming requests against hundreds of domain rulebooks, Master Services Agreements (MSAs), signed addenda, and regional regulations. Three core design questions test whether we know how to turn a generic model into a reliable domain specialist: how we make the agent understand specialized domain terminology and cross-references, how we handle conflicting rules across sources, and how we keep the component count minimal. The examples below move between contract language and healthcare prior authorization, since both rely on the same mechanics.
+          Suppose an enterprise asks us to build a domain-specific agent for a vertical workflow such as contract and policy compliance review: evaluating incoming operational requests against hundreds of Master Services Agreements (MSAs), signed Statements of Work (SOWs), regional data-processing addenda, and statutory rules. Three core design questions test whether we know how to turn a generic model into a reliable domain specialist: how we make the agent understand specialized domain terminology and cross-references, how we handle conflicting rules across sources, and how we keep the component count minimal. (<a href="ep03_q1_enterprise_llm_trust.html#sec-3">Question 01, Section 3</a> works through a regulated clinical prior-authorization case under the stricter split where the model extracts quoted facts and declarative rules decide.)
         </p>
 
         <h2 id="sec-1">1. Starting from a Clean Single-Agent Whiteboard Sketch</h2>
@@ -929,7 +929,7 @@
   </defs>
 
     <rect x="14" y="14" width="892" height="392" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
-    <text class="zl" x="34" y="42">FIGURE 5A · INITIAL WHITEBOARD SKETCH · STRONG SINGLE-AGENT BACKBONE</text>
+    <text class="zl" x="34" y="42">FIGURE 1 · INITIAL WHITEBOARD SKETCH · STRONG SINGLE-AGENT BACKBONE</text>
 
     <!-- Top Ingress + Gateway -->
     <rect class="b-code" x="150" y="56" width="230" height="46" rx="8"/>
@@ -1013,9 +1013,9 @@
         <ol>
           <li><strong>Optional <code>SKILL.md</code> lookup vs. automatic per-contract <code>&lt;defined_terms&gt;</code> injection:</strong> Keep global review instructions in <code>SKILL.md</code>, while moving contract-specific Defined Terms into an indexed glossary injected automatically in code, since a model seeing an everyday English word like <em>"Affiliate"</em> or <em>"Customer"</em> assumes it knows the meaning and skips calling a terminology file, and a flat Markdown file covering hundreds of contracts outgrows the agent's file-read limit.</li>
           <li><strong>Generic <code>RAG</code> box vs. an Offline Policy Compiler:</strong> Compile section trees, table headers, <code>effective_date</code> scope, and 1-hop cross-references deterministically before runtime so <em>"Notwithstanding Section 4.2, see Schedule B"</em> never arrives cut in half.</li>
-          <li><strong>Direct <code>LLM Agent → DB</code> arrow vs. parameterized read-only tools + intake quarantine:</strong> Front the database with typed, read-only parameterized queries scoped to the caller/tenant (<a href="ep01_securing_agent_to_database.html">Episode 01</a>), and parse untrusted uploaded claim text in a toolless step first.</li>
-          <li><strong>Self-reported model <code>confidence</code> float vs. quote checks + precedence code + <code>CONFLICT_ESCALATE</code>:</strong> Generative models frequently emit <code>confidence = 0.95</code> while hallucinating or guessing across contradictory rules; replace raw float trust with server-checked verbatim quotes, deterministic <code>authority_tier</code> precedence in code, and an explicit <code>CONFLICT_ESCALATE</code> status for same-tier contradictions. A model-reported clarity score is kept as a one-way floor: a low value sends the case to <code>HITL</code>, and approval still rests on verified quotes.</li>
-          <li><strong>Single exit to <code>HITL</code> vs. three-way exit + Audit Store:</strong> Split the exit of <code>Verify Using Code</code> three ways: clean verified approvals write an immutable <code>AdjudicationRecord</code>, missing evidence returns a checklist to the requester, and denials, conflicts, missing referenced schedules, and low-clarity cases route to <code>HITL</code>.</li>
+          <li><strong>Direct <code>LLM Agent → DB</code> arrow vs. parameterized read-only tools + intake quarantine:</strong> Front the database with typed, read-only parameterized queries scoped to the caller/tenant (<a href="ep01_securing_agent_to_database.html">Episode 01</a>), and parse untrusted uploaded request prose in a separate toolless <code>Quarantined LLM</code> step first (<a href="ep02_designing_agentic_systems.html">Episode 02</a>).</li>
+          <li><strong>Self-reported model <code>confidence</code> float vs. checkable signals in code:</strong> Generative models frequently emit <code>confidence = 0.95</code> while hallucinating or guessing across contradictory rules (<a href="ep03_q1_enterprise_llm_trust.html#layer-d">Question 01, Layer D</a>). Replace raw float routing with checkable signals verified in code: exact verbatim-quote span matching against the compiled source text, unresolved cross-reference checks, deterministic <code>authority_tier</code> precedence, and an explicit <code>CONFLICT_ESCALATE</code> status for same-tier contradictions.</li>
+          <li><strong>Single exit to <code>HITL</code> vs. three-way exit + Audit Store:</strong> Split the exit of <code>Verify Using Code</code> three ways: clean verified approvals write an immutable <code>AdjudicationRecord</code>, missing evidence returns a checklist to the requester, and denials, unverified quotes, same-tier conflicts, and missing referenced schedules route to <code>HITL</code>.</li>
         </ol>
 
         <h2 id="sec-2">2. Making the Agent Understand Specialized Domain Language and Cross-References</h2>
@@ -1023,7 +1023,7 @@
           Legal and regulatory prose breaks standard semantic chunking in four specific ways. First, capitalized <strong>Defined Terms</strong> (such as <em>"Affiliate"</em>, <em>"Customer Data"</em>, <em>"Permitted Subprocessor"</em>, or <em>"Material Adverse Effect"</em>) carry bespoke definitions in Section 1 or a separate Glossary that routinely narrow or invert ordinary dictionary meanings; LegalBench treats this kind of interpretation as a task category of its own (<a href="https://arxiv.org/abs/2308.11462" target="_blank" rel="noopener">Guha et al., NeurIPS 2023</a>). Second, <strong>cross-references and carve-outs</strong> split a single logical rule across distant sections or external schedules (<em>"Notwithstanding Section 4.2, and subject to Exhibit B..."</em>); reading Section 4.2 alone produces the exact opposite verdict. Third, <strong>effective dates and jurisdictional scope</strong> mean two 98%-similar policy versions coexist in storage while only one was legally in force on the event date. Fourth, <strong>numeric thresholds and code ranges</strong> (<em>"Applies to procedure codes 10000–69999"</em> or embedded fee tables) never match literal token queries for <code>10021</code> unless parsed structurally.
         </p>
         <p>
-          Solve document structure <em>once</em> at ingestion time using an <strong>Offline Deterministic Policy Compiler</strong> (zero LLM chunking calls), paired with structured context assembly at runtime:
+          Building on the structure-aware parsing and hybrid search foundation in <a href="ep03_q4_modern_rag_pairings.html">Question 04</a>, solve legal and policy structure <em>once</em> at ingestion time using an <strong>Offline Deterministic Policy Compiler</strong> (zero LLM chunking calls), paired with structured context assembly at runtime:
         </p>
         <ul>
           <li><strong>100%-Coverage Structural Clause &amp; Table Parsing:</strong> Parse native <code>.docx</code> XML and PDF layout into intact numbered clauses carrying full heading breadcrumbs (<code>MSA &gt; Art. 8 Liability &gt; 8.4 Data Breach Carve-Out</code>), repeat column headers on every split table block, and index numeric/code ranges for exact bounds checking. Block import automatically if any line of raw text is dropped.</li>
@@ -1096,10 +1096,10 @@
           Keep the exact single-agent spine from <em>Figure 1</em> inside <strong>one deterministic workflow service</strong>, growing it in place into <em>Figure 2</em>:
         </p>
         <ol>
-          <li><strong>Ingress + Guard + Agent Gateway &amp; Model Armor:</strong> Authenticates the caller, filters active policy scope by <code>effective_date</code> and <code>jurisdiction</code>, screens inputs for prompt injection via Model Armor, and (whenever intake arrives as raw unstructured prose) runs a single toolless <code>CaseFacts</code> extraction pass. When intake arrives from a structured form or API, that extra parse disappears completely, leaving <strong>just one LLM role</strong> in the entire architecture.</li>
-          <li><strong>Hardened Three-Source Context Assembly (<code>DB via MCP Tool</code> + <code>Compiled RAG</code> + <code>SKILL.md / Glossary</code>):</strong> Parameterized read-only SQL fetches live customer or claim records under tenant row ACLs; Compiled RAG loads the active whole policy sections and 1-hop cited clauses; <code>SKILL.md</code> supplies the global review rubric while plain code automatically injects the per-contract <code>&lt;defined_terms&gt;</code> block.</li>
+          <li><strong>Ingress + Guard + Agent Gateway &amp; Model Armor:</strong> Authenticates the caller, filters active policy scope by <code>effective_date</code> and <code>jurisdiction</code>, screens inputs for prompt injection via Model Armor, and (whenever intake arrives as raw unstructured prose) delegates extraction to an optional toolless <code>Quarantined LLM</code> pass (<a href="ep02_designing_agentic_systems.html">Episode 02</a>). When intake arrives from a structured form or API, that intake LLM disappears completely, leaving <strong>just one LLM role</strong> in the entire architecture.</li>
+          <li><strong>Hardened Three-Source Context Assembly (<code>DB via MCP Tool</code> + <code>Compiled RAG</code> + <code>SKILL.md / Glossary</code>):</strong> Parameterized read-only SQL fetches live customer or account records under caller-identity tenant row ACLs (<a href="ep01_securing_agent_to_database.html">Episode 01</a>); Compiled RAG loads the active whole policy sections and 1-hop cited clauses; <code>SKILL.md</code> supplies the global review rubric while plain code automatically injects the per-contract <code>&lt;defined_terms&gt;</code> block.</li>
           <li><strong>Single Policy LLM Agent + Egress Gateway Screen:</strong> Evaluates <code>CaseFacts</code> against each routed policy in a clean single turn (<code>0</code> write tools, <code>include_contents="none"</code>), and emits the typed <code>Status &amp; Resources</code> schema with <code>verbatim_quote</code> placed ahead of <code>status</code> (<code>PASS</code>, <code>FAIL</code>, <code>MISSING_EVIDENCE</code>, <code>NOT_APPLICABLE</code>, <code>DEFERRED_TO_LINK</code>, or <code>CONFLICT_ESCALATE</code>), which then passes through egress Model Armor.</li>
-          <li><strong>Verify Using Code → Three-Way Exit (<code>Immutable Audit Store</code>, <code>Pend for Evidence</code>, <code>HITL Domain Escalation</code>):</strong> Plain Python checks that every <code>verbatim_quote</code> appears in the source policy text, follows at most one bounded <code>DEFERRED_TO_LINK</code> hop, applies deterministic <code>authority_tier</code> precedence (<code>Statute &gt; Signed SOW/Addendum &gt; MSA &gt; Global</code>), writes clean approvals to the <code>Immutable Audit Store</code>, returns a checklist to the requester on <code>MISSING_EVIDENCE</code>, and routes denials (<code>FAIL</code>), <code>CONFLICT_ESCALATE</code>, <code>MISSING_REFERENCED_DOC</code>, or low-clarity cases to <code>HITL Domain Escalation</code>. Code raises <code>CONFLICT_ESCALATE</code> itself when two findings at the same <code>authority_tier</code> disagree, alongside any conflict the agent flags inside a single policy.</li>
+          <li><strong>Verify Using Code → Three-Way Exit (<code>Immutable Audit Store</code>, <code>Pend for Evidence</code>, <code>HITL Domain Escalation</code>):</strong> Plain Python checks that every <code>verbatim_quote</code> appears in the source policy text, follows at most one bounded <code>DEFERRED_TO_LINK</code> hop, applies deterministic <code>authority_tier</code> precedence (<code>Statute &gt; Signed SOW/Addendum &gt; MSA &gt; Global</code>), writes clean approvals to the <code>Immutable Audit Store</code>, returns a checklist to the requester on <code>MISSING_EVIDENCE</code>, and routes denials (<code>FAIL</code>), unverified quotes, <code>CONFLICT_ESCALATE</code>, or <code>MISSING_REFERENCED_DOC</code> to <code>HITL Domain Escalation</code>. Code raises <code>CONFLICT_ESCALATE</code> itself when two findings at the same <code>authority_tier</code> disagree, alongside any conflict the agent flags inside a single policy.</li>
         </ol>
 
         
@@ -1125,7 +1125,7 @@
   </defs>
 
     <rect x="14" y="14" width="892" height="640" rx="14" style="fill:var(--panel-2);stroke:var(--good);stroke-width:2"/>
-    <text class="zl" x="34" y="42" style="fill:var(--good)">FIGURE 5B · SINGLE-AGENT SKETCH HARDENED IN PLACE · SAME SPINE + FIVE POLICY UPGRADES</text>
+    <text class="zl" x="34" y="42" style="fill:var(--good)">FIGURE 2 · SINGLE-AGENT SKETCH HARDENED IN PLACE · SAME SPINE + FIVE POLICY UPGRADES</text>
 
     <!-- Added Top Band: Offline Deterministic Policy Compiler -->
     <rect class="b-store" x="32" y="56" width="856" height="82" rx="9"/>
@@ -1133,10 +1133,13 @@
     <text class="t-b" x="50" y="101">100% Clause &amp; Table-Header Parser  +  Per-Policy Defined-Terms Index  +  1-Hop Citation &amp; Authority-Tier Registry</text>
     <text class="t-s" x="50" y="123">Compiles .docx/.pdf structure once; stamps effective_date, authority_tier (Statute &gt; SOW &gt; MSA &gt; Global) &amp; missing refs</text>
 
-    <!-- Top-Left Ingress + Guard -> Agent Gateway + Model Armor (Preserved from Sketch + Hardened) -->
-    <rect class="b-code" x="32" y="156" width="320" height="68" rx="8"/>
-    <text class="t-b" x="192" y="181" text-anchor="middle">Ingress + Guard (+ Intake Parse)</text>
-    <text class="t-s" x="192" y="202" text-anchor="middle">Auth, date scope, missing-ref &amp; CaseFacts</text>
+    <!-- Top-Left Ingress + Guard (deterministic) + Optional Quarantined Intake LLM (purple) -->
+    <rect class="b-code" x="32" y="156" width="166" height="68" rx="8"/>
+    <text class="t-b" x="115" y="181" text-anchor="middle">Ingress + Guard</text>
+    <text class="t-s" x="115" y="202" text-anchor="middle">Auth, date &amp; refs</text>
+    <rect class="b-model" x="206" y="156" width="146" height="68" rx="8"/>
+    <text class="t-b" x="279" y="181" text-anchor="middle">Intake LLM (opt.)</text>
+    <text class="t-s" x="279" y="202" text-anchor="middle">Toolless CaseFacts</text>
 
     <line x1="192" y1="224" x2="192" y2="242" class="flow" marker-end="url(#arr-ink)"/>
 
@@ -1180,8 +1183,8 @@
     <text class="t-s" x="779" y="335" text-anchor="middle">  source policy text</text>
     <text class="t-s" x="779" y="358" text-anchor="middle">• Precedence rank:</text>
     <text class="t-s" x="779" y="377" text-anchor="middle">  Statute &gt; SOW &gt; MSA</text>
-    <text class="t-s" x="779" y="400" text-anchor="middle">• Calibrated clarity</text>
-    <text class="t-s" x="779" y="419" text-anchor="middle">  floor check</text>
+    <text class="t-s" x="779" y="400" text-anchor="middle">• Unresolved-ref &amp;</text>
+    <text class="t-s" x="779" y="419" text-anchor="middle">  same-tier conflict</text>
     <text class="t-m-g" x="779" y="446" text-anchor="middle">UPGRADE 4 · CODE GATE</text>
 
     <!-- Upward Exit from Verify Using Code -> HITL (Preserved!) -->
@@ -1189,7 +1192,7 @@
     <rect class="node-bad" x="634" y="156" width="254" height="82" rx="9"/>
     <text class="t-b" x="761" y="182" text-anchor="middle">HITL Domain Escalation</text>
     <text class="t-s" x="761" y="203" text-anchor="middle">Denial, same-tier conflict,</text>
-    <text class="t-s" x="761" y="222" text-anchor="middle">missing schedule, low clarity</text>
+    <text class="t-s" x="761" y="222" text-anchor="middle">missing schedule, bad quote</text>
 
     <!-- Downward Exit from Verify Using Code -> Resolved Decision + Audit Store (Upgrade 5) -->
     <line x1="779" y1="466" x2="779" y2="496" class="flow-g" marker-end="url(#arr-good)"/>
@@ -1245,62 +1248,66 @@
 </div>
 
 
-        <h2 id="sec-5">5. Worked Example: How RAG Drives a Prior Authorization Check</h2>
+        <h2 id="sec-5">5. Worked Example: How Compiled RAG Drives a Contract Compliance Check</h2>
         <p>
-          To see what <code>Compiled RAG</code> actually does step by step, trace a single prior authorization request: a clinic requests a <strong>lumbar spine MRI (<code>CPT 72148</code>)</strong> for a patient on a Texas PPO plan (<code>service_date = 2026-11-15</code>), attaching a short clinical note (<em>"low back pain for 3 weeks, tried ibuprofen"</em>, with the neurological exam page omitted). We need to answer two exact questions: <strong>does the request comply with the governing policy</strong>, and <strong>is there enough supporting clinical evidence attached?</strong>
+          To see what <code>Compiled RAG</code> and deterministic precedence do step by step, trace a commercial contract-compliance request: a platform team requests provisioning a backup analytics bucket in <strong><code>us-east1</code></strong> for a German subsidiary (<code>subsidiary = "Acme GmbH"</code>, <code>event_date = "2026-11-15"</code>, <code>data_class = "Customer Data"</code>), with no Standard Contractual Clauses (SCC) transfer addendum attached. We need to answer two exact questions: <strong>which governing contract clause takes precedence</strong>, and <strong>is required supporting documentation missing?</strong>
         </p>
         <ol>
-          <li><strong>Extract Structured Request &amp; Chart Facts (<code>Ingress + Intake Parse</code>):</strong> Parse the form and clinical note into a compact <code>CaseFacts</code> object containing the coded identifiers (<code>cpt_code = "72148"</code>, <code>plan = "TX_PPO"</code>, <code>service_date = "2026-11-15"</code>) alongside the documented clinical facts (<code>pain_weeks = 3</code>, <code>therapies = ["ibuprofen"]</code>, <code>neuro_exam_attached = false</code>). Meanwhile, <code>DB via MCP Tool</code> confirms active member eligibility.</li>
-          <li><strong>Filter Active Policy Scope First (<code>Plain Code</code>):</strong> Before computing any similarity score, restrict the search index to policies where <code>plan == "TX_PPO"</code> and <code>effective_start &lt;= 2026-11-15 &lt;= effective_end</code>. Expired 2024 rules and Medicare policies never enter retrieval.</li>
-          <li><strong>Run Hybrid Code + Indication Search (<code>Compiled RAG</code>):</strong> Query the scoped policies using <strong>exact/range lookup</strong> on <code>CPT 72148</code> (matching <em>Musculoskeletal Imaging Policy <code>MSK-04</code></em>, which covers <code>72141–72158</code>) combined with <strong>BM25 + dense vector + reranking</strong> on the clinical indication (<em>"lumbar MRI uncomplicated low back pain"</em>).</li>
-          <li><strong>Hydrate the Complete Criterion Tree, Linked Addendum, and Defined Terms (<code>Code Context Builder</code>):</strong> Return the <strong>entire governing section</strong> of <code>MSK-04</code> so its <code>AND / OR</code> criteria and red-flag exceptions stay attached: <em>"Approve lumbar MRI when EITHER (a) failed Conservative Therapy is documented OR (b) progressive neurological deficit is documented on exam."</em> Automatically pull any <strong>1-hop linked addendum</strong> (<code>TX-Mandate-2026</code>) and inject <code>&lt;defined_terms&gt;</code> from the glossary (<em>"<code>Conservative Therapy</code>: physician-supervised physical therapy across &gt;= 6 weeks; over-the-counter NSAIDs alone do not satisfy this requirement"</em>).</li>
-          <li><strong>Evaluate Criterion by Criterion with Evidence Status (<code>Single Policy LLM Agent</code>):</strong> Guided by <code>SKILL.md</code>, the agent checks the chart facts against each criterion separately, quoting the exact policy rule first and distinguishing a failed rule from missing chart paperwork: Criterion (a) evaluates to <code>FAIL</code> (3 weeks of ibuprofen vs. 6 weeks of supervised physical therapy), while Criterion (b) evaluates to <code>MISSING_EVIDENCE</code> (the neurological exam page was omitted).</li>
-          <li><strong>Verify Quotes, Apply Precedence, and Route Asymmetric Outcomes (<code>Verify Using Code</code>):</strong> Python verifies that every quoted rule exists verbatim inside <code>MSK-04</code>, applies <code>authority_tier</code> precedence if <code>TX-Mandate-2026</code> modifies <code>MSK-04</code>, and routes by outcome: all-criteria <code>PASS</code> with verified chart spans logs an approval to the <code>Immutable Audit Store</code>; <code>MISSING_EVIDENCE</code> sends a targeted checklist back to the clinic naming the missing neurological exam; clinical denials (<code>FAIL</code>) and same-tier policy conflicts (<code>CONFLICT_ESCALATE</code>) route to <code>HITL</code> clinical review with highlighted quotes side by side. Here criterion (a) fails on the chart as submitted, and because the two criteria are joined by OR, the open criterion (b) can still approve the request, so the case pends for evidence ahead of any denial.</li>
+          <li><strong>Extract Structured Request &amp; Account Facts (<code>Ingress + Guard</code> + <code>DB via MCP Tool</code>):</strong> Structured form fields populate <code>CaseFacts</code> directly (<code>request_id = "CR-2026-8841"</code>, <code>customer_id = "ACME-EU"</code>, <code>subsidiary = "Acme GmbH"</code>, <code>target_region = "us-east1"</code>, <code>scc_addendum_attached = false</code>), so no intake LLM call is needed. Parameterized read-only SQL (<code>DB via MCP Tool</code>, scoped by caller tenant row ACLs) confirms <code>Acme GmbH</code> is a 100%-owned subsidiary under <code>ACME-EU</code>.</li>
+          <li><strong>Filter Active Contract Scope First (<code>Plain Code</code>):</strong> Before computing any similarity score, restrict the search index to active <code>ACME-EU</code> agreements where <code>effective_start &lt;= 2026-11-15 &lt;= effective_end</code> and <code>superseded_by IS NULL</code>. Expired 2024 drafts never enter retrieval.</li>
+          <li><strong>Run Hybrid Clause + Metadata Search (<code>Compiled RAG</code>):</strong> Query the scoped contracts using exact metadata + BM25 + dense vector + reranking on <em>"backup storage region Customer Data Affiliate"</em>. Retrieval returns two active clauses: <code>MSA-2025</code> Section 6.2 (<code>authority_tier = 3</code>, permitting backups in any Tier-1 cloud region) and signed German Data Processing Addendum <code>DE-DPA-2026</code> Section 3.1 (<code>authority_tier = 2</code>).</li>
+          <li><strong>Hydrate Complete Sections, 1-Hop Cross-References, and Defined Terms (<code>Code Context Builder</code>):</strong> Return the entire governing sections intact so carve-outs stay attached (<em>"Notwithstanding MSA Section 6.2, Customer Data of German Affiliates shall remain in europe-west3 (Frankfurt) unless a signed SCC Transfer Addendum is on file."</em>). Plain code auto-injects <code>&lt;defined_terms&gt;</code> from the compiled glossary (<code>"Affiliate"</code>: any legal entity &gt;50% owned by Customer; <code>"Customer Data"</code>: all production records and backup snapshots).</li>
+          <li><strong>Evaluate Clause by Clause with Verbatim Quotes (<code>Single Policy LLM Agent</code>):</strong> Guided by <code>SKILL.md</code>, the agent checks <code>CaseFacts</code> against each hydrated clause separately, copying <code>verbatim_quote</code> before setting status: <code>MSA-2025 §6.2</code> evaluates to <code>PASS</code> (Tier 3), while <code>DE-DPA-2026 §3.1</code> evaluates to <code>MISSING_EVIDENCE</code> (<code>us-east1</code> backup requires a signed SCC Transfer Addendum, which is absent from the request).</li>
+          <li><strong>Verify Quotes, Apply Precedence, and Route Outcomes (<code>Verify Using Code</code>):</strong> Python verifies that both verbatim quotes appear inside the compiled source texts, applies deterministic <code>authority_tier</code> precedence so Tier-2 <code>DE-DPA-2026 §3.1</code> overrides Tier-3 <code>MSA-2025 §6.2</code> (recording <code>overridden_clause_id = "MSA-2025#6.2"</code>), and routes to <code>PEND_FOR_EVIDENCE</code> with a targeted checklist requesting the signed SCC Transfer Addendum. If the requester confirms no SCC exists, the clause becomes <code>FAIL</code> and routes to <code>HITL</code> legal review; if two Tier-2 addenda disagree, code raises <code>CONFLICT_ESCALATE</code> for legal review.</li>
         </ol>
 
         <p>
-          The three compact payloads below trace that exact <code>CPT 72148</code> request across the spine of <em>Figure 2</em>:
+          The three compact payloads below trace request <code>CR-2026-8841</code> across the spine of <em>Figure 2</em>:
         </p>
 
         <div class="chain">
           <div class="link">
-            <header><span>STEP 1 · INTAKE → RAG ROUTER</span>CaseFacts (Request + Chart)</header>
+            <header><span>STEP 1 · INTAKE → RAG ROUTER</span>CaseFacts (Request + Account)</header>
 <pre>{
-  <span class="hl-k">"request_id"</span>: <span class="hl-s">"PA-2026-4190"</span>,
-  <span class="hl-k">"plan"</span>: <span class="hl-s">"TX_PPO"</span>,
-  <span class="hl-k">"service_date"</span>: <span class="hl-s">"2026-11-15"</span>,
-  <span class="hl-k">"cpt_code"</span>: <span class="hl-s">"72148"</span>,
-  <span class="hl-k">"pain_weeks"</span>: <span class="hl-n">3</span>,
-  <span class="hl-k">"therapies"</span>: [<span class="hl-s">"ibuprofen"</span>],
-  <span class="hl-k">"neuro_exam_attached"</span>: <span class="hl-n">false</span>
+  <span class="hl-k">"request_id"</span>: <span class="hl-s">"CR-2026-8841"</span>,
+  <span class="hl-k">"customer_id"</span>: <span class="hl-s">"ACME-EU"</span>,
+  <span class="hl-k">"subsidiary"</span>: <span class="hl-s">"Acme GmbH"</span>,
+  <span class="hl-k">"event_date"</span>: <span class="hl-s">"2026-11-15"</span>,
+  <span class="hl-k">"target_region"</span>: <span class="hl-s">"us-east1"</span>,
+  <span class="hl-k">"data_class"</span>: <span class="hl-s">"Customer Data"</span>,
+  <span class="hl-k">"scc_addendum_attached"</span>: <span class="hl-n">false</span>
 }</pre>
-            <footer>Code scopes RAG to active <code>TX_PPO</code> policies, hits <code>MSK-04</code> via <code>72148</code>, &amp; injects <code>&lt;defined_terms&gt;</code> for <i>Conservative Therapy</i>.</footer>
+            <footer>Code scopes RAG to active <code>ACME-EU</code> contracts, pulls <code>MSA-2025</code> + <code>DE-DPA-2026</code>, &amp; injects <code>&lt;defined_terms&gt;</code> for <i>Affiliate</i> and <i>Customer Data</i>.</footer>
           </div>
           <div class="link">
-            <header><span>STEP 5 · POLICY AGENT → GATE</span>Status &amp; Resources (Per Criterion)</header>
+            <header><span>STEP 5 · POLICY AGENT → GATE</span>Status &amp; Resources (Per Clause)</header>
 <pre>{
-  <span class="hl-k">"resource_doc_id"</span>: <span class="hl-s">"MSK-04"</span>,
-  <span class="hl-k">"verbatim_quote"</span>: <span class="hl-s">"Approve lumbar MRI when EITHER (a) failed Conservative Therapy is documented OR (b) progressive neurological deficit is documented on exam."</span>,
-  <span class="hl-k">"criteria"</span>: [
-    {<span class="hl-k">"id"</span>: <span class="hl-s">"4.1a_conservative_tx"</span>,
-     <span class="hl-k">"status"</span>: <span class="hl-s">"FAIL"</span>},
-    {<span class="hl-k">"id"</span>: <span class="hl-s">"4.1b_neuro_red_flag"</span>,
+  <span class="hl-k">"findings"</span>: [
+    {<span class="hl-k">"resource_doc_id"</span>: <span class="hl-s">"MSA-2025"</span>,
+     <span class="hl-k">"clause_id"</span>: <span class="hl-s">"6.2"</span>,
+     <span class="hl-k">"authority_tier"</span>: <span class="hl-n">3</span>,
+     <span class="hl-k">"status"</span>: <span class="hl-s">"PASS"</span>},
+    {<span class="hl-k">"resource_doc_id"</span>: <span class="hl-s">"DE-DPA-2026"</span>,
+     <span class="hl-k">"clause_id"</span>: <span class="hl-s">"3.1"</span>,
+     <span class="hl-k">"authority_tier"</span>: <span class="hl-n">2</span>,
+     <span class="hl-k">"verbatim_quote"</span>: <span class="hl-s">"Notwithstanding MSA Section 6.2, Customer Data of German Affiliates shall remain in europe-west3 unless a signed SCC Transfer Addendum is on file."</span>,
      <span class="hl-k">"status"</span>: <span class="hl-s">"MISSING_EVIDENCE"</span>}
   ]
 }</pre>
-            <footer>Simplified view: in the full schema each finding carries its own quote, tier, and clarity score. Separates <code>FAIL</code> (3 weeks ibuprofen) from <code>MISSING_EVIDENCE</code> (missing neuro exam page).</footer>
+            <footer>Each finding carries its own verbatim quote and <code>authority_tier</code> before code applies precedence.</footer>
           </div>
           <div class="link">
             <header><span>STEP 6 · VERIFY IN CODE → EXIT</span>Verified Routing Outcome</header>
 <pre>{
-  <span class="hl-k">"quote_verified"</span>: <span class="hl-n">true</span>,
-  <span class="hl-k">"complies_now"</span>: <span class="hl-n">false</span>,
+  <span class="hl-k">"quotes_verified"</span>: <span class="hl-n">true</span>,
+  <span class="hl-k">"governing_clause"</span>: <span class="hl-s">"DE-DPA-2026#3.1"</span>,
+  <span class="hl-k">"overridden_clause_id"</span>: <span class="hl-s">"MSA-2025#6.2"</span>,
   <span class="hl-k">"route"</span>: <span class="hl-s">"PEND_FOR_EVIDENCE"</span>,
   <span class="hl-k">"missing_items"</span>: [
-    <span class="hl-s">"Neurological exam note"</span>
+    <span class="hl-s">"Signed SCC Transfer Addendum"</span>
   ]
 }</pre>
-            <footer>Clean approvals log to Audit Store; missing evidence pends with exact checklist; denials &amp; conflicts go to <code>HITL</code>.</footer>
+            <footer>Tier-2 addendum overrides Tier-3 MSA in code; missing evidence pends with exact checklist; denials &amp; equal-tier conflicts go to <code>HITL</code>.</footer>
           </div>
         </div>
 
@@ -1310,7 +1317,7 @@
 
         <h2 id="sec-6">6. Implementation Sketch: Domain-Specific Policy Agent Workflow in ADK 2.x</h2>
         <p>
-          The ADK 2.x graph below follows <em>Figure 2</em>: <code>ingress_and_guard</code> handles scope filtering, parameterized read-only DB lookup, compiled RAG hydration, and automatic <code>&lt;defined_terms&gt;</code> injection alongside <code>SKILL.md</code>; <code>single_policy_agent</code> runs behind ingress and egress Model Armor callbacks (<code>mode="single_turn"</code>, <code>include_contents="none"</code>, strict Pydantic <code>output_schema</code>); and <code>verify_using_code</code> checks verbatim quotes in Python, applies <code>authority_tier</code> precedence, and splits between <code>write_audit_decision_record</code>, <code>request_missing_evidence</code>, and <code>escalate_to_hitl</code>. The bounded <code>DEFERRED_TO_LINK</code> hop and the helper functions are left out for brevity.
+          The ADK 2.x graph below follows <em>Figure 2</em>: <code>ingress_and_guard</code> handles scope filtering, parameterized read-only DB lookup, compiled RAG hydration, and automatic <code>&lt;defined_terms&gt;</code> injection alongside <code>SKILL.md</code>; <code>single_policy_agent</code> runs behind out-of-process Agent Gateway + Model Armor with optional in-process screening callbacks (<code>include_contents="none"</code>, tools omitted, strict Pydantic <code>output_schema</code>, matching <a href="ep02_designing_agentic_systems.html#appendix-adk">Episode 02</a>); and <code>verify_using_code</code> checks verbatim quotes in Python, applies <code>authority_tier</code> precedence, and splits between <code>write_audit_decision_record</code>, <code>request_missing_evidence</code>, and <code>escalate_to_hitl</code>. The bounded <code>DEFERRED_TO_LINK</code> hop and the helper functions are left out for brevity.
         </p>
       <div class="code-card">
         <div class="code-title">Hardened single-agent policy workflow in ADK 2.x matching Figure 2 (verified against google-adk 2.14)</div>
@@ -1322,7 +1329,7 @@
 POLICY_REVIEW_SKILL_MD: str = Path(<span class="hl-s">"skills/policy_review/SKILL.md"</span>).read_text(encoding=<span class="hl-s">"utf-8"</span>)
 
 
-<span class="hl-k">class</span> <span class="hl-b">CaseFacts</span>(BaseModel):  <span class="hl-c"># generic intake; prior-auth maps request_id, service_date, plan, cpt_code onto these</span>
+<span class="hl-k">class</span> <span class="hl-b">CaseFacts</span>(BaseModel):  <span class="hl-c"># generic intake; contract review maps request_id, event_date, jurisdiction, data_class onto these</span>
     case_id: str
     event_date: str
     jurisdiction: str
@@ -1335,7 +1342,6 @@ POLICY_REVIEW_SKILL_MD: str = Path(<span class="hl-s">"skills/policy_review/SKIL
     resource_doc_id: str
     clause_id: str
     authority_tier: int = Field(ge=<span class="hl-n">1</span>, le=<span class="hl-n">5</span>)
-    clarity_score: float = Field(ge=<span class="hl-n">0.0</span>, le=<span class="hl-n">1.0</span>)  <span class="hl-c"># escalation floor; approval still needs verified quotes</span>
     status: Literal[<span class="hl-s">"PASS"</span>, <span class="hl-s">"FAIL"</span>, <span class="hl-s">"MISSING_EVIDENCE"</span>, <span class="hl-s">"NOT_APPLICABLE"</span>, <span class="hl-s">"DEFERRED_TO_LINK"</span>, <span class="hl-s">"CONFLICT_ESCALATE"</span>]
 
 
@@ -1343,13 +1349,12 @@ POLICY_REVIEW_SKILL_MD: str = Path(<span class="hl-s">"skills/policy_review/SKIL
     findings: list[ClauseFinding]
 
 
-single_policy_agent: Agent = Agent(      <span class="hl-c"># Central Policy LLM Agent from Figure 1 &amp; 5B</span>
+single_policy_agent: Agent = Agent(      <span class="hl-c"># Central Policy LLM Agent from Figure 1 &amp; Figure 2 (tools omitted)</span>
     name=<span class="hl-s">"single_policy_agent"</span>,
     model=<span class="hl-s">"gemini-3.8-flash"</span>,
-    mode=<span class="hl-s">"single_turn"</span>,
     include_contents=<span class="hl-s">"none"</span>,
-    before_model_callback=model_armor_ingress_screen,   <span class="hl-c"># Agent Gateway / Model Armor ingress</span>
-    after_model_callback=model_armor_egress_screen,     <span class="hl-c"># Agent Gateway / Model Armor egress</span>
+    before_model_callback=model_armor_ingress_screen,   <span class="hl-c"># in-process screen behind out-of-process Agent Gateway</span>
+    after_model_callback=model_armor_egress_screen,     <span class="hl-c"># in-process reply screen behind Agent Gateway</span>
     output_schema=StatusAndResources,
     instruction=(
         f<span class="hl-s">"{POLICY_REVIEW_SKILL_MD}\n"</span>
@@ -1373,8 +1378,6 @@ single_policy_agent: Agent = Agent(      <span class="hl-c"># Central Policy LLM
     <span class="hl-k">for</span> f <span class="hl-k">in</span> verdict.findings:
         <span class="hl-k">if</span> <span class="hl-k">not</span> alphanumeric_span_exists(f.verbatim_quote, sources.get(f.resource_doc_id, <span class="hl-s">""</span>)):
             <span class="hl-k">return</span> Event(route=<span class="hl-s">"HITL"</span>, output={<span class="hl-s">"reason"</span>: <span class="hl-s">"UNVERIFIED_QUOTE"</span>})
-        <span class="hl-k">if</span> f.clarity_score &lt; <span class="hl-n">0.75</span>:
-            <span class="hl-k">return</span> Event(route=<span class="hl-s">"HITL"</span>, output={<span class="hl-s">"reason"</span>: <span class="hl-s">"LOW_CLARITY"</span>})
     merged: dict = merge_by_authority_tier(verdict.findings)      <span class="hl-c"># Statute(1) &gt; SOW(2) &gt; MSA(3)</span>
     <span class="hl-k">if</span> merged[<span class="hl-s">"has_same_tier_conflict"</span>]:               <span class="hl-c"># includes agent-flagged CONFLICT_ESCALATE</span>
         <span class="hl-k">return</span> Event(route=<span class="hl-s">"HITL"</span>, output=merged)
@@ -1412,7 +1415,7 @@ policy_workflow: Workflow = Workflow(
       <div>
         <span class="sec-badge">Sources</span>
         <h2>References</h2>
-        <p>Primary research papers, engineering benchmarks, and platform documentation cited in this episode.</p>
+        <p>Primary research papers, engineering benchmarks, and platform documentation cited in this question.</p>
       </div>
     </div>
     <div class="sheet-b">
@@ -1422,6 +1425,7 @@ policy_workflow: Workflow = Workflow(
           <li>Google Cloud, <a href="https://docs.cloud.google.com/architecture/choose-design-pattern-agentic-ai-system" target="_blank" rel="noopener">Choose a Design Pattern for Your Agentic AI System</a>, last reviewed November 13, 2026. Selecting deterministic workflows vs. single-agent and multi-agent architectures based on latency, cost, and auditability.</li>
           <li>Guha et al., <a href="https://arxiv.org/abs/2308.11462" target="_blank" rel="noopener">LegalBench: A Collaboratively Built Benchmark for Measuring Legal Reasoning in Large Language Models</a> (arXiv:2308.11462), August 20, 2023 (NeurIPS 2023). Issue-spotting, rule-recall, rule-application, rule-conclusion, interpretation, and rhetorical-understanding tasks across legal workflows.</li>
           <li><a href="ep02_designing_agentic_systems.html">Episode 02: A Mental Model for Designing Agentic Systems</a>. Companion episode covering Dual-LLM isolation, explicit control flow, and progressive workflow design.</li>
+          <li><a href="ep03_q1_enterprise_llm_trust.html">Episode 03 · Question 01: Making an LLM Trustworthy for an Enterprise Customer</a> and <a href="ep03_q4_modern_rag_pairings.html">Question 04: Modern RAG and Multi-Store Context Engineering</a>. Checkable routing signals (Layer D), regulated decision separation, and hybrid retrieval foundations.</li>
         </ol>
         <div class="back-home">
           <a href="https://evekhm.github.io/all-about-agents/#interview-label">← All About Agents · AI System Design Interviews</a>

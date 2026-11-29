@@ -878,7 +878,7 @@
   <section class="hero" id="intro">
     <div class="hero-card">
       <div class="hero-top">
-        <span class="eyebrow">Episode 03 · AI System Design Interviews · Question 02</span>
+        <span class="eyebrow">All About Agents · Episode 03 · Question 02</span>
         <h1>Open-Weight vs. Proprietary Models Across the Full Model Spectrum</h1>
         <p>Choosing between open-weight models, managed proprietary APIs, distilled small models, and classical machine learning by applying constraints, serving physics, and task evaluations in order.</p>
       </div>
@@ -917,7 +917,7 @@
           Stakeholders frequently conflate consumer chat web apps with enterprise cloud model APIs and assume self-hosting open weights is the only way to keep proprietary data private.
         </p>
         <p>
-          On enterprise cloud platforms (such as Google Cloud's Agent Platform), contractual terms prohibit using customer prompts, responses, tuning data, or tuned weights to train foundation models (<a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention" target="_blank" rel="noopener">Google Cloud, 2026</a>). Traffic stays inside Private Service Connect and VPC Service Controls perimeters, regional endpoints enforce geographic data residency, customer-managed encryption keys (CMEK) control storage and tuned adapters, and configuring Zero Data Retention (disabling abuse-monitoring prompt logs, request-response logging, consumer web-search grounding, and stateful disk persistence) eliminates prompt retention at rest. Self-hosted open weights become mandatory for governance in three specific situations: physically air-gapped sovereign or defense networks, regulatory audits requiring immutable frozen weights with zero vendor version rotation, and countries lacking a local managed cloud region.
+          On enterprise cloud platforms (such as Google Cloud's Gemini Enterprise Agent Platform, shortened to Agent Platform; full perimeter wiring in <a href="ep03_q1_enterprise_llm_trust.html#layer-a">Question 01, Layer A</a> and <a href="ep01_securing_agent_to_database.html">Episode 01</a>), contractual terms prohibit using customer prompts, responses, tuning data, or tuned weights to train foundation models (<a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention" target="_blank" rel="noopener">Google Cloud, 2026</a>). Traffic stays inside Private Service Connect and VPC Service Controls perimeters, regional endpoints enforce geographic data residency, customer-managed encryption keys (CMEK) control storage and tuned adapters, and configuring Zero Data Retention (disabling abuse-monitoring prompt logs, request-response logging, consumer web-search grounding, and stateful disk persistence) eliminates prompt retention at rest. Self-hosted open weights become mandatory for governance in three specific situations: physically air-gapped sovereign or defense networks, regulatory audits requiring immutable frozen weights with zero vendor version rotation, and countries lacking a local managed cloud region.
         </p>
 
         <h2 id="sec-3">3. Serving Physics and Total Cost of Ownership (Why Utilization Decides Economics)</h2>
@@ -942,7 +942,7 @@ TTFT_seconds      ≈ (<span class="hl-n">2</span> * Active_Params * Prompt_Toke
 TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class="hl-c"># why APIs price output ~4–8x input</span></pre>
         </div>
         <p>
-          Sparse Mixture-of-Experts (MoE) open models (such as a <code>26B</code> total / <code>4B</code> active parameter architecture) require VRAM for all <code>26B</code> parameters while reading only <code>~4B</code> active weights per generated token, giving small-model decode speed once fitted into GPU memory. Even with fast engines like <code>vLLM</code> (PagedAttention, continuous batching, prefix caching) and KV-cache-aware load balancers, dedicated GPUs bill <strong>24 hours a day</strong>. Enterprise internal workflows typically send <code>70%–80%</code> of daily traffic during daytime business hours and sit nearly idle overnight and on weekends. Meanwhile, constant-capability managed token prices have fallen roughly <code>10x</code> per year (<a href="https://a16z.com/llmflation-llm-inference-cost/" target="_blank" rel="noopener">a16z LLMflation, Nov 2024</a>). Consequently, before provisioning GPUs, teams pull managed FinOps levers first: model routing, prefix context caching (up to <code>90%</code> off cached input), batch APIs (<code>50%</code> off), per-step thinking budgets, and Provisioned Throughput for the steady baseline floor. Dedicated open-weight GPUs win economically when <strong>sustained 24/7 GPU utilization exceeds ~50%–65%</strong> (or when a compact <code>2B–12B</code> model runs on scale-to-zero serverless GPUs).
+          Sparse Mixture-of-Experts (MoE) open models (such as a <code>26B</code> total / <code>4B</code> active parameter architecture) require VRAM for all <code>26B</code> parameters while reading only <code>~4B</code> active weights per generated token, giving small-model decode speed once fitted into GPU memory. Even with fast engines like <code>vLLM</code> (PagedAttention, continuous batching, prefix caching) and KV-cache-aware load balancers, dedicated GPUs bill <strong>24 hours a day</strong>. Enterprise internal workflows typically send <code>70%–80%</code> of daily traffic during daytime business hours and sit nearly idle overnight and on weekends. Meanwhile, constant-capability managed token prices have fallen roughly <code>10x</code> per year (<a href="https://a16z.com/llmflation-llm-inference-cost/" target="_blank" rel="noopener">a16z LLMflation, Nov 2024</a>). Consequently, before provisioning GPUs, teams pull managed FinOps levers first: model routing, prefix context caching (up to <code>90%</code> off cached input), batch APIs (<code>50%</code> off), per-step thinking levels (or budgets), and Provisioned Throughput for the steady baseline floor. Dedicated open-weight GPUs win economically when <strong>sustained 24/7 GPU utilization exceeds ~50%–65%</strong> (or when a compact <code>2B–12B</code> model runs on scale-to-zero serverless GPUs).
         </p>
 
         
@@ -1176,7 +1176,7 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
       <div>
         <span class="sec-badge">Sources</span>
         <h2>References</h2>
-        <p>Primary research papers, engineering benchmarks, and platform documentation cited in this episode.</p>
+        <p>Primary research papers, engineering benchmarks, and platform documentation cited in this question.</p>
       </div>
     </div>
     <div class="sheet-b">

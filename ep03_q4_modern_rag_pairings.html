@@ -866,6 +866,7 @@
     <a href="#intro">Overview</a>
     <a href="#sec-1">Six Engineering Shifts That</a>
     <a href="#sec-2">What Modern RAG Combines</a>
+    <a href="#sec-3">Google Cloud Grounding</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
   </nav>
@@ -876,14 +877,14 @@
   <section class="hero" id="intro">
     <div class="hero-card">
       <div class="hero-top">
-        <span class="eyebrow">Episode 03 · AI System Design Interviews · Question 04</span>
+        <span class="eyebrow">All About Agents · Episode 03 · Question 04</span>
         <h1>Modern RAG and Multi-Store Context Engineering</h1>
         <p>Moving beyond fixed-window vector chunking to understand how modern retrieval works and which complementary data engines it pairs with in production.</p>
       </div>
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In this episode, we examine how Retrieval-Augmented Generation has evolved beyond naive 500-token vector chunks—and why million-token context windows have not replaced it. We walk through the six engineering shifts behind modern RAG and five production pairings with parameterized SQL, graphs, prefix-cached long context, fine-tuned adapters, and two-hop memory.</p>
+        <p>In this episode, we examine how Retrieval-Augmented Generation has evolved beyond naive 500-token vector chunks—and why million-token context windows have not replaced it. We walk through the six engineering shifts behind modern RAG, five production pairings with parameterized SQL, graphs, prefix-cached long context, fine-tuned adapters, and two-hop memory, and how to choose a grounding backend on Google Cloud.</p>
         <p>Next in Episode 03: <a href="ep03_q5_domain_specific_agent.html">Question 05 · Building a Lean, Domain-Specific Agent</a> (or view the <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>).</p>
       </div>
     </div>
@@ -915,7 +916,7 @@
             <strong>Cross-Encoder Reranking (Fixes Bi-Encoder Precision Gaps):</strong> Fast bi-encoders compress query and document into single vectors independently. Running a compact cross-encoder reranker over the top 40 fused candidates attends across query and passage tokens jointly, promoting the 5 to 10 passages that directly answer the question.
           </li>
           <li>
-            <strong>Parent-Section and Whole-Document Hydration (Fixes Fragmented Reasoning):</strong> Indexing happens at fine clause or section granularity for sharp matching, while retrieval swaps matched child chunks for their complete parent section (or whole policy when under 15K–30K tokens) so qualifiers and definitions travel together.
+            <strong>Parent-Section and Whole-Document Hydration (Fixes Fragmented Reasoning):</strong> Indexing happens at fine clause or section granularity for sharp matching, while retrieval swaps matched child chunks for the complete parent section (or whole policy when under 15K–30K tokens) so qualifiers and definitions travel together.
           </li>
           <li>
             <strong>Bounded Agentic Search and Supersession Lineage (Fixes Multi-Aspect Queries and Stale Re-Imports):</strong> A bounded retrieval loop decomposes compound questions into targeted sub-queries and checks whether retrieved passages leave an unresolved cross-reference (capped at 1 to 2 follow-up hops). In living workspaces, outdated meeting notes overridden by signed contracts are marked <code>role: "superseded"</code> with a <code>superseded_by</code> pointer so automated folder syncs preserve history without re-importing stale numbers.
@@ -1064,7 +1065,7 @@
                   <td><b>3. RAG + Long Context &amp; KV Prefix Caching</b></td>
                   <td>Tiny 300-token chunks strip surrounding exceptions; raw corpus dumps exceed budget</td>
                   <td><b>RAG</b> selects the 3–5 right documents out of millions; <b>Long Context</b> hydrates whole docs with static prefixes cached (up to <code>90%</code> off cached input)</td>
-                  <td>Routing a claim to 3 applicable 20-page policies and placing their full text in a prefix-cached reasoning window</td>
+                  <td>Routing a claim to 3 applicable 20-page policies and placing each policy's full text in a prefix-cached reasoning window</td>
                 </tr>
                 <tr>
                   <td><b>4. RAG + Fine-Tuning / LoRA Adapters</b></td>
@@ -1087,8 +1088,65 @@
           One design distinction inside Pairing 2 (<code>RAG + Graph</code>) matters early: reserve full entity-relation property graphs for genuine multi-hop network problems (corporate beneficial ownership, supply-chain dependencies, biomedical pathways). When documents reference one another by title, section number, or code range (as in legal contracts and compliance manuals), building a deterministic <strong>citation and metadata link index</strong> in code preserves exact clause wording and avoids lossy LLM triple extraction.
         </p>
 
+        <h2 id="sec-3">3. Choosing a Grounding Backend on Google Cloud</h2>
+        <p>
+          In <a href="ep03_q1_enterprise_llm_trust.html#layer-b">Question 01 (Layer B)</a>, grounding answers in verifiable customer sources with clickable citations is the primary defense against fabrication. Choosing the right Google Cloud backend comes down to four operational constraints: whether source documents stay in place inside an existing database, how much control the team needs over structural parsing and chunking, target query latency and QPS, and how caller-identity ACLs are enforced (<a href="ep01_securing_agent_to_database.html">Episode 01</a>). <em>Table 2</em> maps the five main options across Google Cloud's Gemini Enterprise Agent Platform (Agent Platform) and data engines.
+        </p>
+
+        <div class="nine-q-wrap">
+          <div class="nine-q-head">Table 2 · Choosing a Grounding and Multi-Store Backend on Google Cloud</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Google Cloud Backend</th>
+                  <th>What It Owns</th>
+                  <th>ACL &amp; Residency Fit</th>
+                  <th>When to Choose It</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview" target="_blank" rel="noopener">Agent Search</a></b><br>(Agent Platform)</td>
+                  <td>Turnkey SaaS connectors (Drive, SharePoint, Jira, Confluence), layout parsing, hybrid search, &amp; grounded citations</td>
+                  <td>Managed source-ACL synchronization and regional data stores</td>
+                  <td>Fastest path when enterprise knowledge lives across many SaaS repositories and standard document parsing suffices</td>
+                </tr>
+                <tr>
+                  <td><b><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/rag-overview" target="_blank" rel="noopener">RAG Engine</a></b><br>(Agent Platform)</td>
+                  <td>Managed ingestion, configurable chunking/parsing, embedding, &amp; retrieval orchestration with pluggable vector backends</td>
+                  <td>Regional VPC-SC perimeter; caller-scoped filtering on corpus metadata</td>
+                  <td>Need custom chunking, contextual prefaces, or multi-corpus routing while keeping orchestration managed</td>
+                </tr>
+                <tr>
+                  <td><b><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview" target="_blank" rel="noopener">Agent Retrieval / Vector Search</a></b><br>(Agent Platform)</td>
+                  <td>High-QPS, low-latency hybrid dense + sparse ANN index with inline metadata pre-filtering at massive scale</td>
+                  <td>Inline namespace/ACL token filtering inside VPC-SC; custom hydration in worker code</td>
+                  <td>Custom offline compiler (such as legal/policy parsing in Question 05), strict millisecond latency budgets, or billions of vectors</td>
+                </tr>
+                <tr>
+                  <td><b>In-Place <a href="https://docs.cloud.google.com/bigquery/docs/vector-search-intro" target="_blank" rel="noopener">BigQuery</a> / <a href="https://docs.cloud.google.com/alloydb/docs/ai/work-with-embeddings" target="_blank" rel="noopener">AlloyDB</a> Vector Search</b></td>
+                  <td>Vector indexes (<code>IVF</code>/<code>TreeAH</code> in BigQuery; <code>ScaNN</code> in AlloyDB) directly beside governed SQL tables</td>
+                  <td>Zero data duplication; native row-level security (RLS) &amp; column-level policies enforced in one query</td>
+                  <td>Strict data residency or Pairing 1 (<code>RAG + SQL</code>) where semantic matches must join live transactional or warehouse rows</td>
+                </tr>
+                <tr>
+                  <td><b><a href="https://docs.cloud.google.com/spanner/docs/graph/overview" target="_blank" rel="noopener">Spanner Graph</a></b></td>
+                  <td>ISO GQL property graph traversal over globally consistent relational tables</td>
+                  <td>Single transactional security boundary with IAM &amp; fine-grained access control</td>
+                  <td>Pairing 2 (<code>RAG + Graph</code>) for genuine multi-hop entity networks (supply tiers, ownership trees, dependency maps)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <p>
+          In practice, many enterprise architectures combine two rows from <em>Table 2</em> behind the runtime query and identity router in <em>Figure 1</em>: for example, using <strong>AlloyDB</strong> or <strong>BigQuery</strong> in place for structured operational records and row-secured joins while running <strong>Agent Search</strong> or <strong>RAG Engine</strong> over corporate document repositories.
+        </p>
+
         <div class="closes">
-          <span><b>Takeaway:</b> Modern RAG pairs structure-aware Contextual Retrieval, inline ACL pre-filtering, BM25 + dense RRF, and cross-encoder reranking with SQL tools, deterministic or entity graphs, and prefix-cached whole-section hydration.</span>
+          <span><b>Takeaway:</b> Modern RAG pairs structure-aware Contextual Retrieval, inline ACL pre-filtering, BM25 + dense RRF, and cross-encoder reranking with SQL tools, deterministic or entity graphs, prefix-cached whole-section hydration, and a grounding backend matched to data residency and chunking control.</span>
         </div>
       </div>
     </div>
@@ -1099,7 +1157,7 @@
       <div>
         <span class="sec-badge">Sources</span>
         <h2>References</h2>
-        <p>Primary research papers, engineering benchmarks, and platform documentation cited in this episode.</p>
+        <p>Primary research papers, engineering benchmarks, and platform documentation cited in this question.</p>
       </div>
     </div>
     <div class="sheet-b">
@@ -1108,6 +1166,7 @@
           <li>Liu et al., <a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Lost in the Middle: How Language Models Use Long Contexts</a> (arXiv:2307.03172), July 6, 2023 (TACL 2024). Positional attention degradation when relevant facts sit buried inside long prompts.</li>
           <li>Anthropic, <a href="https://www.anthropic.com/research/contextual-retrieval" target="_blank" rel="noopener">Introducing Contextual Retrieval</a>, September 19, 2024. Combining chunk-level context prefaces across dense embeddings and lexical BM25 with reranking to cut retrieval failures by 67%.</li>
           <li>Edge et al. (Microsoft Research), <a href="https://arxiv.org/abs/2404.16130" target="_blank" rel="noopener">From Local to Global: A Graph RAG Approach to Query-Focused Summarization</a> (arXiv:2404.16130), April 24, 2024. Graph-indexed entity and community structures complementing vector search for multi-hop questions.</li>
+          <li>Google Cloud, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform Overview</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/rag-overview" target="_blank" rel="noopener">RAG Engine</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview" target="_blank" rel="noopener">Vector Search</a>, <a href="https://docs.cloud.google.com/bigquery/docs/vector-search-intro" target="_blank" rel="noopener">BigQuery Vector Search</a>, <a href="https://docs.cloud.google.com/alloydb/docs/ai/work-with-embeddings" target="_blank" rel="noopener">AlloyDB Embeddings &amp; ScaNN</a>, and <a href="https://docs.cloud.google.com/spanner/docs/graph/overview" target="_blank" rel="noopener">Spanner Graph</a>, 2026. Managed grounding, in-place SQL vector search, and property graph engines on Google Cloud.</li>
         </ol>
         <div class="back-home">
           <a href="https://evekhm.github.io/all-about-agents/#interview-label">← All About Agents · AI System Design Interviews</a>
