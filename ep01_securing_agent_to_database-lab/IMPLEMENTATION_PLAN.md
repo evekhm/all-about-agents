@@ -138,7 +138,7 @@ ep01_securing_agent_to_database-lab/
     │   ├── 01_naive_prototype/        # Step 1: vulnerable prototype (open egress, peered Cloud SQL, IAP), outside the perimeter
     │   ├── 02_governed_foundation/    # Step 2: Shared VPC (no NAT, no internet route), PSC for Google APIs and Cloud SQL, BigQuery
     │   └── 03_…/                      # Steps 3–9 add one module each (tool server, row security, token exchange, gateways,
-    │                                  # screening, approval workflow, perimeter and audit); Track B follows (see codelab/codelab.md)
+    │                                  # screening, approval workflow, perimeter and audit); Track B follows (see guide/docs/)
     └── scripts/
         ├── verify_track_a.sh          # Live smoke + T1-T8 verification against Track A
         ├── verify_track_b.sh          # Live PSC/VPC-SC/Gateway/PAB kill-switch verification against Track B

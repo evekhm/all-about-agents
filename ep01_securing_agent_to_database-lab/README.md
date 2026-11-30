@@ -10,12 +10,14 @@ Companion runnable lab for [Episode 01](../ep01_securing_agent_to_database.html)
 
 ## Lab guide (start here)
 
-**The lab is a step-by-step codelab: <https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database-lab/codelab/ep01-agent-db-lab/>**. Each step has its story, a picture of what it adds, the commands, what you should see, and what to do if it fails.
+The lab guide comes in two forms, built from the same pages in [`guide/docs/`](guide/docs/). Try both and keep the one you prefer:
 
-- Source: [codelab/codelab.md](codelab/codelab.md); how it's built: [codelab/README.md](codelab/README.md)
-- For a coding agent: [docs/AGENT_RUNBOOK.md](docs/AGENT_RUNBOOK.md)
+- **Docs site** (Zensical): sidebar, search, one page per step. Open `guide/site/index.html`, or run `make guide-serve`. Once merged: <https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database-lab/guide/site/>
+- **Single page**: everything on one page, with a clickable architecture diagram, copy buttons and "done" checkboxes. Open [`index.html`](index.html). Once merged: <https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database-lab/>
 
-![Lab architecture: the vulnerable prototype on the left, the governed build on the right](codelab/img/architecture.png)
+To change the guide, edit `guide/docs/*.md` and run `make guide`. A coding agent follows [docs/AGENT_RUNBOOK.md](docs/AGENT_RUNBOOK.md).
+
+![Lab architecture: the vulnerable prototype on the left, the governed build on the right](guide/docs/img/architecture.png)
 
 ## Where to Start (Recommended Order)
 

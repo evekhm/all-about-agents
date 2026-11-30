@@ -17,4 +17,4 @@ terraform init
 terraform apply
 ```
 
-The full walkthrough is in [the lab codelab](../../../codelab/codelab.md), step 2.
+The full walkthrough is in [the lab guide, step 2](../../../guide/docs/step-2.md).

@@ -1,0 +1,70 @@
+# Episode 01 lab guide as a docs site. Build: ../.venv/bin/zensical build   (writes site/)
+# The same pages in docs/ also produce the single-page version (../index.html, via ../docs/build_lab_page.py).
+
+[project]
+site_url = "https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database-lab/guide/site/"
+site_name = "Episode 01 lab: Break it, then fix it"
+site_description = "Build an AI agent on a customer database, break it eight ways, then add one control at a time."
+site_author = "Eva Khmelinskaya"
+repo_url = "https://github.com/evekhm/all-about-agents"
+repo_name = "evekhm/all-about-agents"
+
+nav = [
+  { "Overview" = "index.md" },
+  { "Get ready" = [
+    { "Tools and code" = "tools.md" },
+    { "IDs and permissions" = "permissions.md" },
+  ] },
+  { "Step 0 · Projects" = "step-0.md" },
+  { "Step 1 · The vulnerable prototype" = [
+    { "Deploy it" = "step-1-deploy.md" },
+    { "Break it: eight attacks" = "step-1-attacks.md" },
+  ] },
+  { "Step 2 · Governed network" = "step-2.md" },
+  { "Steps 3–9 · What comes next" = "next.md" },
+  { "Clean up" = "clean-up.md" },
+  { "Glossary" = "glossary.md" },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.copy",
+  "content.code.select",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}
+pymdownx.tasklist.custom_checkbox = true
