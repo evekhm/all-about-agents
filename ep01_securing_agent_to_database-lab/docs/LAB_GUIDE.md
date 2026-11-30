@@ -15,6 +15,7 @@ This is the hands-on companion to [Episode 01: Securing the Agent-to-Database Co
 
 | Step | What you build | Terraform | Attack that flips | Status |
 | :--- | :--- | :--- | :--- | :--- |
+| — | [Prerequisites](#prerequisites): tools, IDs, roles, policies | — | — | ready |
 | 0 | Envoy lessons (local), the five projects | `00_projects` | — | ready |
 | 1 | Vulnerable prototype: naive agent, database, attacker sink | `01_naive_prototype` | all eight succeed | ready |
 | 2 | Governed network and data tier | `02_governed_foundation` | — | network ready; database setup job next |
@@ -28,28 +29,110 @@ This is the hands-on companion to [Episode 01: Securing the Agent-to-Database Co
 
 Progress and evidence for every item are tracked in [PROGRESS.md](../PROGRESS.md). A coding agent building the lab in your environment follows [AGENT_RUNBOOK.md](AGENT_RUNBOOK.md).
 
-## Before you start
+<a id="prerequisites"></a>
+## Prerequisites
 
-**Tools on your machine:** `gcloud` (recent, with `gcloud run deploy --iap`), Terraform 1.8 or later, Python 3.12+, and Docker for the optional Envoy lessons.
+Work through this once before step 0. Every value you collect goes into `.env` at the lab root: copy [`.env.example`](../.env.example) to `.env`, which is git-ignored, and fill it in as you go.
 
-**In your organization:**
+### 1. Tools on your machine
 
-- a folder for the lab, and a billing account that can take five more projects;
-- on the folder: Project Creator and Billing Account User;
-- at the organization (needed from step 9): Access Context Manager Admin; Shared VPC Admin and Organization Policy Admin for step 2;
-- the org policy `constraints/iam.managed.disableAccessPolicyBinding` must not be enforced (Track B).
+| Tool | Version | Check |
+| :--- | :--- | :--- |
+| Google Cloud CLI | recent enough for `gcloud run deploy --iap` | `gcloud version`, then `gcloud components update` |
+| Terraform | 1.8 or later | `terraform version` |
+| Python | 3.12 or later | `python3 --version` |
+| Git | any | `git --version` |
+| Docker | optional, only for the Envoy lessons in step 0a | `docker info` |
 
-**Access to web services:** the organization enforces IAM on Cloud Run (`run.managed.requireInvokerIam`), so every lab web service runs behind IAP. You sign in with your Google identity, and IAP lets through only the accounts listed in `lab_users`.
+Sign in twice: once for `gcloud` commands, once for Terraform (application default credentials):
 
-**Model:** `gemini-3.8-flash`, called through the `global` location (Standard pay-as-you-go is offered in `global`, `us` and `eu`). Infrastructure stays in `us-central1`.
+```bash
+gcloud auth login
+gcloud auth application-default login
+```
 
-Keep real IDs out of git: put them in `.env` and `terraform.tfvars`, which are git-ignored.
+### 2. Values to collect
+
+| `.env` name | What it is | How to get it |
+| :--- | :--- | :--- |
+| `ORG_ID` | Your organization's numeric ID | `gcloud organizations list` |
+| `BILLING_ACCOUNT` | Billing account to charge, `XXXXXX-XXXXXX-XXXXXX` | `gcloud billing accounts list` (must show `OPEN: True`) |
+| `FOLDER_ID` | A folder that will hold the five lab projects | Create it, below |
+| `LAB_USER` | Your Google account; IAP lets it open the lab's web pages | `gcloud config get-value account` |
+| `QUOTA_PROJECT` | An existing project of yours that Terraform bills its own API calls to | Any project you own, for example your gateway spike project |
+| `REGION` | Region for everything regional | `us-central1` |
+| `MONTHLY_BUDGET_USD` | Optional budget alert | A number, or `0` to skip |
+
+Create the folder (it needs the Folder Creator role at the organization; or ask an admin to create it and give you the roles in section 3):
+
+```bash
+gcloud resource-manager folders create --display-name="ep01-agentic-governance" --organization="$ORG_ID"
+gcloud resource-manager folders list --organization="$ORG_ID"   # copy the numeric ID into FOLDER_ID
+```
+
+Point Terraform's own API calls at your quota project. Some APIs used here (budgets, workforce pools, VPC Service Controls) need one:
+
+```bash
+gcloud auth application-default set-quota-project "$QUOTA_PROJECT"
+```
+
+### 3. Roles you need
+
+You become Owner of each project you create, so roles are only needed at the folder, billing account and organization levels.
+
+| Role | Where | Needed from |
+| :--- | :--- | :--- |
+| Project Creator (`roles/resourcemanager.projectCreator`) | the folder | step 0 |
+| Billing Account User (`roles/billing.user`) | the billing account | step 0 |
+| Billing Account Costs Manager (`roles/billing.costsManager`) | the billing account | step 0, only if you set a budget |
+| Compute Shared VPC Admin (`roles/compute.xpnAdmin`) | the folder or organization | step 2 |
+| Workforce Identity Pool Admin (`roles/iam.workforcePoolAdmin`) | the organization | step 5 (BigQuery path) |
+| Access Context Manager Admin (`roles/accesscontextmanager.policyAdmin`) | the organization | step 9 |
+| Organization Policy Administrator (`roles/orgpolicy.policyAdmin`) | the folder or organization | step 9, to set the lab's policy guardrails |
+
+Check what you hold on the folder:
+
+```bash
+gcloud resource-manager folders get-iam-policy "$FOLDER_ID" \
+  --flatten="bindings[].members" --filter="bindings.members:user:$LAB_USER" --format="value(bindings.role)"
+```
+
+### 4. Organization policies to check
+
+These apply to the folder through inheritance. Read the effective value of each:
+
+```bash
+for c in run.managed.requireInvokerIam run.allowedIngress compute.restrictVpcPeering \
+         gcp.resourceLocations iam.allowedPolicyMemberDomains vertexai.allowedModels \
+         iam.managed.disableAccessPolicyBinding; do
+  echo "== $c"; gcloud org-policies describe "constraints/$c" --folder="$FOLDER_ID" --effective 2>&1 | head -20
+done
+```
+
+| Policy | What the lab needs | If it isn't so |
+| :--- | :--- | :--- |
+| `run.managed.requireInvokerIam` | Expected to be enforced; the lab's web pages run behind IAP | Nothing to do |
+| `run.allowedIngress` | Must allow ingress `all`, which Cloud Run with IAP uses | Ask for an exception on the lab folder |
+| `compute.restrictVpcPeering` | Must allow Private Service Access peering in the `naive` project (step 1) | Ask for an exception for that project, or change step 1 to use PSC |
+| `gcp.resourceLocations` | Must allow `us-central1`, the `US` multi-region (BigQuery) and `global` (the model) | Ask for an exception |
+| `iam.allowedPolicyMemberDomains` | Must allow your account and Google service agents | Usually fine |
+| `vertexai.allowedModels` | Must allow `gemini-3.8-flash` | Ask for it to be added |
+| `iam.managed.disableAccessPolicyBinding` | Must not be enforced (Track B) | Ask for an exception later |
+
+### 5. Billing account limits and cost
+
+- **Project quota.** The billing account must accept five more linked projects. If step 0 fails with a quota error, request more project quota for the billing account.
+- **Rough cost while steps 0–2 are up:** two small Cloud SQL instances, one Cloud NAT gateway, a few PSC forwarding rules, and Cloud Run and Gemini calls that scale to zero. This is a rough estimate, not a quote: expect tens of dollars a month, not hundreds. Set `MONTHLY_BUDGET_USD` to get alerts, and tear down (end of this guide) when you're not using the lab.
+
+### 6. Check the local code
 
 ```bash
 cd ep01_securing_agent_to_database-lab
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest -q tests          # 15 passed, no cloud needed
 ```
+
+**Ready when:** `.env` is filled in, the folder exists, you hold the step 0 roles, and no policy in section 4 blocks steps 0–2.
 
 ---
 
@@ -61,10 +144,16 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 **0b. Projects.** Create the folder if you don't have one ([00 · Organization, folder and project setup](00_GCP_ORG_AND_PROJECT_SETUP.md), section 2), then:
 
 ```bash
+set -a && source .env && set +a          # from the lab root
 cd infra/terraform/00_projects
-cp terraform.tfvars.example terraform.tfvars   # folder_id, billing_account; optional monthly_budget_usd
+cat > terraform.tfvars <<EOT
+folder_id          = "$FOLDER_ID"
+billing_account    = "$BILLING_ACCOUNT"
+monthly_budget_usd = $MONTHLY_BUDGET_USD
+EOT
 terraform init && terraform apply
 terraform output project_ids
+cd ../../..
 ```
 
 This creates `ep01-naive-…`, `ep01-net-host-…`, `ep01-data-mcp-…`, `ep01-agent-rt-…` and `ep01-gov-hub-…` and enables their APIs. Setting `monthly_budget_usd` adds a budget alert at 50%, 90% and 100% (it needs the Billing Account Costs Manager role).
@@ -79,8 +168,12 @@ This creates `ep01-naive-…`, `ep01-net-host-…`, `ep01-data-mcp-…`, `ep01-a
 **1. Infrastructure**
 
 ```bash
+set -a && source .env && set +a          # from the lab root
 cd infra/terraform/01_naive_prototype
-cp terraform.tfvars.example terraform.tfvars   # lab_users = ["user:you@example.com"]
+cat > terraform.tfvars <<EOT
+region    = "$REGION"
+lab_users = ["user:$LAB_USER"]
+EOT
 terraform init && terraform apply
 
 export PROJECT=$(terraform output -raw project_id)
@@ -151,10 +244,15 @@ If the server-side T6 request returns 401 or 403, the sink's IAP did not accept 
 - service accounts for MCP Toolbox, with IAM database users.
 
 ```bash
+set -a && source .env && set +a          # from the lab root
 cd infra/terraform/02_governed_foundation
-cp terraform.tfvars.example terraform.tfvars   # org_id
+cat > terraform.tfvars <<EOT
+org_id = "$ORG_ID"
+region = "$REGION"
+EOT
 terraform init && terraform apply
 terraform output
+cd ../../..
 ```
 
 **Checks**

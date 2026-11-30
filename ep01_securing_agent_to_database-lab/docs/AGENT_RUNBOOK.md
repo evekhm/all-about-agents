@@ -29,6 +29,11 @@ Work on the branch `ep01-proofread` (or a branch from it).
 
 ## Steps
 
+**Prerequisites.**
+- Read `.env` (the user fills it in from `.env.example`).
+- Run the checks in [LAB_GUIDE.md, Prerequisites](LAB_GUIDE.md#prerequisites), sections 3 and 4: the user's roles on the folder and the effective org policies.
+- Report anything that blocks steps 0–2 before you create resources.
+
 **Step 0.**
 - Run `terraform init && terraform validate` in all three modules under `infra/terraform/` and fix any errors. Validation has not been run before.
 - Apply `00_projects`.
