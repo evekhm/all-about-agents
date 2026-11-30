@@ -1,7 +1,7 @@
 ---
 time: 30 min
 diagram: 2
-lab_status: partly ready
+lab_status: done
 flips: network half of T6
 ---
 
@@ -11,6 +11,8 @@ flips: network half of T6
 
 Now the governed side begins, from the bottom up. You build a network with **no way out to the internet**: no Cloud NAT, and not even a default route. Google services are reached through one private address (`10.255.0.10`), and the database through another (`10.10.2.50`). Your laptop can't reach this database at all, and that's the point.
 
+## 1. Provision the governed network and data tier
+
 ```bash
 set -a && source .env && set +a
 cd infra/terraform/02_governed_foundation
@@ -19,14 +21,47 @@ org_id = "$ORG_ID"
 region = "$REGION"
 EOT
 terraform init && terraform apply
-terraform output
+
+export DATA_PROJECT=$(terraform output -raw data_mcp_project_id)
+export NET_PROJECT=$(terraform output -raw net_host_project_id)
+export DATA_REPO=$(terraform output -raw data_mcp_image_repo)
+export DB_SETUP_SA=$(terraform output -raw db_setup_sa)
+export CONN_NAME=$(terraform output -raw cloudsql_connection_name)
+export DNS_NAME=$(terraform output -raw cloudsql_dns_name)
+export SECRET_NAME=$(terraform output -raw pg_admin_password_secret)
+export READ_USER=$(terraform output -raw toolbox_read_iam_user)
+export WRITE_USER=$(terraform output -raw toolbox_write_iam_user)
 cd ../../..
+```
+
+## 2. Build and run the VPC-internal database setup job
+
+Because the database is reachable only over Private Service Connect inside the Shared VPC, a Cloud Run job in `data-mcp` runs with Direct VPC Egress into `ep01-services-subnet` (`--vpc-egress all-traffic`), verifies private DNS and blocked internet egress, connects via Cloud SQL Auth Proxy (`--psc`), loads `01_schema_and_seed.sql` and `02_views_and_roles.sql`, and grants the lab roles to the IAM database users:
+
+```bash
+gcloud builds submit --project "$DATA_PROJECT" --region "$REGION" \
+  --config services/db_setup/cloudbuild.yaml \
+  --substitutions _IMAGE="$DATA_REPO/db-setup:v1" .
+
+gcloud run jobs deploy db-setup \
+  --project "$DATA_PROJECT" --region "$REGION" \
+  --image "$DATA_REPO/db-setup:v1" \
+  --service-account "$DB_SETUP_SA" \
+  --network "projects/$NET_PROJECT/global/networks/ep01-shared-vpc" \
+  --subnet "projects/$NET_PROJECT/regions/$REGION/subnetworks/ep01-services-subnet" \
+  --vpc-egress all-traffic \
+  --set-env-vars "INSTANCE_CONNECTION_NAME=$CONN_NAME,INSTANCE_DNS_NAME=$DNS_NAME,TOOLBOX_READ_IAM_USER=$READ_USER,TOOLBOX_WRITE_IAM_USER=$WRITE_USER" \
+  --set-secrets "PG_ADMIN_PASSWORD=${SECRET_NAME}:latest" \
+  --max-retries 0 --task-timeout 180s
+
+gcloud run jobs execute db-setup --project "$DATA_PROJECT" --region "$REGION" --wait
 ```
 
 ## You should see
 
-`cloudsql_psc_endpoint_ip = "10.10.2.50"`. In the console the instance has no public IP and no private-services peering.
-
-!!! note "Still to build in this step"
-
-    Loading the schema needs something inside the network, a small Cloud Run job that connects through the private endpoint. It comes with a check that nothing inside can reach the internet. Your coding agent builds and runs it (runbook, step 2), and this page gets the commands once it's tested.
+- `cloudsql_psc_endpoint_ip = "10.10.2.50"`, with no public IP and no private-services peering on `ep01-orders-pg`.
+- In the `db-setup` job logs:
+  - `aiplatform.googleapis.com` and `probe.run.app` resolve to `10.255.0.10`;
+  - the Cloud SQL instance DNS name resolves to `10.10.2.50`;
+  - `https://example.com` fails with `Errno 101 Network is unreachable`;
+  - `SQL_LOADED 01_schema_and_seed.sql`, `SQL_LOADED 02_views_and_roles.sql`, `ROLES_GRANTED`, and `SQL_VERIFY orders=5 agent_orders_v=5`.

@@ -161,7 +161,7 @@
   <p class="lede">You build the agent from Episode 01 the way first versions usually get built, watch eight attacks succeed against it, and then add one control at a time until each attack is blocked. Every step changes one thing you can see.</p>
 </header>
 
-<nav class="stepper"><a class="pill st-" href="#index" data-show="-1" data-key="index"><span class="pn">Overview</span><span class="ps"></span></a><a class="pill st-ready" href="#tools" data-show="-1" data-key="tools"><span class="pn">Get ready</span><span class="ps">ready</span></a><a class="pill st-ready" href="#step-0" data-show="0" data-key="step-0"><span class="pn">Step 0</span><span class="ps">ready</span></a><a class="pill st-ready" href="#step-1-deploy" data-show="1" data-key="step-1-deploy"><span class="pn">Step 1</span><span class="ps">ready</span></a><a class="pill st-partly-ready" href="#step-2" data-show="2" data-key="step-2"><span class="pn">Step 2</span><span class="ps">partly ready</span></a><a class="pill st-to-build" href="#next" data-show="-1" data-key="next"><span class="pn">Steps 3–9</span><span class="ps">to build</span></a><a class="pill st-ready" href="#clean-up" data-show="-1" data-key="clean-up"><span class="pn">Clean up</span><span class="ps">ready</span></a><a class="pill st-" href="#glossary" data-show="-1" data-key="glossary"><span class="pn">Glossary</span><span class="ps"></span></a></nav>
+<nav class="stepper"><a class="pill st-" href="#index" data-show="-1" data-key="index"><span class="pn">Overview</span><span class="ps"></span></a><a class="pill st-ready" href="#tools" data-show="-1" data-key="tools"><span class="pn">Get ready</span><span class="ps">ready</span></a><a class="pill st-ready" href="#step-0" data-show="0" data-key="step-0"><span class="pn">Step 0</span><span class="ps">ready</span></a><a class="pill st-ready" href="#step-1-deploy" data-show="1" data-key="step-1-deploy"><span class="pn">Step 1</span><span class="ps">ready</span></a><a class="pill st-done" href="#step-2" data-show="2" data-key="step-2"><span class="pn">Step 2</span><span class="ps">done</span></a><a class="pill st-to-build" href="#next" data-show="-1" data-key="next"><span class="pn">Steps 3–9</span><span class="ps">to build</span></a><a class="pill st-ready" href="#clean-up" data-show="-1" data-key="clean-up"><span class="pn">Clean up</span><span class="ps">ready</span></a><a class="pill st-" href="#glossary" data-show="-1" data-key="glossary"><span class="pn">Glossary</span><span class="ps"></span></a></nav>
 
 <div class="figure">
   <div class="figbar">
@@ -551,7 +551,8 @@ textPayload:"execute_sql"</code></pre>
 <pre class="highlight"><code class="language-bash">gcloud logging read 'resource.labels.service_name="naive-app" AND textPayload:"execute_sql"' \
   --project "$PROJECT" --limit 20 --format 'value(timestamp, textPayload)'</code></pre>
 <p><strong>It worked if</strong> you can see the SQL that ran but can't tie it to a user or a message, and the database itself has no Data Access logs for it. After a real incident, you couldn't say who caused which query.</p></div></section>
-<section class="step" id="step-2"><div class="sh"><h2>Step 2: Build the governed network</h2><div class="meta"><span class="chip st-partly-ready">partly ready</span><span class="chip">30 min</span><span class="chip flips">flips: network half of T6</span><button class="see" type="button" data-show="2">Show in the picture</button><label class="done"><input type="checkbox" data-check="step-step-2"> done</label></div></div><div class="content"><p>Now the governed side begins, from the bottom up. You build a network with <strong>no way out to the internet</strong>: no Cloud NAT, and not even a default route. Google services are reached through one private address (<code>10.255.0.10</code>), and the database through another (<code>10.10.2.50</code>). Your laptop can't reach this database at all, and that's the point.</p>
+<section class="step" id="step-2"><div class="sh"><h2>Step 2: Build the governed network</h2><div class="meta"><span class="chip st-done">done</span><span class="chip">30 min</span><span class="chip flips">flips: network half of T6</span><button class="see" type="button" data-show="2">Show in the picture</button><label class="done"><input type="checkbox" data-check="step-step-2"> done</label></div></div><div class="content"><p>Now the governed side begins, from the bottom up. You build a network with <strong>no way out to the internet</strong>: no Cloud NAT, and not even a default route. Google services are reached through one private address (<code>10.255.0.10</code>), and the database through another (<code>10.10.2.50</code>). Your laptop can't reach this database at all, and that's the point.</p>
+<h2 id="p6-1-provision-the-governed-network-and-data-tier">1. Provision the governed network and data tier</h2>
 <pre class="highlight"><code class="language-bash">set -a &amp;&amp; source .env &amp;&amp; set +a
 cd infra/terraform/02_governed_foundation
 cat &gt; terraform.tfvars &lt;&lt;EOT
@@ -559,14 +560,44 @@ org_id = "$ORG_ID"
 region = "$REGION"
 EOT
 terraform init &amp;&amp; terraform apply
-terraform output
+
+export DATA_PROJECT=$(terraform output -raw data_mcp_project_id)
+export NET_PROJECT=$(terraform output -raw net_host_project_id)
+export DATA_REPO=$(terraform output -raw data_mcp_image_repo)
+export DB_SETUP_SA=$(terraform output -raw db_setup_sa)
+export CONN_NAME=$(terraform output -raw cloudsql_connection_name)
+export DNS_NAME=$(terraform output -raw cloudsql_dns_name)
+export SECRET_NAME=$(terraform output -raw pg_admin_password_secret)
+export READ_USER=$(terraform output -raw toolbox_read_iam_user)
+export WRITE_USER=$(terraform output -raw toolbox_write_iam_user)
 cd ../../..</code></pre>
+<h2 id="p6-2-build-and-run-the-vpc-internal-database-setup-job">2. Build and run the VPC-internal database setup job</h2>
+<p>Because the database is reachable only over Private Service Connect inside the Shared VPC, a Cloud Run job in <code>data-mcp</code> runs with Direct VPC Egress into <code>ep01-services-subnet</code> (<code>--vpc-egress all-traffic</code>), verifies private DNS and blocked internet egress, connects via Cloud SQL Auth Proxy (<code>--psc</code>), loads <code>01_schema_and_seed.sql</code> and <code>02_views_and_roles.sql</code>, and grants the lab roles to the IAM database users:</p>
+<pre class="highlight"><code class="language-bash">gcloud builds submit --project "$DATA_PROJECT" --region "$REGION" \
+  --config services/db_setup/cloudbuild.yaml \
+  --substitutions _IMAGE="$DATA_REPO/db-setup:v1" .
+
+gcloud run jobs deploy db-setup \
+  --project "$DATA_PROJECT" --region "$REGION" \
+  --image "$DATA_REPO/db-setup:v1" \
+  --service-account "$DB_SETUP_SA" \
+  --network "projects/$NET_PROJECT/global/networks/ep01-shared-vpc" \
+  --subnet "projects/$NET_PROJECT/regions/$REGION/subnetworks/ep01-services-subnet" \
+  --vpc-egress all-traffic \
+  --set-env-vars "INSTANCE_CONNECTION_NAME=$CONN_NAME,INSTANCE_DNS_NAME=$DNS_NAME,TOOLBOX_READ_IAM_USER=$READ_USER,TOOLBOX_WRITE_IAM_USER=$WRITE_USER" \
+  --set-secrets "PG_ADMIN_PASSWORD=${SECRET_NAME}:latest" \
+  --max-retries 0 --task-timeout 180s
+
+gcloud run jobs execute db-setup --project "$DATA_PROJECT" --region "$REGION" --wait</code></pre>
 <h2 id="p6-you-should-see">You should see</h2>
-<p><code>cloudsql_psc_endpoint_ip = "10.10.2.50"</code>. In the console the instance has no public IP and no private-services peering.</p>
-<div class="admonition note">
-<p class="admonition-title">Still to build in this step</p>
-<p>Loading the schema needs something inside the network, a small Cloud Run job that connects through the private endpoint. It comes with a check that nothing inside can reach the internet. Your coding agent builds and runs it (runbook, step 2), and this page gets the commands once it's tested.</p>
-</div></div></section>
+<ul>
+<li><code>cloudsql_psc_endpoint_ip = "10.10.2.50"</code>, with no public IP and no private-services peering on <code>ep01-orders-pg</code>.</li>
+<li>In the <code>db-setup</code> job logs:</li>
+<li><code>aiplatform.googleapis.com</code> and <code>probe.run.app</code> resolve to <code>10.255.0.10</code>;</li>
+<li>the Cloud SQL instance DNS name resolves to <code>10.10.2.50</code>;</li>
+<li><code>https://example.com</code> fails with <code>Errno 101 Network is unreachable</code>;</li>
+<li><code>SQL_LOADED 01_schema_and_seed.sql</code>, <code>SQL_LOADED 02_views_and_roles.sql</code>, <code>ROLES_GRANTED</code>, and <code>SQL_VERIFY orders=5 agent_orders_v=5</code>.</li>
+</ul></div></section>
 <section class="step" id="next"><div class="sh"><h2>Steps 3 to 9: what comes next</h2><div class="meta"><span class="chip st-to-build">to build</span><span class="chip">5 min</span><label class="done"><input type="checkbox" data-check="step-next"> done</label></div></div><div class="content"><p>Each of these steps adds one control and reruns the attack it is meant to stop. Their commands are added to this guide as each one is built and tested.</p>
 <table>
 <thead>

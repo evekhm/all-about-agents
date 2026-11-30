@@ -47,6 +47,7 @@ locals {
     "dns.googleapis.com",
     "artifactregistry.googleapis.com",
     "cloudbuild.googleapis.com",
+    "secretmanager.googleapis.com",
   ]
 
   # Step 1: the vulnerable prototype (its own VPC, Cloud SQL, Cloud Run behind IAP)

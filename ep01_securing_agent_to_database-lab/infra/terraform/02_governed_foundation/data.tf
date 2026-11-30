@@ -86,6 +86,48 @@ resource "google_sql_database" "orders_db" {
   name     = "orders"
 }
 
+resource "google_project_service" "data_mcp_secretmanager" {
+  project            = local.project_ids["data_mcp"]
+  service            = "secretmanager.googleapis.com"
+  disable_on_destroy = false
+}
+
+# Built-in postgres admin password for the VPC-internal db-setup Cloud Run job (stored in Secret Manager).
+resource "random_password" "postgres_admin" {
+  length  = 24
+  special = false
+}
+
+resource "google_sql_user" "postgres_admin" {
+  project  = local.project_ids["data_mcp"]
+  instance = google_sql_database_instance.orders_pg.name
+  name     = "postgres"
+  password = random_password.postgres_admin.result
+}
+
+resource "google_secret_manager_secret" "pg_admin_password" {
+  project   = local.project_ids["data_mcp"]
+  secret_id = "ep01-pg-admin-password"
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.data_mcp_secretmanager]
+}
+
+resource "google_secret_manager_secret_version" "pg_admin_password" {
+  secret      = google_secret_manager_secret.pg_admin_password.id
+  secret_data = random_password.postgres_admin.result
+}
+
+resource "google_artifact_registry_repository" "data_mcp" {
+  project       = local.project_ids["data_mcp"]
+  location      = var.region
+  repository_id = "ep01"
+  format        = "DOCKER"
+}
+
 resource "google_bigquery_dataset" "sales" {
   project    = local.project_ids["data_mcp"]
   dataset_id = "sales"

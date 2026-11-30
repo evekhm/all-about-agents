@@ -7,5 +7,6 @@ data "terraform_remote_state" "projects" {
 }
 
 locals {
-  project_ids = data.terraform_remote_state.projects.outputs.project_ids
+  project_ids     = data.terraform_remote_state.projects.outputs.project_ids
+  project_numbers = data.terraform_remote_state.projects.outputs.project_numbers
 }

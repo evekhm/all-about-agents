@@ -29,7 +29,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.4">
+      <meta name="generator" content="zensical-0.1.3">
     
     
       
@@ -40,7 +40,7 @@
       
         
       
-      <link rel="stylesheet" href="../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.e2cf241e.min.css">
       
         
           
@@ -593,6 +593,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#1-provision-the-governed-network-and-data-tier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Provision the governed network and data tier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-build-and-run-the-vpc-internal-database-setup-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Build and run the VPC-internal database setup job
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#you-should-see" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -730,6 +752,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#1-provision-the-governed-network-and-data-tier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Provision the governed network and data tier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-build-and-run-the-vpc-internal-database-setup-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Build and run the VPC-internal database setup job
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#you-should-see" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -771,6 +815,7 @@
 <h1 id="step-2-build-the-governed-network">Step 2: Build the governed network<a class="headerlink" href="#step-2-build-the-governed-network" title="Permanent link">&para;</a></h1>
 <p><img alt="Step 2 adds the governed network and the data tier: private endpoints for Google APIs and for Cloud SQL, and no way out to the internet." src="../img/step-2.png" /></p>
 <p>Now the governed side begins, from the bottom up. You build a network with <strong>no way out to the internet</strong>: no Cloud NAT, and not even a default route. Google services are reached through one private address (<code>10.255.0.10</code>), and the database through another (<code>10.10.2.50</code>). Your laptop can't reach this database at all, and that's the point.</p>
+<h2 id="1-provision-the-governed-network-and-data-tier">1. Provision the governed network and data tier<a class="headerlink" href="#1-provision-the-governed-network-and-data-tier" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">set</span><span class="w"> </span>-a<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>.env<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>infra/terraform/02_governed_foundation
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>terraform.tfvars<span class="w"> </span><span class="s">&lt;&lt;EOT</span>
@@ -778,15 +823,46 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s">region = "$REGION"</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s">EOT</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>terraform<span class="w"> </span>init<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>terraform<span class="w"> </span>apply
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>terraform<span class="w"> </span>output
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nb">cd</span><span class="w"> </span>../../..
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATA_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>data_mcp_project_id<span class="k">)</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NET_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>net_host_project_id<span class="k">)</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATA_REPO</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>data_mcp_image_repo<span class="k">)</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DB_SETUP_SA</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>db_setup_sa<span class="k">)</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="nb">export</span><span class="w"> </span><span class="nv">CONN_NAME</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>cloudsql_connection_name<span class="k">)</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DNS_NAME</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>cloudsql_dns_name<span class="k">)</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="nb">export</span><span class="w"> </span><span class="nv">SECRET_NAME</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>pg_admin_password_secret<span class="k">)</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="nb">export</span><span class="w"> </span><span class="nv">READ_USER</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>toolbox_read_iam_user<span class="k">)</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="nb">export</span><span class="w"> </span><span class="nv">WRITE_USER</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>toolbox_write_iam_user<span class="k">)</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="nb">cd</span><span class="w"> </span>../../..
+</code></pre></div>
+<h2 id="2-build-and-run-the-vpc-internal-database-setup-job">2. Build and run the VPC-internal database setup job<a class="headerlink" href="#2-build-and-run-the-vpc-internal-database-setup-job" title="Permanent link">&para;</a></h2>
+<p>Because the database is reachable only over Private Service Connect inside the Shared VPC, a Cloud Run job in <code>data-mcp</code> runs with Direct VPC Egress into <code>ep01-services-subnet</code> (<code>--vpc-egress all-traffic</code>), verifies private DNS and blocked internet egress, connects via Cloud SQL Auth Proxy (<code>--psc</code>), loads <code>01_schema_and_seed.sql</code> and <code>02_views_and_roles.sql</code>, and grants the lab roles to the IAM database users:</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>gcloud<span class="w"> </span>builds<span class="w"> </span>submit<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--config<span class="w"> </span>services/db_setup/cloudbuild.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>--substitutions<span class="w"> </span><span class="nv">_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$DATA_REPO</span><span class="s2">/db-setup:v1"</span><span class="w"> </span>.
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>gcloud<span class="w"> </span>run<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span>deploy<span class="w"> </span>db-setup<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>--image<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_REPO</span><span class="s2">/db-setup:v1"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span>--service-account<span class="w"> </span><span class="s2">"</span><span class="nv">$DB_SETUP_SA</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span>--network<span class="w"> </span><span class="s2">"projects/</span><span class="nv">$NET_PROJECT</span><span class="s2">/global/networks/ep01-shared-vpc"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span>--subnet<span class="w"> </span><span class="s2">"projects/</span><span class="nv">$NET_PROJECT</span><span class="s2">/regions/</span><span class="nv">$REGION</span><span class="s2">/subnetworks/ep01-services-subnet"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span>--vpc-egress<span class="w"> </span>all-traffic<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span>--set-env-vars<span class="w"> </span><span class="s2">"INSTANCE_CONNECTION_NAME=</span><span class="nv">$CONN_NAME</span><span class="s2">,INSTANCE_DNS_NAME=</span><span class="nv">$DNS_NAME</span><span class="s2">,TOOLBOX_READ_IAM_USER=</span><span class="nv">$READ_USER</span><span class="s2">,TOOLBOX_WRITE_IAM_USER=</span><span class="nv">$WRITE_USER</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span>--set-secrets<span class="w"> </span><span class="s2">"PG_ADMIN_PASSWORD=</span><span class="si">${</span><span class="nv">SECRET_NAME</span><span class="si">}</span><span class="s2">:latest"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span>--max-retries<span class="w"> </span><span class="m">0</span><span class="w"> </span>--task-timeout<span class="w"> </span>180s
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>gcloud<span class="w"> </span>run<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span>execute<span class="w"> </span>db-setup<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span>--wait
 </code></pre></div>
 <h2 id="you-should-see">You should see<a class="headerlink" href="#you-should-see" title="Permanent link">&para;</a></h2>
-<p><code>cloudsql_psc_endpoint_ip = "10.10.2.50"</code>. In the console the instance has no public IP and no private-services peering.</p>
-<div class="admonition note">
-<p class="admonition-title">Still to build in this step</p>
-<p>Loading the schema needs something inside the network, a small Cloud Run job that connects through the private endpoint. It comes with a check that nothing inside can reach the internet. Your coding agent builds and runs it (runbook, step 2), and this page gets the commands once it's tested.</p>
-</div>
+<ul>
+<li><code>cloudsql_psc_endpoint_ip = "10.10.2.50"</code>, with no public IP and no private-services peering on <code>ep01-orders-pg</code>.</li>
+<li>In the <code>db-setup</code> job logs:</li>
+<li><code>aiplatform.googleapis.com</code> and <code>probe.run.app</code> resolve to <code>10.255.0.10</code>;</li>
+<li>the Cloud SQL instance DNS name resolves to <code>10.10.2.50</code>;</li>
+<li><code>https://example.com</code> fails with <code>Errno 101 Network is unreachable</code>;</li>
+<li><code>SQL_LOADED 01_schema_and_seed.sql</code>, <code>SQL_LOADED 02_views_and_roles.sql</code>, <code>ROLES_GRANTED</code>, and <code>SQL_VERIFY orders=5 agent_orders_v=5</code>.</li>
+</ul>
 
 
 
@@ -896,7 +972,7 @@
       <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","content.code.select","content.tabs.link","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="../assets/javascripts/bundle.9e76c64c.min.js"></script>
       
       
     

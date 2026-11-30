@@ -59,3 +59,68 @@ resource "google_project_iam_member" "toolbox_sql_roles" {
   role    = each.value.role
   member  = "serviceAccount:${each.value.sa == "read" ? google_service_account.toolbox_read.email : google_service_account.toolbox_write.email}"
 }
+
+# Cloud Run job service account that initializes the PSC-only Cloud SQL schema from inside the Shared VPC.
+resource "google_service_account" "db_setup" {
+  project      = local.project_ids["data_mcp"]
+  account_id   = "db-setup-sa"
+  display_name = "Cloud SQL PSC schema setup job"
+}
+
+resource "google_project_iam_member" "db_setup_roles" {
+  for_each = toset([
+    "roles/cloudsql.client",
+    "roles/logging.logWriter",
+  ])
+  project = local.project_ids["data_mcp"]
+  role    = each.value
+  member  = "serviceAccount:${google_service_account.db_setup.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "db_setup_pg_pw" {
+  project   = local.project_ids["data_mcp"]
+  secret_id = google_secret_manager_secret.pg_admin_password.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.db_setup.email}"
+}
+
+# Cloud Build default SA permissions in data-mcp (for db-setup and step 3 MCP Toolbox builds).
+resource "google_project_iam_member" "data_mcp_build_roles" {
+  for_each = toset([
+    "roles/artifactregistry.writer",
+    "roles/logging.logWriter",
+    "roles/storage.objectViewer",
+  ])
+  project = local.project_ids["data_mcp"]
+  role    = each.value
+  member  = "serviceAccount:${local.project_numbers["data_mcp"]}-compute@developer.gserviceaccount.com"
+}
+
+# Direct VPC egress from Cloud Run in data-mcp into the Shared VPC services subnet (net-host).
+resource "google_project_service_identity" "data_mcp_run_sa" {
+  provider = google-beta
+  project  = local.project_ids["data_mcp"]
+  service  = "run.googleapis.com"
+}
+
+resource "google_compute_subnetwork_iam_member" "data_mcp_run_network_user" {
+  project    = local.project_ids["net_host"]
+  region     = var.region
+  subnetwork = google_compute_subnetwork.services.name
+  role       = "roles/compute.networkUser"
+  member     = "serviceAccount:${google_project_service_identity.data_mcp_run_sa.email}"
+}
+
+resource "google_compute_subnetwork_iam_member" "data_mcp_cloudservices_network_user" {
+  project    = local.project_ids["net_host"]
+  region     = var.region
+  subnetwork = google_compute_subnetwork.services.name
+  role       = "roles/compute.networkUser"
+  member     = "serviceAccount:${local.project_numbers["data_mcp"]}@cloudservices.gserviceaccount.com"
+}
+
+resource "google_project_iam_member" "data_mcp_run_network_viewer" {
+  project = local.project_ids["net_host"]
+  role    = "roles/compute.networkViewer"
+  member  = "serviceAccount:${google_project_service_identity.data_mcp_run_sa.email}"
+}
