@@ -916,9 +916,9 @@
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
           <li><a href="#sec-1"><strong>Proprietary vs. open-weight &amp; the five-tier spectrum:</strong></a> what you actually get from a proprietary API, an open-weight checkpoint, and a fully open-source model, and how production workloads span Tiers 0 through 4.</li>
-          <li><a href="#sec-2"><strong>Gate 1 — Hard constraints:</strong></a> enterprise privacy boundaries, frozen weight audits, sub-15 ms latency ceilings, licensing and distillation ToS, and GPU SRE capacity.</li>
-          <li><a href="#sec-3"><strong>Gate 2 — Serving physics &amp; TCO math:</strong></a> the Roofline model, VRAM/KV-cache formulas, PagedAttention and GQA/MLA, MoE trade-offs, break-even thresholds, and a diurnal vs. 24/7 worked check.</li>
-          <li><a href="#sec-4"><strong>Gate 3 — Empirical task evaluations:</strong></a> why public leaderboards mislead, the three-level eval pyramid, and measuring cost per resolved task.</li>
+          <li><a href="#sec-2"><strong>Hard constraints (first filter):</strong></a> enterprise privacy boundaries, frozen weight audits, sub-15 ms latency ceilings, licensing and distillation ToS, and GPU SRE capacity.</li>
+          <li><a href="#sec-3"><strong>Serving physics &amp; TCO math (second filter):</strong></a> the Roofline model, VRAM/KV-cache formulas, PagedAttention and GQA/MLA, MoE trade-offs, break-even thresholds, and a diurnal vs. 24/7 worked check.</li>
+          <li><a href="#sec-4"><strong>Empirical task evaluations (third filter):</strong></a> why public leaderboards mislead, the three-level eval pyramid, and measuring cost per resolved task.</li>
           <li><a href="#sec-5"><strong>Day-1 to Day-180 trajectory &amp; hybrid routing:</strong></a> shipping on managed APIs, collecting golden traces, authorized rationale distillation, and prefix-cache routing rules.</li>
           <li><a href="#sec-6"><strong>Summary, follow-up questions &amp; series bridge:</strong></a> spoken wrap-up, common pitfalls, likely interview follow-ups, and a <a href="#cheatsheet"><strong>printable 1-page Model Selection Cheat Sheet</strong></a> at the end.</li>
         </ol>
@@ -969,13 +969,13 @@
                 </tr>
                 <tr>
                   <td><span class="b-pill llm">Tier 1</span> <b>System One Decision APIs &amp; Distilled SLMs (0.5B–12B)</b></td>
-                  <td><code>Gemini Decision 1</code>, <code>OpenAI Decisions API</code>, <code>TypeSafe Jev</code>; fine-tuned <code>Gemma 4 E4B / 12B</code>, <code>Qwen3 4B–8B</code>, <code>GPT-5.4 nano</code></td>
+                  <td><code>Gemini Decision 1</code>, <code>OpenAI Decisions API</code>, <code>TypeSafe Jev</code>; fine-tuned <code>Gemma 4 E4B / 12B</code>, <code>Qwen3 4B–8B</code>, <code>GPT-6 Luna</code></td>
                   <td>Zero-output Decision API or <code>14–24 GB</code> on one 24 GB L4 · <code>50–250 ms</code></td>
                   <td>Calibrated yes/no gates, multi-choice intent routing, rubric guardrails, PII redaction, high-volume JSON extraction, reranking</td>
                 </tr>
                 <tr>
                   <td><span class="b-pill asi">Tier 2</span> <b>Managed Workhorse Models</b></td>
-                  <td><code>Gemini 4 Hydrogen / Neon</code>, <code>Claude Haiku / Sonnet</code>, <code>GPT-6.2 Sol / GPT-5.4 mini</code></td>
+                  <td><code>Gemini 4 Hydrogen</code>, <code>Claude Haiku / Sonnet</code>, <code>GPT-6.2 Sol / GPT-6 Luna</code></td>
                   <td>Managed API · <code>0.4–2.0 s</code> · low per-token + up to <code>90%–95%</code> cache discount</td>
                   <td>80%–85% of enterprise generative AI: grounded RAG answers, structured extraction, summarization, multimodal triage</td>
                 </tr>
@@ -987,7 +987,7 @@
                 </tr>
                 <tr>
                   <td><span class="b-pill t">Tier 4</span> <b>Frontier Reasoning Models</b></td>
-                  <td><code>Gemini 4 Carbon / Argon</code>, <code>Claude Fable / Opus</code>, <code>GPT-6.2 Astra</code></td>
+                  <td><code>Gemini 4 Carbon</code>, <code>Claude Fable / Opus</code>, <code>GPT-6.2 Astra</code></td>
                   <td>Managed API · <code>3–20+ s</code> · highest per-token compute</td>
                   <td>Day-1 validation, hardest 10%–15% escalations, complex multi-doc synthesis, golden-eval judge &amp; teacher traces</td>
                 </tr>
@@ -1017,7 +1017,7 @@
                   <td><a href="https://lightgbm.readthedocs.io/" target="_blank" rel="noopener"><b>LightGBM</b></a> / <a href="https://xgboost.readthedocs.io/" target="_blank" rel="noopener"><b>XGBoost</b></a></td>
                   <td><span class="b-pill g">Tier 0</span> Open Source</td>
                   <td>Gradient-boosted decision trees for structured tabular scoring and classification.</td>
-                  <td><code>1–15 ms</code> CPU inference, deterministic weights, strong tabular accuracy, and direct probability calibration (Brier/ECE).</td>
+                  <td><code>1–15 ms</code> CPU inference, deterministic weights, strong tabular accuracy, and well-calibrated probabilities after Platt or isotonic calibration (checked with Brier/ECE).</td>
                 </tr>
                 <tr>
                   <td><a href="https://github.com/google-research/timesfm" target="_blank" rel="noopener"><b>TimesFM</b></a></td>
@@ -1063,9 +1063,9 @@
                 </tr>
                 <tr>
                   <td><a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener"><b>Gemini 4 Neon</b></a></td>
-                  <td><span class="b-pill asi">Tier 2</span> Managed API</td>
-                  <td>Balanced mid-to-high production tier between Hydrogen and Carbon.</td>
-                  <td><code>1M</code> unified context; delivers deeper analytical and coding performance for enterprise workflows at lower latency and cost than flagship frontier models.</td>
+                  <td><span class="b-pill asi">Tier 2</span> / <span class="b-pill t">Tier 4</span> Managed API</td>
+                  <td>Upper-mid production tier sitting on the Tier 2/4 boundary between Hydrogen and Carbon.</td>
+                  <td><code>1M</code> unified context (<code>$3/$15</code> per MTok); built for deeper analytical and coding workloads when Hydrogen is not enough and full Carbon reasoning is unnecessary.</td>
                 </tr>
                 <tr>
                   <td><a href="https://docs.anthropic.com/en/docs/about-claude/models/overview" target="_blank" rel="noopener"><b>Claude Haiku 5.5 / Sonnet 5.5</b></a></td>
@@ -1074,10 +1074,10 @@
                   <td><code>1M</code> context and adaptive thinking; Haiku handles high-volume triage and routing at low cost, while Sonnet balances speed and intelligence for everyday coding and structured workflows.</td>
                 </tr>
                 <tr>
-                  <td><a href="https://platform.openai.com/docs/models" target="_blank" rel="noopener"><b>OpenAI GPT-6.2 Sol / GPT-5.4 mini &amp; nano</b></a></td>
+                  <td><a href="https://platform.openai.com/docs/models" target="_blank" rel="noopener"><b>OpenAI GPT-6.2 Sol / GPT-6 Luna</b></a></td>
                   <td><span class="b-pill llm">Tier 1</span> / <span class="b-pill asi">Tier 2</span> Managed API</td>
-                  <td>OpenAI's lightweight efficiency (<code>nano</code>) and everyday production workhorse (<code>Sol / mini</code>) tiers.</td>
-                  <td><code>nano</code> targets low-latency extraction, ranking, and subagents; <code>GPT-6.2 Sol</code> and <code>GPT-5.4 mini</code> balance speed, cost, and configurable <code>reasoning_effort</code> for everyday workloads.</td>
+                  <td>OpenAI's high-efficiency (<code>GPT-6 Luna</code>) and everyday production workhorse (<code>GPT-6.2 Sol</code>) tiers.</td>
+                  <td><code>GPT-6 Luna</code> (<code>$0.10/$0.50</code> per MTok, also powering OpenAI's Decisions API) handles low-latency extraction, routing, and subagents; <code>GPT-6.2 Sol</code> balances speed, cost, and configurable <code>reasoning_effort</code> for everyday workloads.</td>
                 </tr>
                 <tr>
                   <td><a href="https://ai.google.dev/gemma/docs/core" target="_blank" rel="noopener"><b>Gemma 4</b></a></td>
@@ -1120,12 +1120,6 @@
                   <td><span class="b-pill api">Tier 3</span> Full Open Source (Apache 2.0)</td>
                   <td>AllenAI's fully open-source language model suite.</td>
                   <td>Publishes weights, training code, and full pretraining datasets per OSI Open Source AI criteria for scientific auditability.</td>
-                </tr>
-                <tr>
-                  <td><a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models" target="_blank" rel="noopener"><b>Gemini 4 Argon</b></a></td>
-                  <td><span class="b-pill t">Tier 4</span> Managed API</td>
-                  <td>Efficient frontier reasoning variant in the Gemini 4 family.</td>
-                  <td><code>1M</code> unified context; targets complex multi-step reasoning and long agent tasks with faster responses and fewer output tokens per turn than Carbon.</td>
                 </tr>
                 <tr>
                   <td><a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models" target="_blank" rel="noopener"><b>Gemini 4 Carbon</b></a></td>
@@ -1227,8 +1221,8 @@
     <rect class="b-model" x="614" y="298" width="272" height="140" rx="9"/>
     <text class="t-m-v" x="630" y="322">TIER 2 · MANAGED WORKHORSE</text>
     <text class="t-b" x="630" y="345">Fast Multimodal &amp; Extraction</text>
-    <text class="t-s" x="630" y="367">Gemini 4 Hydrogen / Neon,</text>
-    <text class="t-s" x="630" y="386">Claude Haiku/Sonnet, GPT-6.2 Sol</text>
+    <text class="t-s" x="630" y="367">Gemini 4 Hydrogen, Haiku/Sonnet,</text>
+    <text class="t-s" x="630" y="386">GPT-6.2 Sol / GPT-6 Luna + cache</text>
     <text class="t-s" x="630" y="410" style="font-size:12px;font-weight:600;fill:var(--ink)">0.4–2 s · 80%–85% of generative AI traffic</text>
 
     <!-- Row 2: Tier 3, Tier 4 -->
@@ -1241,7 +1235,7 @@
 
     <rect class="b-model" x="468" y="454" width="418" height="132" rx="9"/>
     <text class="t-m-v" x="486" y="478">TIER 4 · FRONTIER REASONING</text>
-    <text class="t-b" x="486" y="501">Gemini 4 Carbon/Argon, Fable/Opus, GPT-6.2 Astra</text>
+    <text class="t-b" x="486" y="501">Gemini 4 Carbon, Claude Fable/Opus, GPT-6.2 Astra</text>
     <text class="t-s" x="486" y="523">Multi-step deliberation over hard, low-frequency tasks</text>
     <text class="t-s" x="486" y="542">Fit: Day-1 validation, top 10%–15% ambiguous escalations,</text>
     <text class="t-s" x="486" y="561">offline golden-eval grading &amp; authorized teacher traces</text>
@@ -1269,7 +1263,7 @@
           Sections 2 through 4 unpack the three gates in the top band of <em>Figure 1</em>, Section 5 covers the router in the middle band, and Section 1 has already introduced the tiers in the bottom band.
         </p>
 
-        <h2 id="sec-2">2. Gate 1: Hard Constraints (Binary Elimination First)</h2>
+        <h2 id="sec-2">2. Hard Constraints (Binary Elimination First)</h2>
         <p>
           Running quality benchmarks across ten models wastes weeks when legal, physical, or staffing realities already rule out half the field. Applying five binary filters up front removes every option that cannot legally ship or physically meet the SLA:
         </p>
@@ -1277,11 +1271,11 @@
           <li><strong>Data Sovereignty &amp; Compliance Boundary:</strong> Stakeholders frequently conflate consumer chat web apps with enterprise cloud endpoints and assume self-hosting open weights is the only way to keep proprietary data private. On enterprise cloud platforms (such as Google Cloud's Gemini Enterprise Agent Platform, shortened to Agent Platform; full perimeter wiring in <a href="ep03_q1_enterprise_llm_trust.html#layer-a">Question 01, Layer A</a> and <a href="ep01_securing_agent_to_database.html">Episode 01</a>), contractual terms prohibit using customer prompts, responses, tuning data, or tuned weights to train foundation models (<a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention" target="_blank" rel="noopener">Google Cloud, 2026</a>). Traffic stays inside Private Service Connect and VPC Service Controls perimeters, regional endpoints enforce geographic residency, customer-managed encryption keys (CMEK) control storage and tuned adapters, and configuring Zero Data Retention (disabling abuse-monitoring prompt logs, request-response logging, Grounding with Google Search, and stateful disk persistence) eliminates prompt retention at rest. Self-hosted open weights become mandatory for sovereignty in two specific cases: physically air-gapped defense or sovereign networks, and countries lacking an approved local cloud region.</li>
           <li><strong>Determinism &amp; Weight-Pinning Change Control:</strong> Managed proprietary APIs rotate and deprecate checkpoints on vendor schedules, which requires continuous CI regression testing across model upgrades. When a regulated financial, clinical, or aviation audit demands immutable SHA-256 weight pinning and reproducible outputs over multiple years, only self-hosted open weights or Tier 0 classical ML satisfy the requirement.</li>
           <li><strong>Inline Latency Ceiling (<code>&lt;15 ms</code> SLA):</strong> If the model sits inline on an ad-tech bidding, payment fraud, or search-ranking path with a strict sub-15 ms end-to-end budget, autoregressive token-by-token decoding is physically disqualified. Route these paths directly to Tier 0 classical ML (<code>LightGBM</code>, <code>XGBoost</code>, logistic regression) or small bidirectional encoders (<code>DeBERTa</code>, <code>ModernBERT</code>).</li>
-          <li><strong>Licensing &amp; Distillation Terms of Service:</strong> Permissive open-weight licenses (Apache 2.0 and MIT on Gemma 4, Qwen3, DeepSeek, most Mistral open releases, and gpt-oss) permit broad commercial deployment, whereas custom community licenses (such as Meta Llama) carry monthly-active-user thresholds and naming clauses that legal must clear. On the distillation side, most proprietary API Terms of Service prohibit using teacher outputs or reasoning traces to train competing off-platform open-weight models. When planning distillation, use authorized in-platform distillation (such as a Gemini 4 Carbon teacher to a Gemini 4 Hydrogen student on the same platform) or an open-weight teacher (such as DeepSeek-R1 or Qwen3) to train a compact student.</li>
+          <li><strong>Licensing &amp; Distillation Terms of Service:</strong> Permissive open-weight licenses (Apache 2.0 and MIT on Gemma 4, Qwen3, DeepSeek, most Mistral open releases, and gpt-oss) permit broad commercial deployment, whereas custom community licenses (such as Meta Llama) carry monthly-active-user thresholds and naming clauses that legal must clear. On the distillation side, most proprietary API Terms of Service prohibit using teacher outputs or reasoning traces to train competing off-platform open-weight models. When planning distillation, use authorized in-platform distillation (where the provider explicitly permits tuning a smaller sibling model) or an open-weight teacher (such as DeepSeek-R1 or Qwen3) to train a compact student.</li>
           <li><strong>MLOps &amp; GPU SRE Capacity:</strong> Running generative inference in production requires three engineering layers—runtime kernel and engine optimization (<code>vLLM</code>, <code>SGLang</code>, <code>TensorRT-LLM</code>, CUDA upgrades), multi-node GPU autoscaling with multi-AZ redundancy for four-nines availability, and GPU/KV-cache observability. A lean product team without dedicated GPU SRE staffing should default to managed APIs or serverless MaaS.</li>
         </ol>
 
-        <h2 id="sec-3">3. Gate 2: Serving Physics and Total Cost of Ownership</h2>
+        <h2 id="sec-3">3. Serving Physics and Total Cost of Ownership</h2>
         <p>
           Comparing raw per-million-token API list prices against hourly GPU rental rates ignores hardware bottlenecks, KV-cache memory exhaustion, and diurnal enterprise traffic curves. Anchoring the cost estimate in the <strong>Roofline Model</strong> (<a href="https://jax-ml.github.io/scaling-book/inference/" target="_blank" rel="noopener">JAX Scaling Book, 2025</a>; <a href="https://kipp.ly/transformer-inference-arithmetic/" target="_blank" rel="noopener">kipply, 2022</a>) clarifies why prefill and decode behave differently on the same GPU. Every accelerator has a peak compute ceiling (<code>FLOP/s</code>) and a high-bandwidth memory (HBM) transfer slope (<code>Bytes/s</code>). The ratio of arithmetic operations to bytes moved—arithmetic intensity—determines which ceiling bounds latency:
         </p>
@@ -1402,7 +1396,7 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
         </p>
         <ul>
           <li><strong>Against Tier 4 Frontier APIs (<code>~$5–$10/M</code> blended input/output):</strong> A multi-GPU HA open-weight cluster with multi-AZ redundancy and GPU SRE staffing typically runs <code>$50K–$150K/month</code> all-in, crossing break-even around <code>5B–30B</code> sustained tokens/month (a compact single-GPU deployment with minimal ops can cross earlier near <code>~500M–1B</code> tokens/month).</li>
-          <li><strong>Against Tier 2 Workhorse / Mini APIs (<code>~$0.50–$2.00/M</code> blended with prefix caching, such as Gemini 4 Hydrogen or Claude Haiku / Sonnet):</strong> Managed workhorse APIs already amortize massive multi-tenant batching and up to <code>95%</code> implicit cache discounts, so self-hosting rarely beats API cost below <code>20B+</code> sustained tokens/month.</li>
+          <li><strong>Against Tier 2 Workhorse / Mini APIs (<code>~$0.15–$2.00/M</code> blended with prefix caching, spanning Claude Haiku 5.5 and GPT-6 Luna up through Gemini 4 Hydrogen and Claude Sonnet 5.5):</strong> Managed workhorse APIs already amortize massive multi-tenant batching and up to <code>95%</code> implicit cache discounts, so self-hosting rarely beats API cost below <code>20B+</code> sustained tokens/month.</li>
           <li><strong>On-premise or reserved hardware:</strong> Amortizes hardware CAPEX and facilities overhead cleanly at multi-billion sustained monthly volumes (<code>10B+</code> tokens/month) with steady <code>&gt;50%–65%</code> 24/7 queue utilization.</li>
         </ul>
 
@@ -1465,11 +1459,11 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           Two real enterprise traffic profiles illustrate why utilization flips the build-versus-buy decision before per-token list prices do (<em>Figure 2, right</em>):
         </p>
         <ul>
-          <li><strong>Profile A · Internal Employee Copilot (Diurnal Load):</strong> Handles <code>100,000</code> turns/workday (<code>~2.2M</code> turns/month × <code>2,000</code> tokens/turn = <code>~4.4B</code> tokens/month), with <code>75%</code> arriving between 9:00 a.m. and 5:00 p.m. Monday through Friday. Sizing <code>4× H100</code> multi-AZ replicas for the Tuesday 10:30 a.m. peak bills <code>4 × $3.50/hr × 24 × 30 ≈ $10,080/month</code> in raw GPU rent alone (before SRE staffing) while sitting below <code>20%</code> utilization overnight and on weekends. Routing <code>90%</code> (<code>3.96B</code> tokens) to Gemini 4 Hydrogen with prefix caching, assuming 90% input and 10% output tokens and 80% of input served from cache, costs <code>~2.85B</code> cached input at <code>$0.075/M ≈ $214</code> + <code>~0.71B</code> uncached input at <code>$1.50/M ≈ $1,069</code> + <code>~0.40B</code> output at <code>$15/M ≈ $5,940</code> (the same list prices <a href="ep03_q4_modern_rag_pairings.html">Question 04</a> uses). Adding <code>10%</code> Tier 4 escalation (<code>0.44B</code> tokens at a cached blended <code>~$6/M ≈ $2,640</code>) brings the total to <code>~$9,860/month</code> with zero GPU operations. That matches the raw GPU rent alone, before SRE staffing (the <code>$50K–$150K/month</code> all-in cluster figure above), and the self-hosted cluster would still need a separate frontier API for the hardest turns. Output tokens dominate the bill, so the first FinOps levers are shorter answers and per-step thinking levels.</li>
+          <li><strong>Profile A · Internal Employee Copilot (Diurnal Load):</strong> Handles <code>100,000</code> turns/workday (<code>~2.2M</code> turns/month × <code>2,000</code> tokens/turn = <code>~4.4B</code> tokens/month), with <code>75%</code> arriving between 9:00 a.m. and 5:00 p.m. Monday through Friday. Sizing <code>4× H100</code> multi-AZ replicas for the Tuesday 10:30 a.m. peak bills <code>4 × $3.50/hr × 24 × 30 ≈ $10,080/month</code> in raw GPU rent alone (before SRE staffing) while sitting below <code>20%</code> utilization overnight and on weekends. Routing <code>90%</code> (<code>3.96B</code> tokens) to Gemini 4 Hydrogen with prefix caching, assuming 90% input and 10% output tokens and 80% of input served from cache, costs <code>~2.85B</code> cached input at <code>$0.075/M ≈ $214</code> + <code>~0.71B</code> uncached input at <code>$1.50/M ≈ $1,069</code> (the input list prices <a href="ep03_q4_modern_rag_pairings.html">Question 04</a> cites) + <code>~0.40B</code> output at Hydrogen's <code>$7.50/M ≈ $2,970</code>. Adding <code>10%</code> Tier 4 escalation (<code>0.44B</code> tokens at a conservative cached blended <code>~$6/M ≈ $2,640</code>, reflecting GPT-6.2 Astra; Carbon and Opus 5.5 with caching run closer to <code>~$3/M</code>) brings the total to <code>~$6,890/month</code> with zero GPU operations. That comes out roughly <code>30%</code> below the <code>$10,080/month</code> raw GPU rent alone, before SRE staffing (the <code>$50K–$150K/month</code> all-in cluster figure above), and the self-hosted cluster would still need a separate frontier API for the hardest turns. Output tokens dominate the bill, so the first FinOps levers are shorter answers and per-step thinking levels.</li>
           <li><strong>Profile B · Continuous Claims &amp; Document Extraction (24/7 Steady Queue):</strong> Processes <code>2,000,000</code> pages/day (<code>~1,000</code> tokens/page × 30 days = <code>60B</code> tokens/month, or <code>~23,000</code> tokens/s steady) off a continuous Pub/Sub backlog at <code>65%–75%</code> GPU utilization under strict multi-year weight-freeze audit rules. Gate 1 already selects self-hosted open weights for immutable SHA-256 reproducibility; Gate 2 confirms the economics assuming an existing ML platform team shares cluster operations across workloads. At a <code>$0.50/M</code> blended rate for a small managed model with batch discounts, managed inference runs <code>~$30,000/month</code>. Running a quantized Tier 1/Tier 3 open-weight model (such as Gemma 4 12B or 26B-A4B MoE) on <code>4× H100</code> GKE vLLM nodes costs <code>4 × $3.50/hr × 24 × 30 ≈ $10,080/month</code> in GPU compute plus <code>~$5,000/month</code> in shared platform overhead (<code>~$15,000/month</code> all-in)—whereas hiring a dedicated greenfield GPU SRE team solely for this queue would erase the savings.</li>
         </ul>
 
-        <h2 id="sec-4">4. Gate 3: Empirical Task Evaluations (Run Last)</h2>
+        <h2 id="sec-4">4. Empirical Task Evaluations (Run Last)</h2>
         <p>
           Once Gates 1 and 2 narrow the shortlist to legal, physically viable candidates, run a focused one-to-two-week bake-off on the customer's actual data distribution. Public chat leaderboards miss the failure modes that break production pipelines—broken JSON schemas, missed tool arguments, silent refusals, and tail latency under concurrent load.
         </p>
@@ -1493,7 +1487,7 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           <li><strong>Day 1 — Ship fast on Managed APIs:</strong> Launch on a Tier 2 workhorse or Tier 4 frontier API with zero GPU infrastructure so the team validates product-market fit and collects real customer queries in days.</li>
           <li><strong>Day 30 — Log golden production traces:</strong> Capture validated inputs, tool calls, human corrections, and edge-case failures to build the customer's regression suite.</li>
           <li><strong>Day 90 — Distill routine tasks legally:</strong> Apply rationale distillation—extracting step-by-step teacher explanations alongside labels to train a compact Tier 1 student. In the foundational 2023 study <em>Distilling Step-by-Step</em> (<a href="https://arxiv.org/abs/2305.02301" target="_blank" rel="noopener">Hsieh et al., ACL 2023</a>; <a href="https://research.google/blog/distilling-step-by-step-outperforming-larger-language-models-with-less-training-data-and-smaller-model-sizes/" target="_blank" rel="noopener">Google Research, 2023</a>), a <code>770M</code> T5 student outperformed a <code>540B</code> PaLM teacher using <code>80%</code> of the training data. Always verify distillation ToS first: use authorized in-platform distillation or open-weight teachers (such as DeepSeek-R1 or Qwen3).</li>
-          <li><strong>Day 180 — Operate a 2–3 tier hybrid router:</strong> Assign each workflow step statically first—using a Tier 1 System One Decision API (<code>Gemini Decision 1</code>, <code>OpenAI Decisions API</code>, or <code>Jev</code>) or distilled classifier to route <code>85%–90%</code> of routine requests to Tier 0, Tier 1, or Tier 2, and escalate only the ambiguous <code>10%–15%</code> edge cases to Tier 4.</li>
+          <li><strong>Day 180 — Operate a 2–3 tier hybrid router:</strong> Assign each workflow step statically first, using a Tier 1 System One Decision API (<code>Gemini Decision 1</code>, <code>OpenAI Decisions API</code>, or <code>Jev</code>) or distilled classifier to route <code>85%–90%</code> of routine requests to Tier 0, Tier 1, or Tier 2, and escalate only the ambiguous <code>10%–15%</code> edge cases to Tier 4.</li>
         </ol>
         <p>
           Keep each multi-turn session within <strong>two to three model tiers</strong>. Prefix caches belong to one model, so every switch to another endpoint starts a cold cache and forces full prefill recomputation; bouncing a conversation across four or five endpoints erases the per-token savings.
@@ -1508,7 +1502,7 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
         <ul>
           <li><strong>"Our legal team says we must self-host open weights for data privacy. How do you respond?"</strong> Distinguish consumer chat apps from enterprise cloud endpoints. Enterprise platforms such as Google Cloud's Agent Platform provide contractual zero-training, VPC Service Controls, CMEK, regional residency, and Zero Data Retention (<a href="ep03_q1_enterprise_llm_trust.html#layer-a">Question 01, Layer A</a>). Confirm whether the requirement is actually an air-gapped network, a frozen SHA-256 weight audit, or a missing local region—those genuinely require self-hosting.</li>
           <li><strong>"Why can't we run a 70B open-weight model on one L4 GPU to cut API costs?"</strong> VRAM and memory bandwidth set hard physical bounds. A 70B model at 8-bit takes roughly <code>70 GB</code> for weights alone before allocating KV cache for concurrent sessions, exceeding a <code>24 GB</code> L4. Fitting it requires multi-GPU H100/H200 nodes whose 24/7 hourly cost only pays off above <code>50%–65%</code> sustained utilization.</li>
-          <li><strong>"Can we distill GPT, Claude, or Gemini outputs into an open-weight Llama or Qwen model in production?"</strong> Flag ToS compliance immediately. Most proprietary API licenses forbid using teacher outputs or reasoning traces to train competing off-platform models. Use authorized in-platform distillation (such as Gemini 4 Carbon to Gemini 4 Hydrogen) or open-weight teachers (DeepSeek-R1, Qwen3) to train a compact student.</li>
+          <li><strong>"Can we distill GPT, Claude, or Gemini outputs into an open-weight Llama or Qwen model in production?"</strong> Flag ToS compliance immediately. Most proprietary API licenses forbid using teacher outputs or reasoning traces to train competing off-platform models. Use authorized in-platform distillation (where the provider explicitly permits tuning a smaller sibling model) or open-weight teachers (DeepSeek-R1, Qwen3) to train a compact student.</li>
           <li><strong>"When does fine-tuning a small open model beat prompting a managed workhorse?"</strong> When a narrow, high-QPS task (intent routing, PII redaction, strict rubric classification) runs at steady volume and has thousands of labeled examples. Fine-tuning teaches form, style, and rubrics while cutting latency to <code>50–250 ms</code>; dynamic enterprise facts and access control lists belong in retrieval (<a href="ep03_q4_modern_rag_pairings.html">Question 04</a>).</li>
           <li><strong>"Why cap a session at two to three tiers instead of routing every turn to the cheapest possible model?"</strong> Multi-turn conversations reuse a KV prefix cache that belongs to one model on one endpoint (<a href="ep03_q4_modern_rag_pairings.html">Question 04</a>). Every model switch starts a cold cache and forces full prefill recomputation, so bouncing a session across four or five endpoints erases the per-token savings.</li>
           <li><strong>"How do we compare two candidate models fairly before choosing?"</strong> Evaluate <strong>cost per resolved task</strong> and <code>pass^k</code> consistency on the customer's historical golden set (<a href="ep03_q1_enterprise_llm_trust.html#layer-f">Question 01, Layer F</a>) using the three-level eval pyramid, counting retries, tool-loop turns, and escalation rate alongside raw per-token pricing.</li>
@@ -1608,7 +1602,7 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           <text class="t-mono" x="592" y="135" style="fill:var(--cyan)">YES</text>
           <rect class="b-model" x="488" y="148" width="194" height="44" rx="7"/>
           <text class="t-b" x="585" y="168" text-anchor="middle" style="font-size:13.5px">Tier 2/4 · Managed API</text>
-          <text class="t-s" x="585" y="184" text-anchor="middle" style="font-size:11.5px">Hydrogen/Neon + 95% Cache</text>
+          <text class="t-s" x="585" y="184" text-anchor="middle" style="font-size:11.5px">Hydrogen + 95% Prefix Cache</text>
 
           <!-- Q3 -> Q4 -->
           <line x1="682" y1="81" x2="714" y2="81" class="flow" marker-end="url(#arr-ink)"/>
@@ -1671,9 +1665,9 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           <tbody>
             <tr><td><span class="b-pill g">Tier 0</span> Classical ML</td><td>LightGBM, XGBoost, TimesFM</td><td><code>1–15 ms</code></td><td>Tabular scoring, forecasting, inline routing</td><td>ROC-AUC/PR-AUC (separation), Brier/ECE (calibration)</td></tr>
             <tr><td><span class="b-pill llm">Tier 1</span> System One / SLM</td><td>Gemini Decision 1, Jev, Gemma 4 E4B/12B</td><td><code>50–250 ms</code></td><td>Zero-output routing, gates, extraction, PII</td><td>Check distillation ToS first</td></tr>
-            <tr><td><span class="b-pill asi">Tier 2</span> Workhorse API</td><td>Gemini 4 Hydrogen/Neon, Haiku/Sonnet, GPT-6.2 Sol</td><td><code>0.4–2.0 s</code></td><td>80%–85% of generative AI &amp; RAG</td><td>Prefix cache + JSON schema assert</td></tr>
+            <tr><td><span class="b-pill asi">Tier 2</span> Workhorse API</td><td>Gemini 4 Hydrogen, Haiku/Sonnet, GPT-6.2 Sol</td><td><code>0.4–2.0 s</code></td><td>80%–85% of generative AI &amp; RAG</td><td>Prefix cache + JSON schema assert</td></tr>
             <tr><td><span class="b-pill api">Tier 3</span> Open Large</td><td>Gemma 4 26B-A4B/31B, DeepSeek</td><td><code>0.5–5 s</code> (varies)</td><td>Air-gap, frozen SHA-256, 24/7 batch</td><td>PagedAttention + KV-aware LB</td></tr>
-            <tr><td><span class="b-pill t">Tier 4</span> Frontier</td><td>Gemini 4 Carbon/Argon, Fable/Opus, GPT-6.2 Astra</td><td><code>3–20+ s</code></td><td>Day-1 launch, top 10%–15% hard escalations</td><td>Per-step thinking level + judge</td></tr>
+            <tr><td><span class="b-pill t">Tier 4</span> Frontier</td><td>Gemini 4 Carbon, Fable/Opus, GPT-6.2 Astra</td><td><code>3–20+ s</code></td><td>Day-1 launch, top 10%–15% hard escalations</td><td>Per-step thinking level + judge</td></tr>
           </tbody>
         </table>
       </div>
