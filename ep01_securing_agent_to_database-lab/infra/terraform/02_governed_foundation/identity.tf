@@ -16,11 +16,13 @@ resource "google_service_account" "orders_agent" {
   display_name = "Orders Agent Workload Service Account"
 }
 
-# Service identities required for AgentGateway (dnsPeeringConfig + Network Attachment) and AgentRuntime
-resource "google_project_service_identity" "agentgateway_sa" {
-  provider   = google-beta
-  project    = local.project_ids["gov_hub"]
-  service    = "networkservices.googleapis.com"
+# Service identities required for Network Services and AgentRuntime.
+# Track B also materializes gcp-sa-agentgateway and grants it roles/compute.networkViewer
+# and roles/dns.reader before importing AgentConnectivityTemplate resources.
+resource "google_project_service_identity" "networkservices_sa" {
+  provider = google-beta
+  project  = local.project_ids["gov_hub"]
+  service  = "networkservices.googleapis.com"
 }
 
 resource "google_project_service_identity" "aiplatform_sa" {

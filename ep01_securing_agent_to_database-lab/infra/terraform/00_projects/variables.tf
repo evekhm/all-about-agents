@@ -19,3 +19,9 @@ variable "monthly_budget_usd" {
   type        = number
   default     = 0
 }
+
+variable "quota_project" {
+  description = "Existing project ID billed for Terraform's own API calls (required when monthly_budget_usd > 0 so billingbudgets.googleapis.com has a quota project)."
+  type        = string
+  default     = ""
+}

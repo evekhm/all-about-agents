@@ -16,3 +16,8 @@ terraform {
     }
   }
 }
+
+provider "google" {
+  user_project_override = var.quota_project != ""
+  billing_project       = var.quota_project != "" ? var.quota_project : null
+}

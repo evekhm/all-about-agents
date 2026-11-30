@@ -69,6 +69,8 @@ resource "google_project" "tier" {
   folder_id           = var.folder_id
   billing_account     = var.billing_account
   auto_create_network = false
+  # Allow terraform destroy in Clean Up (deleted projects remain recoverable for 30 days).
+  deletion_policy = "DELETE"
 }
 
 resource "google_project_service" "common" {

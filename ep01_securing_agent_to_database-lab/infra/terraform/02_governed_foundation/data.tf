@@ -60,7 +60,7 @@ resource "google_compute_forwarding_rule" "orders_pg_psc" {
 resource "google_dns_managed_zone" "orders_pg_psc" {
   project     = local.project_ids["net_host"]
   name        = "ep01-orders-pg-psc"
-  dns_name    = google_sql_database_instance.orders_pg.dns_name
+  dns_name    = "${trimsuffix(google_sql_database_instance.orders_pg.dns_name, ".")}."
   description = "Cloud SQL PSC endpoint for ep01-orders-pg"
   visibility  = "private"
 
@@ -74,7 +74,7 @@ resource "google_dns_managed_zone" "orders_pg_psc" {
 resource "google_dns_record_set" "orders_pg_psc" {
   project      = local.project_ids["net_host"]
   managed_zone = google_dns_managed_zone.orders_pg_psc.name
-  name         = google_sql_database_instance.orders_pg.dns_name
+  name         = "${trimsuffix(google_sql_database_instance.orders_pg.dns_name, ".")}."
   type         = "A"
   ttl          = 300
   rrdatas      = [google_compute_address.orders_pg_psc.address]

@@ -1,0 +1,26 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "updated": "2026-11-30T22:08:52Z",
+  "id": "ep01-agent-db-lab",
+  "duration": 140,
+  "title": "Episode 01 lab: Break it, then fix it",
+  "authors": "Eva Khmelinskaya",
+  "summary": "Build an AI agent on top of a customer database the way first versions usually get built, break it eight ways, then add one control at a time until every attack is blocked.",
+  "source": "codelab.md",
+  "theme": "",
+  "status": [
+    "draft"
+  ],
+  "category": [
+    "agents",
+    "security",
+    "googlecloud"
+  ],
+  "tags": [
+    "web"
+  ],
+  "feedback": "https://github.com/evekhm/all-about-agents/issues",
+  "url": "ep01-agent-db-lab"
+}

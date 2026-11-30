@@ -34,10 +34,14 @@ jobs:
         working-directory: ep01_securing_agent_to_database-lab/codelab
         run: |
           rm -rf ep01-agent-db-lab
-          "$(go env GOPATH)/bin/claat" export codelab.md
+          # Pass -ga "" so claat does not inject its hardcoded legacy UA-49880327-14 ID.
+          "$(go env GOPATH)/bin/claat" export -ga "" codelab.md
           test -f ep01-agent-db-lab/index.html
 
       - name: Commit the built codelab
+        # Note: pushes made with GITHUB_TOKEN do not trigger branch-based GitHub Pages
+        # rebuilds automatically; trigger a Pages deploy or migrate to actions/deploy-pages
+        # if you want Pages to publish immediately after this commit.
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
