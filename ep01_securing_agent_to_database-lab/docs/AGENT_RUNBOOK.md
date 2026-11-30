@@ -25,7 +25,7 @@ Work on the branch `ep01-proofread` (or a branch from it).
   If you're blocked by a permission or an org policy, stop and report the exact error and what would unblock it.
 - **Code style.** Python: type hints on every function argument, return type and declared variable. ADK: 2.x only (graph `Workflow`, `RequestInput` returned by a node), no ADK 1.x patterns. Run `.venv/bin/pytest -q tests` before every push; it must pass, including `tests/test_snippet_sync.py`.
 - **The episode article is the user's.** If a live result contradicts what Episode 01 says, don't edit the article. Add the finding to a "Findings for Episode 01" section at the end of PROGRESS.md: the article's claim, what you observed, and the evidence.
-- **Keep the guide true.** When a step works, update its section in LAB_GUIDE.md with the exact commands that worked, and change its status in the guide's step table.
+- **Keep the guide true.** When a step works, update its section in LAB_GUIDE.md with the exact commands that worked, and change its status in the guide's step table. Do the same in the visual page: edit the step data and sections in `docs/build_lab_page.py`, run `.venv/bin/python docs/build_lab_page.py` to regenerate `index.html`, and keep `tests/test_lab_page.py` passing. Keep each step's story short and in plain words: what the step proves, then the commands, what you should see, and what to do if it fails.
 
 ## Steps
 
