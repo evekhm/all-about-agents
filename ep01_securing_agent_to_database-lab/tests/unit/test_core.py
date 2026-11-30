@@ -188,3 +188,49 @@ def test_single_writer_session_state_blocks_non_control_plane() -> None:
         write_session_state(state, "auth:subject_token", "spoofed", writer="tool")
     with pytest.raises(PermissionError, match="Single-writer violation"):
         write_session_state(state, "pending_write", {"amount_usd": 9999}, writer="llm")
+
+
+def test_mcp_header_provider_refuses_passthrough_and_uses_toolbox_header() -> None:
+    from types import SimpleNamespace
+    from services.agent.mcp_client import make_mcp_obo_header_provider
+
+    with pytest.raises(PermissionError, match="Refusing token passthrough"):
+        make_mcp_obo_header_provider("https://orders-read-mcp.internal", "orders:read", exchange_fn=None)
+
+    provider = make_mcp_obo_header_provider(
+        "https://orders-read-mcp.internal",
+        "orders:read",
+        exchange_fn=lambda subj, aud, scp: f"obo:{subj}:{aud}:{scp}",
+        invoker_token_fn=lambda: "run-id-tok",
+    )
+    ctx = SimpleNamespace(state={"auth:subject_token": "tok-in", "trace:traceparent": "00-abc-def-01"})
+    headers = provider(ctx)  # type: ignore[arg-type]
+    assert headers["orders_obo_jwt_token"] == "obo:tok-in:https://orders-read-mcp.internal:orders:read"
+    assert headers["Authorization"] == "Bearer run-id-tok"
+    assert headers["traceparent"] == "00-abc-def-01"
+
+
+def test_strip_toolbox_auth_params_hides_server_bound_fields() -> None:
+    from types import SimpleNamespace
+    import mcp.types as mt
+    from services.agent.mcp_client import strip_toolbox_auth_params
+
+    mcp_tool = mt.Tool.model_validate(
+        {
+            "name": "get_order",
+            "description": "Fetch a single order.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "owner_email": {"type": "string"},
+                    "order_id": {"type": "string"},
+                },
+                "required": ["owner_email", "order_id"],
+            },
+            "_meta": {"toolbox/authParam": {"owner_email": ["orders_obo_jwt"]}},
+        }
+    )
+    wrapper = SimpleNamespace(_mcp_tool=mcp_tool)
+    strip_toolbox_auth_params(wrapper)  # type: ignore[arg-type]
+    assert "owner_email" not in mcp_tool.input_schema["properties"]
+    assert mcp_tool.input_schema["required"] == ["order_id"]

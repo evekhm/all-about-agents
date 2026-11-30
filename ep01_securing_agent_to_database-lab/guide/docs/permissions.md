@@ -69,17 +69,26 @@ gcloud resource-manager folders get-iam-policy "$FOLDER_ID" \
 ## Organization policies that could block the lab
 
 ```bash
-for c in run.allowedIngress compute.restrictVpcPeering gcp.resourceLocations vertexai.allowedModels; do
-  echo "== $c"; gcloud org-policies describe "constraints/$c" --folder="$FOLDER_ID" --effective 2>&1 | head -20
+set -a && source .env && set +a
+gcloud services enable orgpolicy.googleapis.com --project="$QUOTA_PROJECT"
+for c in run.managed.requireInvokerIam run.allowedIngress compute.restrictVpcPeering \
+         gcp.resourceLocations iam.allowedPolicyMemberDomains vertexai.allowedModels \
+         iam.managed.disableAccessPolicyBinding; do
+  echo "== $c"
+  gcloud org-policies describe "constraints/$c" --folder="$FOLDER_ID" --effective \
+    --billing-project="$QUOTA_PROJECT" 2>&1 | head -20
 done
 ```
 
 | Policy | The lab needs |
 | --- | --- |
+| `run.managed.requireInvokerIam` | expected to be enforced; the lab's web pages run behind IAP |
 | `run.allowedIngress` | ingress `all` allowed; Cloud Run with IAP uses it |
 | `compute.restrictVpcPeering` | peering allowed in the prototype project (step 1 uses it on purpose) |
 | `gcp.resourceLocations` | `us-central1`, the `US` multi-region and `global` |
+| `iam.allowedPolicyMemberDomains` | allows your account and Google service agents |
 | `vertexai.allowedModels` | `gemini-3.8-flash` |
+| `iam.managed.disableAccessPolicyBinding` | not enforced (required for Track B) |
 
 !!! warning "If something goes wrong"
 

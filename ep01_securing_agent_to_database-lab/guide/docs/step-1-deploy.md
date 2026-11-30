@@ -1,7 +1,7 @@
 ---
 time: 30 min
 diagram: 1
-lab_status: ready
+lab_status: done
 ---
 
 # Step 1: Deploy the vulnerable prototype

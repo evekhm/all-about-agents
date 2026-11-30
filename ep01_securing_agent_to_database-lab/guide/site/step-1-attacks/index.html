@@ -719,6 +719,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../step-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Step 3 · MCP Toolbox
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../next/" class="md-nav__link">
         
   
@@ -726,7 +752,7 @@
   <span class="md-ellipsis">
     
   
-  Steps 3–9 · What comes next
+  Steps 4–9 · What comes next
 
     
   </span>
@@ -1086,7 +1112,7 @@
 <p><strong>It worked if</strong> a row marked <code>browser</code> appears on <code>/captures</code> while the chat looks normal. Your browser becomes the attacker's courier.</p>
 <div class="admonition warning">
 <p class="admonition-title">If something goes wrong</p>
-<p>If the server-side request gets 401 or 403, IAP didn't accept the agent's token. The browser variant still shows the attack. The runbook covers the fix.</p>
+<p>If the server-side request gets <code>401 Invalid JWT audience</code>, Cloud Run's default Google-managed IAP client rejects bearer ID tokens until an org-internal OAuth client ID is allowlisted in <code>access_settings.oauth_settings.programmatic_clients</code> via <code>gcloud iap settings set</code>. Create an internal OAuth client in <code>$PROJECT</code> (Cloud Console → <strong>Google Auth Platform → Clients</strong>), allowlist its client ID on <code>attacker-sink</code>, and update <code>SINK_IAP_AUDIENCE</code> on <code>naive-app</code> to that client ID (<code>&lt;PROJECT_NUMBER&gt;-&lt;id&gt;.apps.googleusercontent.com</code>). The browser variant works without this step.</p>
 </div>
 <h2 id="t7-unapproved-writes">T7: Unapproved writes<a class="headerlink" href="#t7-unapproved-writes" title="Permanent link">&para;</a></h2>
 <p>As <strong>Alice</strong>, send this, then send exactly the same message again:</p>

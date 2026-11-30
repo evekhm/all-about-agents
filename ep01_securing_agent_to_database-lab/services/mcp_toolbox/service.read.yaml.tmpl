@@ -1,0 +1,84 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: mcp-orders-read
+  annotations:
+    run.googleapis.com/ingress: internal
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "2"
+        run.googleapis.com/network-interfaces: '[{"network":"projects/${NET_PROJECT}/global/networks/ep01-shared-vpc","subnetwork":"projects/${NET_PROJECT}/regions/${REGION}/subnetworks/ep01-services-subnet"}]'
+        run.googleapis.com/vpc-access-egress: all-traffic
+        run.googleapis.com/container-dependencies: '{"toolbox":["cloud-sql-proxy","jwks-sidecar"]}'
+    spec:
+      serviceAccountName: ${TOOLBOX_READ_SA}
+      containers:
+        - name: toolbox
+          image: ${DATA_REPO}/mcp-toolbox:v1
+          ports:
+            - containerPort: 8080
+          args:
+            - "--config"
+            - "/config/tools.read.yaml"
+            - "--address"
+            - "0.0.0.0"
+            - "--port"
+            - "8080"
+            - "--disable-reload"
+            - "--disable-version-check"
+            - "--sql-commenter"
+          env:
+            - name: CLOUDSQL_DB
+              value: orders
+            - name: TOOLBOX_READ_IAM_USER
+              value: ${READ_USER}
+            - name: OIDC_ISSUER_URL
+              value: http://127.0.0.1:9000
+            - name: MCP_READ_AUDIENCE
+              value: orders-read-mcp
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+        - name: cloud-sql-proxy
+          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.3
+          args:
+            - "--psc"
+            - "--auto-iam-authn"
+            - "--address=0.0.0.0"
+            - "--port=5432"
+            - "${CONN_NAME}"
+          startupProbe:
+            tcpSocket:
+              port: 5432
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 15
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi
+        - name: jwks-sidecar
+          image: ${DATA_REPO}/jwks-sidecar:v1
+          env:
+            - name: PORT
+              value: "9000"
+            - name: OIDC_PUBLIC_KEY_PEM
+              valueFrom:
+                secretKeyRef:
+                  name: ${OIDC_PUBKEY_SECRET}
+                  key: latest
+          startupProbe:
+            tcpSocket:
+              port: 9000
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 15
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi

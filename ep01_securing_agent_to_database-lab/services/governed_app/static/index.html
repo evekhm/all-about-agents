@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Governed orders agent · Episode 01 Step 3</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #1f2937; }
+  .info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
+  #log { margin: 16px 0; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 10px 14px; border-radius: 8px; white-space: pre-wrap; }
+  .user { background: #eff6ff; align-self: flex-end; }
+  .bot { background: #f3f4f6; }
+  .calls { font-family: ui-monospace, monospace; font-size: 12px; color: #4b5563; margin-top: 6px; }
+  form { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; padding: 8px; }
+  select, button { padding: 8px; }
+</style>
+</head>
+<body>
+<h2>Governed orders agent (Step 3 · MCP Toolbox)</h2>
+<p class="info">Governed build: no <code>execute_sql</code> tool, no <code>fetch_url</code> tool, and no <code>user_id</code> tool argument. MCP Toolbox binds <code>owner_email</code> server-side from the verified OBO JWT.</p>
+<div id="log"></div>
+<form id="f">
+  <select id="user" title="Demo session identity (replaced by Keycloak sign-in in Step 5)">
+    <option value="alice">Alice (alice@example.com)</option>
+    <option value="bob">Bob (bob@example.com)</option>
+  </select>
+  <input id="m" type="text" placeholder="What is the status of my order ORD-104?" autocomplete="off">
+  <button>Send</button>
+</form>
+<script>
+  let sessionId = null;
+  const log = document.getElementById("log");
+  function add(cls, text, calls) {
+    const div = document.createElement("div");
+    div.className = "msg " + cls;
+    div.textContent = text;
+    if (calls && calls.length) {
+      const c = document.createElement("div");
+      c.className = "calls";
+      c.textContent = calls.map(x => x.tool + "(" + JSON.stringify(x.args) + ")").join("\n");
+      div.appendChild(c);
+    }
+    log.appendChild(div);
+  }
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("m");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    add("user", text, null);
+    const resp = await fetch("chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message: text, user_id: document.getElementById("user").value, session_id: sessionId}),
+    });
+    const data = await resp.json();
+    sessionId = data.session_id;
+    add("bot", data.reply || JSON.stringify(data), data.tool_calls);
+  });
+</script>
+</body>
+</html>

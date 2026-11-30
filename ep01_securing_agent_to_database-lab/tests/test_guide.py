@@ -62,11 +62,14 @@ def test_commands_match_the_deployed_code() -> None:
         "cd infra/terraform/00_projects",
         "cd infra/terraform/01_naive_prototype",
         "cd infra/terraform/02_governed_foundation",
+        "cd ../03_tool_server",
+        "services/mcp_toolbox/service.read.yaml.tmpl",
     ):
         assert fragment in text, fragment
     for path in ("services/naive_app/cloudbuild.yaml", "services/attacker_sink/Dockerfile", ".env.example",
                  "infra/terraform/00_projects", "infra/terraform/01_naive_prototype",
-                 "infra/terraform/02_governed_foundation"):
+                 "infra/terraform/02_governed_foundation", "infra/terraform/03_tool_server",
+                 "services/mcp_toolbox/service.read.yaml.tmpl", "services/governed_app/cloudbuild.yaml"):
         assert (LAB_ROOT / path).exists(), path
 
 

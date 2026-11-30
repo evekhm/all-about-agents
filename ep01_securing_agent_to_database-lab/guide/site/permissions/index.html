@@ -664,6 +664,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../step-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Step 3 · MCP Toolbox
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../next/" class="md-nav__link">
         
   
@@ -671,7 +697,7 @@
   <span class="md-ellipsis">
     
   
-  Steps 3–9 · What comes next
+  Steps 4–9 · What comes next
 
     
   </span>
@@ -1026,9 +1052,15 @@
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>--format<span class="o">=</span><span class="s2">"value(bindings.role)"</span>
 </code></pre></div>
 <h2 id="organization-policies-that-could-block-the-lab">Organization policies that could block the lab<a class="headerlink" href="#organization-policies-that-could-block-the-lab" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">for</span><span class="w"> </span>c<span class="w"> </span><span class="k">in</span><span class="w"> </span>run.allowedIngress<span class="w"> </span>compute.restrictVpcPeering<span class="w"> </span>gcp.resourceLocations<span class="w"> </span>vertexai.allowedModels<span class="p">;</span><span class="w"> </span><span class="k">do</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"== </span><span class="nv">$c</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span>gcloud<span class="w"> </span>org-policies<span class="w"> </span>describe<span class="w"> </span><span class="s2">"constraints/</span><span class="nv">$c</span><span class="s2">"</span><span class="w"> </span>--folder<span class="o">=</span><span class="s2">"</span><span class="nv">$FOLDER_ID</span><span class="s2">"</span><span class="w"> </span>--effective<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-20
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">done</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">set</span><span class="w"> </span>-a<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>.env<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>gcloud<span class="w"> </span>services<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>orgpolicy.googleapis.com<span class="w"> </span>--project<span class="o">=</span><span class="s2">"</span><span class="nv">$QUOTA_PROJECT</span><span class="s2">"</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">for</span><span class="w"> </span>c<span class="w"> </span><span class="k">in</span><span class="w"> </span>run.managed.requireInvokerIam<span class="w"> </span>run.allowedIngress<span class="w"> </span>compute.restrictVpcPeering<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">         </span>gcp.resourceLocations<span class="w"> </span>iam.allowedPolicyMemberDomains<span class="w"> </span>vertexai.allowedModels<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">         </span>iam.managed.disableAccessPolicyBinding<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"== </span><span class="nv">$c</span><span class="s2">"</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span>gcloud<span class="w"> </span>org-policies<span class="w"> </span>describe<span class="w"> </span><span class="s2">"constraints/</span><span class="nv">$c</span><span class="s2">"</span><span class="w"> </span>--folder<span class="o">=</span><span class="s2">"</span><span class="nv">$FOLDER_ID</span><span class="s2">"</span><span class="w"> </span>--effective<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span>--billing-project<span class="o">=</span><span class="s2">"</span><span class="nv">$QUOTA_PROJECT</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-20
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="k">done</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1038,6 +1070,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>run.managed.requireInvokerIam</code></td>
+<td>expected to be enforced; the lab's web pages run behind IAP</td>
+</tr>
 <tr>
 <td><code>run.allowedIngress</code></td>
 <td>ingress <code>all</code> allowed; Cloud Run with IAP uses it</td>
@@ -1051,8 +1087,16 @@
 <td><code>us-central1</code>, the <code>US</code> multi-region and <code>global</code></td>
 </tr>
 <tr>
+<td><code>iam.allowedPolicyMemberDomains</code></td>
+<td>allows your account and Google service agents</td>
+</tr>
+<tr>
 <td><code>vertexai.allowedModels</code></td>
 <td><code>gemini-3.8-flash</code></td>
+</tr>
+<tr>
+<td><code>iam.managed.disableAccessPolicyBinding</code></td>
+<td>not enforced (required for Track B)</td>
 </tr>
 </tbody>
 </table>

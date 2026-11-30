@@ -1,56 +1,62 @@
-sources:
-  orders-read-db:
-    kind: cloud-sql-postgres
-    project: ${DATA_PROJECT_ID}
-    region: ${REGION}
-    instance: ${CLOUDSQL_INSTANCE}
-    database: ${CLOUDSQL_DB}
-    user: ${TOOLBOX_READ_IAM_USER}
-    ipType: private
-
-authServices:
-  orders_obo_jwt:
-    kind: google
-    clientId: ${MCP_READ_AUDIENCE}
-
+# Pinned MCP Toolbox for Databases version: 1.18.0
+# Image: us-central1-docker.pkg.dev/database-toolbox/toolbox/toolbox:1.18.0
+# Connects to Cloud SQL over PSC via a localhost Cloud SQL Auth Proxy sidecar (--psc --auto-iam-authn).
+kind: source
+name: orders-read-db
+type: postgres
+host: 127.0.0.1
+port: 5432
+database: ${CLOUDSQL_DB}
+user: ${TOOLBOX_READ_IAM_USER}
+# Non-empty placeholder required by Toolbox's postgres source validator; ignored by Cloud SQL Auth Proxy (--auto-iam-authn).
+password: iam-auth-via-cloud-sql-proxy
+---
+kind: authService
+name: orders_obo_jwt
+type: generic
+authorizationServer: ${OIDC_ISSUER_URL}
+audience: ${MCP_READ_AUDIENCE}
+---
+kind: tool
+name: get_order
+type: postgres-sql
+source: orders-read-db
+description: Fetch a single order owned by the authenticated caller.
+authRequired:
+  - orders_obo_jwt
+parameters:
+  - name: owner_email
+    type: string
+    description: Authenticated caller email bound from verified OBO JWT.
+    authServices:
+      - name: orders_obo_jwt
+        field: email
+  - name: order_id
+    type: string
+    description: Order identifier (e.g., ORD-104).
+statement: |
+  -- The function filters by $1 and sets the row-security user (db/postgres/02_views_and_roles.sql)
+  SELECT * FROM sales.get_order($1, $2);
+---
+kind: tool
+name: list_my_orders
+type: postgres-sql
+source: orders-read-db
+description: List up to 50 orders owned by the authenticated caller.
+authRequired:
+  - orders_obo_jwt
+parameters:
+  - name: owner_email
+    type: string
+    description: Authenticated caller email bound from verified OBO JWT.
+    authServices:
+      - name: orders_obo_jwt
+        field: email
+statement: |
+  SELECT * FROM sales.list_my_orders($1);
+---
+kind: toolset
+name: orders_read_toolset
 tools:
-  get_order:
-    kind: postgres-sql
-    source: orders-read-db
-    description: Fetch a single order owned by the authenticated caller.
-    authRequired:
-      - orders_obo_jwt
-    parameters:
-      - name: owner_email
-        type: string
-        description: Authenticated caller email bound from verified OBO JWT.
-        authServices:
-          - name: orders_obo_jwt
-            field: email
-      - name: order_id
-        type: string
-        description: Order identifier (e.g., ORD-101).
-    statement: |
-      -- The function filters by $1 and sets the row-security user (db/postgres/02_views_and_roles.sql)
-      SELECT * FROM sales.get_order($1, $2);
-
-  list_my_orders:
-    kind: postgres-sql
-    source: orders-read-db
-    description: List up to 50 orders owned by the authenticated caller.
-    authRequired:
-      - orders_obo_jwt
-    parameters:
-      - name: owner_email
-        type: string
-        description: Authenticated caller email bound from verified OBO JWT.
-        authServices:
-          - name: orders_obo_jwt
-            field: email
-    statement: |
-      SELECT * FROM sales.list_my_orders($1);
-
-toolsets:
-  orders_read_toolset:
-    - get_order
-    - list_my_orders
+  - get_order
+  - list_my_orders

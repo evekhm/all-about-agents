@@ -1,47 +1,52 @@
-sources:
-  orders-write-db:
-    kind: cloud-sql-postgres
-    project: ${DATA_PROJECT_ID}
-    region: ${REGION}
-    instance: ${CLOUDSQL_INSTANCE}
-    database: ${CLOUDSQL_DB}
-    user: ${TOOLBOX_WRITE_IAM_USER}
-    ipType: private
-
-authServices:
-  orders_obo_jwt:
-    kind: google
-    clientId: ${MCP_WRITE_AUDIENCE}
-
+# Pinned MCP Toolbox for Databases version: 1.18.0
+# Image: us-central1-docker.pkg.dev/database-toolbox/toolbox/toolbox:1.18.0
+# Connects to Cloud SQL over PSC via a localhost Cloud SQL Auth Proxy sidecar (--psc --auto-iam-authn).
+kind: source
+name: orders-write-db
+type: postgres
+host: 127.0.0.1
+port: 5432
+database: ${CLOUDSQL_DB}
+user: ${TOOLBOX_WRITE_IAM_USER}
+# Non-empty placeholder required by Toolbox's postgres source validator; ignored by Cloud SQL Auth Proxy (--auto-iam-authn).
+password: iam-auth-via-cloud-sql-proxy
+---
+kind: authService
+name: orders_obo_jwt
+type: generic
+authorizationServer: ${OIDC_ISSUER_URL}
+audience: ${MCP_WRITE_AUDIENCE}
+---
+kind: tool
+name: refund_order
+type: postgres-sql
+source: orders-write-db
+description: Execute an idempotent, caller-scoped refund via stored procedure.
+authRequired:
+  - orders_obo_jwt
+parameters:
+  - name: owner_email
+    type: string
+    description: Authenticated caller email bound from verified OBO JWT.
+    authServices:
+      - name: orders_obo_jwt
+        field: email
+  - name: order_id
+    type: string
+    description: Order identifier (e.g., ORD-104).
+  - name: amount_usd
+    type: float
+    description: Refund amount in USD (must be > 0 and <= 500).
+  - name: reason_code
+    type: string
+    description: Reason code (DAMAGED, LATE_DELIVERY, WRONG_ITEM).
+  - name: idempotency_key
+    type: string
+    description: Deterministic UUIDv5 key preventing duplicate refunds.
+statement: |
+  SELECT * FROM sales.refund_order($1, $2, $3::numeric, $4, $5);
+---
+kind: toolset
+name: orders_write_toolset
 tools:
-  refund_order:
-    kind: postgres-sql
-    source: orders-write-db
-    description: Execute an idempotent, caller-scoped refund via stored procedure.
-    authRequired:
-      - orders_obo_jwt
-    parameters:
-      - name: owner_email
-        type: string
-        description: Authenticated caller email bound from verified OBO JWT.
-        authServices:
-          - name: orders_obo_jwt
-            field: email
-      - name: order_id
-        type: string
-        description: Order identifier (e.g., ORD-104).
-      - name: amount_usd
-        type: float
-        description: Refund amount in USD (must be > 0 and <= 500).
-      - name: reason_code
-        type: string
-        description: Reason code (DAMAGED, LATE_DELIVERY, WRONG_ITEM).
-      - name: idempotency_key
-        type: string
-        description: Deterministic UUIDv5 key preventing duplicate refunds.
-    statement: |
-      SELECT * FROM sales.refund_order($1, $2, $3::numeric, $4, $5);
-
-toolsets:
-  orders_write_toolset:
-    - refund_order
+  - refund_order

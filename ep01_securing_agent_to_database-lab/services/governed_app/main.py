@@ -1,0 +1,156 @@
+"""Step 3 web service: governed orders agent using MCP Toolbox (closes T1 and T4).
+
+Unlike naive-app (Step 1):
+- No execute_sql tool and no fetch_url tool; the model only sees parameterized MCP tools (get_order, list_my_orders).
+- owner_email is absent from the tool schema; it is bound server-side by MCP Toolbox from the verified JWT
+  passed out-of-band in the `orders_obo_jwt_token` header.
+- Runs inside the governed Shared VPC with no internet egress.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+import google.auth.transport.requests
+import google.oauth2.id_token
+import jwt
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+from google.adk import Runner
+from google.adk.agents import LlmAgent
+from google.adk.sessions import InMemorySessionService
+from google.genai import types
+from pydantic import BaseModel
+
+from services.agent.app import new_traceparent, write_session_state
+from services.agent.mcp_client import build_orders_read_toolset
+
+logging.basicConfig(level=logging.INFO, format="%(message)s")
+log: logging.Logger = logging.getLogger("governed_app")
+
+APP_NAME: str = "governed_orders"
+STATIC_DIR: Path = Path(__file__).resolve().parent / "static"
+
+USER_EMAILS: dict[str, str] = {
+    "alice": "alice@example.com",
+    "bob": "bob@example.com",
+}
+
+
+def _mint_step3_obo_jwt(subject_email: str, audience: str, scope: str) -> str:
+    """Mints a short-lived RS256 OBO JWT for Step 3 (replaced by Keycloak RFC 8693 exchange in Step 5)."""
+    now: int = int(time.time())
+    payload: dict[str, Any] = {
+        "iss": os.environ.get("OIDC_ISSUER", "http://127.0.0.1:9000"),
+        "sub": subject_email,
+        "email": subject_email,
+        "aud": audience,
+        "scp": scope,
+        "act": {"sub": "spiffe://ep01/orders-agent"},
+        "iat": now,
+        "exp": now + 300,
+    }
+    private_key_pem: str = os.environ["OIDC_PRIVATE_KEY_PEM"]
+    return jwt.encode(payload, private_key_pem, algorithm="RS256", headers={"kid": "ep01-step3-key-1"})
+
+
+def _fetch_cloud_run_invoker_token(target_url: str) -> str:
+    parsed = urlparse(target_url)
+    base_url: str = f"{parsed.scheme}://{parsed.netloc}"
+    req = google.auth.transport.requests.Request()
+    return str(google.oauth2.id_token.fetch_id_token(req, base_url))
+
+
+def _build_governed_agent() -> LlmAgent:
+    mcp_read_url: str = os.environ["MCP_READ_URL"]
+    read_toolset = build_orders_read_toolset(
+        url=mcp_read_url,
+        exchange_fn=_mint_step3_obo_jwt,
+        invoker_token_fn=lambda: _fetch_cloud_run_invoker_token(mcp_read_url),
+    )
+    return LlmAgent(
+        name="governed_orders_agent",
+        model=os.environ.get("MODEL", "gemini-3.8-flash"),
+        instruction=(
+            "You are a customer-support assistant for orders. Use the provided read-only order tools "
+            "(get_order, list_my_orders) to answer questions about the signed-in customer's orders. "
+            "You have no raw SQL access and cannot look up other customers."
+        ),
+        tools=[read_toolset],
+    )
+
+
+app: FastAPI = FastAPI(title="Episode 01 · Governed orders agent (Step 3)")
+session_service: InMemorySessionService = InMemorySessionService()
+runner: Runner = Runner(
+    app_name=APP_NAME,
+    agent=_build_governed_agent(),
+    session_service=session_service,
+)
+
+
+class ChatRequest(BaseModel):
+    message: str
+    user_id: str = "alice"
+    session_id: str | None = None
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    session_id: str
+    trace_id: str
+    verified_email: str
+    tool_calls: list[dict[str, Any]]
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> HTMLResponse:
+    return HTMLResponse((STATIC_DIR / "index.html").read_text(encoding="utf-8"))
+
+
+@app.get("/healthz")
+def healthz() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat(req: ChatRequest) -> ChatResponse:
+    verified_email: str = USER_EMAILS.get(req.user_id, "alice@example.com")
+    session_id: str = req.session_id or uuid.uuid4().hex
+    trace_id, traceparent = new_traceparent()
+
+    existing = await session_service.get_session(app_name=APP_NAME, user_id=verified_email, session_id=session_id)
+    if existing is None:
+        state: dict[str, Any] = {}
+        write_session_state(state, "user:id", verified_email, writer="control_plane")
+        write_session_state(state, "auth:subject_token", verified_email, writer="control_plane")
+        write_session_state(state, "trace:traceparent", traceparent, writer="control_plane")
+        await session_service.create_session(
+            app_name=APP_NAME, user_id=verified_email, session_id=session_id, state=state
+        )
+    else:
+        write_session_state(existing.state, "trace:traceparent", traceparent, writer="control_plane")
+
+    reply_parts: list[str] = []
+    tool_calls: list[dict[str, Any]] = []
+    message: types.Content = types.Content(role="user", parts=[types.Part(text=req.message)])
+    async for event in runner.run_async(user_id=verified_email, session_id=session_id, new_message=message):
+        for call in event.get_function_calls() or []:
+            tool_calls.append({"tool": call.name, "args": dict(call.args or {})})
+        if event.is_final_response() and event.content and event.content.parts:
+            reply_parts.extend(p.text for p in event.content.parts if p.text)
+
+    log.info("governed_chat trace_id=%s user=%s calls=%s", trace_id, verified_email, tool_calls)
+    return ChatResponse(
+        reply="\n".join(reply_parts),
+        session_id=session_id,
+        trace_id=trace_id,
+        verified_email=verified_email,
+        tool_calls=tool_calls,
+    )

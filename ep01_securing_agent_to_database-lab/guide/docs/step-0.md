@@ -1,7 +1,7 @@
 ---
 time: 15 min
 diagram: 0
-lab_status: ready
+lab_status: done
 ---
 
 # Step 0: Create the five projects
@@ -12,11 +12,14 @@ Terraform creates the five projects you'll fill one step at a time, links billin
 
 ```bash
 set -a && source .env && set +a
+# Required when MONTHLY_BUDGET_USD > 0 so the Billing Budgets API has an enabled quota project:
+gcloud services enable billingbudgets.googleapis.com --project="$QUOTA_PROJECT"
 cd infra/terraform/00_projects
 cat > terraform.tfvars <<EOT
 folder_id          = "$FOLDER_ID"
 billing_account    = "$BILLING_ACCOUNT"
 monthly_budget_usd = $MONTHLY_BUDGET_USD
+quota_project      = "$QUOTA_PROJECT"
 EOT
 terraform init && terraform apply
 terraform output project_ids
