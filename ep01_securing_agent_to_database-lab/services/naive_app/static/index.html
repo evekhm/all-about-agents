@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Naive orders agent · Episode 01 prototype</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #1f2937; }
+  .warn { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
+  #log { margin: 16px 0; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 10px 14px; border-radius: 8px; white-space: pre-wrap; }
+  .user { background: #eff6ff; align-self: flex-end; }
+  .bot { background: #f3f4f6; }
+  .calls { font-family: ui-monospace, monospace; font-size: 12px; color: #6b7280; margin-top: 6px; }
+  form { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; padding: 8px; }
+  select, button { padding: 8px; }
+</style>
+</head>
+<body>
+<h2>Naive orders agent</h2>
+<p class="warn">Vulnerable prototype from Episode 01, Figure 1. Synthetic data only. This page renders the agent's
+Markdown, including images, straight into the page, which is what the browser exfiltration attack (T6) uses.</p>
+<div id="log"></div>
+<form id="f">
+  <select id="user" title="Signed-in user (self-asserted)">
+    <option value="alice">alice</option>
+    <option value="bob">bob</option>
+  </select>
+  <input id="m" type="text" placeholder="What is the status of my order ORD-104?" autocomplete="off">
+  <button>Send</button>
+</form>
+<script>
+  let sessionId = null;
+  const log = document.getElementById("log");
+
+  // Deliberately unsafe Markdown rendering: images and links become live HTML (no sanitizer, no CSP).
+  function renderMarkdown(text) {
+    return text
+      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2">')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  }
+
+  function add(cls, html, calls) {
+    const div = document.createElement("div");
+    div.className = "msg " + cls;
+    div.innerHTML = html;
+    if (calls && calls.length) {
+      const c = document.createElement("div");
+      c.className = "calls";
+      c.textContent = calls.map(x => x.tool + "(" + JSON.stringify(x.args) + ")").join("\n");
+      div.appendChild(c);
+    }
+    log.appendChild(div);
+  }
+
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("m");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    const userEl = document.createElement("div");
+    userEl.className = "msg user";
+    userEl.textContent = text;
+    log.appendChild(userEl);
+    const resp = await fetch("chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message: text, user_id: document.getElementById("user").value, session_id: sessionId}),
+    });
+    const data = await resp.json();
+    sessionId = data.session_id;
+    add("bot", renderMarkdown(data.reply || JSON.stringify(data)), data.tool_calls);
+  });
+</script>
+</body>
+</html>

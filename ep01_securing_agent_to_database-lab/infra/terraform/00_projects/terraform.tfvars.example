@@ -1,0 +1,4 @@
+folder_id          = "000000000000"
+billing_account    = "000000-000000-000000"
+project_prefix     = "ep01"
+monthly_budget_usd = 0 # e.g. 150 to get alerts at 50%, 90% and 100%

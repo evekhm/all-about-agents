@@ -1,5 +1,7 @@
 # Start Here: Step-by-Step Lab & Episode 01 Guide
 
+> For building the lab in Google Cloud, follow **[LAB_GUIDE.md](LAB_GUIDE.md)**. This page is a reading path that pairs Episode 01's stages with the lab's code.
+
 Use this document as your single linear path through **Episode 01** and the **Reference Lab**. Every step tells you **what to read in Episode 01**, **what to run in the lab**, and **what to verify** before moving on.
 
 ---
@@ -58,7 +60,7 @@ If you are new to Envoy Proxy, complete these three local Docker Compose exercis
 ## Step 4 · Set Up Google Cloud & Provision Phase 2 Foundation
 
 1. **Organization, Folder & Local `.env`:** Follow [00 · GCP Organization, Folder & Project Setup](00_GCP_ORG_AND_PROJECT_SETUP.md) to create your folder, review org-policy constraints (`requireInvokerIam`, `requireShieldedVm`, `allowedPolicyMemberDomains`), and store IDs in git-ignored `.env`.
-2. **Provision the 5-Project Hierarchy & Network/Data Foundation:** Follow [03 · Phase 2 GCP Foundation](03_PHASE2_GCP_FOUNDATION.md) (`terraform init && terraform plan && terraform apply` in [infra/terraform/01_gcp_foundation/](../infra/terraform/01_gcp_foundation/README.md)) and apply the Phase 1 PostgreSQL and BigQuery schemas.
+2. **Provision the 5-Project Hierarchy & Network/Data Foundation:** Follow [03 · Phase 2 GCP Foundation](03_PHASE2_GCP_FOUNDATION.md) (`terraform init && terraform plan && terraform apply` in [infra/terraform/02_governed_foundation/](../infra/terraform/02_governed_foundation/README.md)) and apply the Phase 1 PostgreSQL and BigQuery schemas.
 3. *(Optional Deep Dive)* **Gateway-Side Token Injection Spike:** Review [01 · Gateway-Side Token Injection Spike](01_GATEWAY_INJECTION_SPIKE.md) to see how `AgentGateway` + `REQUEST_AUTHZ` `AuthzExtension` + TLS `ext_proc` rewrites `Authorization` outside `AgentRuntime`.
 
 ---

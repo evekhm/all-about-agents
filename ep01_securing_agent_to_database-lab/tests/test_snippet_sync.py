@@ -23,7 +23,7 @@ def test_episode_html_snippets_match_lab_symbols() -> None:
     bq_rls = (LAB_ROOT / "db" / "bigquery" / "02_row_access_policy.sql").read_text(encoding="utf-8")
     assert "FORCE ROW LEVEL SECURITY" in pg_rls and "FORCE" in html
     # Read tools set the row-security user inside a SECURITY INVOKER function (episode explains why)
-    assert "FUNCTION sales.get_order" in pg_rls and "SECURITY INVOKER" in pg_rls
+    assert "FUNCTION sales.get_order" in pg_views and "SECURITY INVOKER" in pg_views
     assert "SECURITY INVOKER" in html and "sales.get_order($1, $2)" in html
     assert "security_invoker = true" in pg_views and "security_invoker" in html
     assert "SESSION_USER()" in bq_rls and "SESSION_USER()" in html

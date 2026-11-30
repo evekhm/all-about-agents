@@ -42,10 +42,22 @@ locals {
 
   data_apis = [
     "sqladmin.googleapis.com",
-    "servicenetworking.googleapis.com",
     "bigquery.googleapis.com",
     "run.googleapis.com",
     "dns.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "cloudbuild.googleapis.com",
+  ]
+
+  # Step 1: the vulnerable prototype (its own VPC, Cloud SQL, Cloud Run behind IAP)
+  naive_apis = [
+    "sqladmin.googleapis.com",
+    "servicenetworking.googleapis.com",
+    "run.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "cloudbuild.googleapis.com",
+    "aiplatform.googleapis.com",
+    "iap.googleapis.com",
   ]
 }
 
@@ -98,8 +110,15 @@ resource "google_project_service" "data_mcp" {
   disable_on_destroy = false
 }
 
+resource "google_project_service" "naive" {
+  for_each           = toset(local.naive_apis)
+  project            = google_project.tier["naive"].project_id
+  service            = each.value
+  disable_on_destroy = false
+}
+
 resource "google_project_service" "net_host_dns" {
-  for_each           = toset(["dns.googleapis.com", "servicenetworking.googleapis.com"])
+  for_each           = toset(["dns.googleapis.com"])
   project            = google_project.tier["net_host"].project_id
   service            = each.value
   disable_on_destroy = false

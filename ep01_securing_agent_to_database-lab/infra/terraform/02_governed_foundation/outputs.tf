@@ -1,8 +1,3 @@
-output "project_ids" {
-  description = "Created five-project hierarchy IDs."
-  value       = { for k, p in google_project.tier : k => p.project_id }
-}
-
 output "shared_vpc_id" {
   value = google_compute_network.shared_vpc.id
 }
@@ -19,8 +14,4 @@ output "cloudsql_psc_endpoint_ip" {
 output "cloudsql_dns_name" {
   description = "Instance DNS name used by the Cloud SQL Auth Proxy in --psc mode."
   value       = google_sql_database_instance.orders_pg.dns_name
-}
-
-output "workforce_pool_name" {
-  value = google_iam_workforce_pool.ep01_pool.name
 }

@@ -31,7 +31,7 @@ tools:
         type: string
         description: Order identifier (e.g., ORD-101).
     statement: |
-      -- Row security does the filtering: the function sets app.current_user_email from $1
+      -- The function filters by $1 and sets the row-security user (db/postgres/02_views_and_roles.sql)
       SELECT * FROM sales.get_order($1, $2);
 
   list_my_orders:

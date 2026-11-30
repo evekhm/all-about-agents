@@ -1,0 +1,5 @@
+# gcloud builds submit --config services/naive_app/cloudbuild.yaml --substitutions _IMAGE=REPO/naive-app .
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "services/naive_app/Dockerfile", "-t", "${_IMAGE}", "."]
+images: ["${_IMAGE}"]

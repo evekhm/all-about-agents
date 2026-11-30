@@ -32,11 +32,11 @@ Project IDs, organization IDs and hostnames are kept out of this repository (loc
 | Item | Built | Verified | Evidence |
 | :--- | :--- | :--- | :--- |
 | Trace event format (`trace_schema.json`) | yes | yes | `tests/unit/test_core.py::test_trace_schema_and_redaction` (11 passed, 2026-11-12) |
-| PostgreSQL schema, seed data, views, roles, row security, stored procedure | yes | no | SQL files written in `db/postgres/01..04.sql`; live Cloud SQL execution pending Phase 2 |
+| PostgreSQL schema, seed data, views, roles, read functions, row security, stored procedure | yes | locally | `01..03.sql` run on local PostgreSQL 16, 2026-11-30: own order returned, other user's order not; a tool without the owner filter sees 5 rows before row security and 0 after; read role cannot write; refund idempotent and owner-checked. Cloud SQL run pending step 2 |
 | BigQuery schema, row access policy, chain-of-custody query | yes | no | SQL files written in `db/bigquery/01..03.sql`; live BigQuery execution pending Phase 2 |
 | MCP Toolbox tool definitions (read and write) | yes | no | `config/tools.read.yaml`, `config/tools.write.yaml`; live MCP Toolbox run pending Phase 3 |
 | Governed agent (workflow, quarantine, callbacks, tool client) | yes | yes | `tests/unit/test_core.py` (`normalize_for_screening`, fail-closed Model Armor mock, HITL card, `Quarantine`, `LayerPolicy`) |
-| Naive agent | yes | no | `services/agent/naive_agent.py` written; live exploit run pending Phase 2/3 |
+| Naive agent and step 1 services (`services/naive_app`, `services/attacker_sink`) | yes | locally | 2026-11-30: naive app against local PostgreSQL with a scripted two-turn model: T1 returned every SSN, T3 every open order, T7 wrote without approval, T6 attempted an outbound POST; sink captured server and browser requests (`tests/unit/test_step1_services.py`). Live run in `ep01-naive` pending step 1 |
 | Hostile-model stub and attack payloads | yes | yes | `tests/unit/test_core.py::test_mock_hijacked_llm_produces_hostile_calls` (`T1`–`T8` payloads + `MockHijackedLlm`) |
 | Envoy configuration, `tokenx`, screening callout | yes | yes | `tests/unit/test_core.py::test_obo_claims_validation_blocks_passthrough_and_replay`, `test_gateway_ext_proc_header_mutation` (live Envoy sidecar pending Phase 3) |
 | Workbench UI | yes | no | `services/demo_ui/{server.py,static/index.html}` written; browser/SSE check pending |
@@ -58,7 +58,7 @@ Found while proofreading Episode 01 against the lab. Each must be closed before 
 | Header provider forwards `Token_in` unchanged when no exchange function is set (token passthrough by default) | `services/agent/mcp_client.py` | open: should refuse instead |
 | Workflow has only `start -> planner`; no approval node and no writer node | `services/agent/workflow.py` | open |
 | Chain-of-custody query read the trace ID from `callerSuppliedUserAgent` | `db/bigquery/03_chain_of_custody.sql` | fixed in code: reads `protoPayload.request.statement` (confirmed field, 2026-11-30); not yet run against real logs |
-| Terraform created Cloud NAT for all subnets and connected Cloud SQL by Private Service Access peering; the episode says no NAT and no peering | `infra/terraform/01_gcp_foundation/{network,data}.tf` | fixed in code (option A): no NAT, no default route, PSC for Google APIs and Cloud SQL; not yet applied or validated |
+| Terraform created Cloud NAT for all subnets and connected Cloud SQL by Private Service Access peering; the episode says no NAT and no peering | `infra/terraform/02_governed_foundation/{network,data}.tf` | fixed in code (option A): no NAT, no default route, PSC for Google APIs and Cloud SQL; not yet applied or validated |
 | MCP Toolbox Cloud SQL source supports only `ipType: public|private`, not PSC | Phase 3 Toolbox deployment | open: run the Cloud SQL Auth Proxy (`--psc --auto-iam-authn`) as a sidecar and point a `postgres` source at localhost |
 | Toolbox auth: `kind: google` will not validate Keycloak tokens; for authenticated parameters Toolbox reads the token from a `<auth service name>_token` header, not `Authorization` (the header provider must send that header); Toolbox has a `generic` OIDC auth service (checks `aud`, scopes; does not check `act`), and its config format has changed | `config/tools.*.yaml` | open: pin a Toolbox version and rewrite the auth service |
 | Model location: `gemini-3.8-flash` has Standard PayGo only in `global`, `us` and `eu` | agent services | open: run the model client with `GOOGLE_CLOUD_LOCATION=global` (infrastructure stays in `us-central1`) |
@@ -67,11 +67,11 @@ Found while proofreading Episode 01 against the lab. Each must be closed before 
 
 | Item | Built | Verified | Evidence |
 | :--- | :--- | :--- | :--- |
-| Projects, shared VPC, gateway subnet and network attachment | yes | no | Terraform written in `infra/terraform/01_gcp_foundation/{projects,network}.tf`; `terraform apply` pending |
-| Cloud SQL (private, row security applied) | yes | no | Terraform written in `infra/terraform/01_gcp_foundation/data.tf` + `db/postgres/01..04.sql`; apply pending |
-| BigQuery dataset, row access policy, policy tags | yes | no | Terraform written in `infra/terraform/01_gcp_foundation/data.tf` + `db/bigquery/01..02.sql`; apply pending |
+| Projects, shared VPC, gateway subnet and network attachment | yes | no | Terraform written in `infra/terraform/02_governed_foundation/{projects,network}.tf`; `terraform apply` pending |
+| Cloud SQL (private, row security applied) | yes | no | Terraform written in `infra/terraform/02_governed_foundation/data.tf` + `db/postgres/01..04.sql`; apply pending |
+| BigQuery dataset, row access policy, policy tags | yes | no | Terraform written in `infra/terraform/02_governed_foundation/data.tf` + `db/bigquery/01..02.sql`; apply pending |
 | Keycloak on Cloud Run, realm, demo users | no | no | |
-| Workforce Identity Federation from Keycloak | yes | no | Workforce pool + OIDC provider skeleton in `infra/terraform/01_gcp_foundation/identity.tf`; apply pending |
+| Workforce Identity Federation from Keycloak | yes | no | Workforce pool + OIDC provider skeleton in `infra/terraform/02_governed_foundation/identity.tf`; apply pending |
 | Prototype project: naive agent, synthetic database, attacker sink | yes | no | `naive` project provisioned in `projects.tf`; Cloud Run naive deploy pending |
 
 ## Phase 3: Track A (Cloud Run with self-managed Envoy)

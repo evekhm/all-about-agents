@@ -134,11 +134,11 @@ ep01_securing_agent_to_database-lab/
 │
 └── infra/
     ├── terraform/
-    │   ├── 01_gcp_foundation/         # Projects/APIs, Shared VPC Host, /26 PSC-I, PSC endpoints, Private DNS, Data/MCP Spoke
-    │   ├── 02_track_a_cloudrun_envoy/ # Cloud Run 3-container pod (agent+envoy+tokenx), Read/Write MCP, Model Armor, SDP
-    │   ├── 03_track_b_enterprise/     # ACT (ALL_TRAFFIC), Agent Gateway, Agent Registry, IAM Unified Access Policies (V2) with CEL,
-    │                                  # Agent Runtime (AGENT_IDENTITY SPIFFE), VPC-SC perimeter, BQ 400d sink & PAB
-    │   └── 04_naive_prototype/        # Fifth project outside the perimeter: naive agent, synthetic Cloud SQL, attacker sink
+    │   ├── 00_projects/               # Step 0: the five projects, billing, APIs, optional budget alert
+    │   ├── 01_naive_prototype/        # Step 1: vulnerable prototype (open egress, peered Cloud SQL, IAP), outside the perimeter
+    │   ├── 02_governed_foundation/    # Step 2: Shared VPC (no NAT, no internet route), PSC for Google APIs and Cloud SQL, BigQuery
+    │   └── 03_…/                      # Steps 3–9 add one module each (tool server, row security, token exchange, gateways,
+    │                                  # screening, approval workflow, perimeter and audit); Track B follows (see docs/LAB_GUIDE.md)
     └── scripts/
         ├── verify_track_a.sh          # Live smoke + T1-T8 verification against Track A
         ├── verify_track_b.sh          # Live PSC/VPC-SC/Gateway/PAB kill-switch verification against Track B
@@ -217,13 +217,13 @@ Every threat test runs in **two modes**:
    - Scaffold `ep01_securing_agent_to_database-lab/`, Postgres `01..04.sql`, `tools.{read,write}.yaml`, ADK 2.x agent (`naive_agent.py` + governed `workflow.py`/`quarantine.py`/`callbacks.py`/`mcp_client.py`), Envoy sidecar + `tokenx` + `ext_proc`, and `demo_ui/`.
    - Write the trace event format (`trace_schema.json`) before any UI work.
    - Pass `tests/unit` and `test_snippet_sync.py`. These are plain `pytest` runs with no containers and no deployed services.
-2. **Phase 2 — Google Cloud Foundation (`01_gcp_foundation` Terraform):**
+2. **Phase 2 — Google Cloud Foundation (`02_governed_foundation` Terraform):**
    - Bootstrap the 4 governed projects (`net-host`, `gov-hub`, `agent-runtime`, `data-mcp`) and the prototype project (`naive`, with the naive agent and the attacker sink), Shared VPC, `/26` PSC-I subnet + Network Attachment, PSC endpoints for Google APIs and Cloud SQL (no Cloud NAT), Cloud SQL (`sql.restrictPublicIp`, PSC), and BigQuery (`ROW ACCESS POLICY`, Policy Tags).
-3. **Phase 3 — Google Cloud Track A (`02_track_a_cloudrun_envoy` Terraform + Live Verification):**
+3. **Phase 3 — Google Cloud Track A (lab steps 3–9, one Terraform module per step + live verification):**
    - Deploy Cloud Run Read/Write MCP Toolbox services + 3-container `orders-agent` pod (`agent` + `envoy` + `tokenx`) + Model Armor + Cloud SDP.
    - Pass `tests/integration` and all `T1`–`T8` attack tests under both `mock_hijacked` and live Agent Platform `gemini-3.8-flash`.
    - Run `verify_track_a.sh` and `walkthrough.py --target=track-a` to capture live wire traces and `T1`–`T8` proof.
-4. **Phase 4 — Google Cloud Track B (`03_track_b_enterprise` Terraform + Live Verification):**
+4. **Phase 4 — Google Cloud Track B (managed Agent Runtime + Agent Gateway, after step 9; Terraform + live verification):**
    - Run the gateway-side token injection test in the sandbox (`ExtensionBinding` + `ProducerExtension` Early Preview, `AuthzExtension` `CONTENT_AUTHZ` `ext_proc` header mutation, and `AuthProviderBinding` check).
    - Deploy `ALL_TRAFFIC` ACT, Agent Gateway (Class E range `240.0.0.0/4`), Agent Registry, IAM Unified Access Policies (V2) with CEL + Model Armor `CONTENT_AUTHZ`, Agent Runtime (`AGENT_IDENTITY` SPIFFE + gateway-side `ext_proc` token translation target, or in-agent RFC 8693 exchange fallback), Internal ALB + Private CA `TrustConfig`, VPC-SC perimeter, 400-day BigQuery Audit Sink, and IAM PAB kill-switch script.
    - Run `verify_track_b.sh` + `kill_switch_demo.sh`, and sync any validated production nuances (such as `/26` PSC-I sizing and whether the gateway needs Cloud NAT) back into [ep01_securing_agent_to_database.html](../ep01_securing_agent_to_database.html) and [ref/psc-and-vpc-sc.html](../ref/psc-and-vpc-sc.html).
