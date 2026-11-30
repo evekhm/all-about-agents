@@ -906,7 +906,7 @@
         <div class="closes" style="margin:14px 0 16px;display:block;font-family:var(--sans);font-size:15px;line-height:1.6;">
           <p style="margin:0 0 8px;"><b>The short answer.</b> Choose a model by narrowing the options in three sequential gates, starting with the requirements that leave zero room for trade-offs.</p>
           <ol style="margin:0 0 8px;padding-left:22px;">
-            <li><strong>Hard constraints first.</strong> Eliminate illegal or physically impossible options before running a benchmark. Sub-15 ms inline paths belong to classical ML or small encoders; air-gapped networks, multi-year frozen weight audits, or countries without a local cloud region require self-hosted open weights; teams without GPU SRE capacity belong on managed APIs or serverless Model-as-a-Service (MaaS).</li>
+            <li><strong>Hard constraints first.</strong> Eliminate illegal or physically impossible options before running a benchmark. Sub-15 ms inline paths belong to classical ML or small encoders; air-gapped networks or countries without a local cloud region require self-hosted open weights, and multi-year frozen weight audits require self-hosted open weights or Tier 0 classical ML; teams without GPU SRE capacity belong on managed APIs or serverless Model-as-a-Service (MaaS).</li>
             <li><strong>Serving physics and cost second.</strong> Size VRAM for weights plus live KV cache, account for prefill compute versus decode memory bandwidth, and compare pay-per-token APIs against dedicated GPUs. Owning GPUs pays off when clusters stay busy around the clock (above 50%–65% utilization); traffic that peaks during business hours and idles overnight favors a managed API with prefix caching.</li>
             <li><strong>Empirical quality third.</strong> Test the remaining candidates on the customer's own golden set using deterministic assertions, a human-calibrated LLM judge, and classical task metrics, then pick the lowest cost per resolved task—which captures the retries and tool loops that per-token list prices hide.</li>
           </ol>
@@ -931,7 +931,7 @@
       <div class="post-prose">
 
         <p>
-          Teams often start model selection by pulling up a public chat leaderboard and routing every request to the top flagship model, or by framing the architecture as an ideological choice between "open source" and "closed APIs." Capability gaps among leading model families have narrowed to roughly 5%–10% on general chat benchmarks, which means raw benchmark rank rarely decides production success. Public leaderboards suffer from data contamination and measure generic chat distributions, whereas enterprise workloads depend on strict schema adherence, domain edge cases, latency under load, and predictable unit economics. Sending routine classification or extraction traffic to a heavy reasoning model inflates latency and token spend several times over. Conversely, provisioning dedicated GPU clusters for an open-weight model to "save money or protect privacy" frequently costs <em>more</em> than a managed enterprise API once overnight idle GPU hours, multi-zone redundancy, and engineering maintenance are counted.
+          Teams often start model selection by pulling up a public chat leaderboard and routing every request to the top flagship model, or by framing the architecture as an ideological choice between "open source" and "closed APIs." Capability gaps among leading model families have narrowed sharply on general chat benchmarks, which means raw benchmark rank rarely decides production success. Public leaderboards suffer from data contamination and measure generic chat distributions, whereas enterprise workloads depend on strict schema adherence, domain edge cases, latency under load, and predictable unit economics. Sending routine classification or extraction traffic to a heavy reasoning model inflates latency and token spend several times over. Conversely, provisioning dedicated GPU clusters for an open-weight model to "save money or protect privacy" frequently costs <em>more</em> than a managed enterprise API once overnight idle GPU hours, multi-AZ redundancy, and engineering maintenance are counted.
         </p>
 
         <h2 id="sec-1">1. Release Models and the Five-Tier Model Spectrum</h2>
@@ -971,19 +971,19 @@
                 </tr>
                 <tr>
                   <td><span class="b-pill llm">Tier 1</span> <b>Distilled SLMs &amp; Fast Scorers (0.5B–12B)</b></td>
-                  <td>Fine-tuned <code>Gemma 4 E4B / 12B</code>, <code>Qwen3 4B–9B</code>, LoRA/QLoRA adapters, cross-encoders</td>
-                  <td>Single L4 GPU (<code>14–24 GB</code> VRAM) or edge NPU · <code>50–250 ms</code></td>
+                  <td>Fine-tuned <code>Gemma 4 E4B / 12B</code>, <code>Qwen3 4B–8B</code>, LoRA/QLoRA adapters, cross-encoders</td>
+                  <td>Uses <code>14–24 GB</code> on a 24 GB L4 GPU or edge NPU · <code>50–250 ms</code></td>
                   <td>High-volume JSON extraction, intent routing, PII redaction, strict rubric guardrails, top-40 passage reranking</td>
                 </tr>
                 <tr>
                   <td><span class="b-pill asi">Tier 2</span> <b>Managed Workhorse Models</b></td>
                   <td><code>Gemini Flash / Flash-Lite</code>, <code>Claude Haiku</code>, small OpenAI GPT tier</td>
                   <td>Managed API · <code>0.4–2.0 s</code> · low per-token + up to <code>90%–95%</code> cache discount</td>
-                  <td>80%–90% of enterprise GenAI: grounded RAG answers, structured extraction, summarization, multimodal triage</td>
+                  <td>80%–90% of enterprise generative AI: grounded RAG answers, structured extraction, summarization, multimodal triage</td>
                 </tr>
                 <tr>
-                  <td><span class="b-pill api">Tier 3</span> <b>Open-Weight Mid / Large (26B–671B)</b></td>
-                  <td><code>Gemma 4 26B-A4B / 31B</code>, <code>Llama</code>, <code>Qwen3</code>, <code>DeepSeek-R1/V3</code></td>
+                  <td><span class="b-pill api">Tier 3</span> <b>Open-Weight Mid / Large (26B–1T+)</b></td>
+                  <td><code>Gemma 4 26B-A4B / 31B</code>, <code>Llama</code>, <code>Qwen3</code>, <code>DeepSeek-R1/V3</code>, <code>Kimi K2</code></td>
                   <td>Serverless MaaS per-token or multi-GPU H100/H200 via <code>vLLM</code> / <code>SGLang</code></td>
                   <td>Air-gapped VPCs, frozen SHA-256 regulated weights, custom SFT/RL, sustained high-utilization batch pipelines</td>
                 </tr>
@@ -991,7 +991,7 @@
                   <td><span class="b-pill t">Tier 4</span> <b>Frontier Reasoning Models</b></td>
                   <td><code>Gemini Pro</code>, <code>Claude Opus / Sonnet</code>, deep-thinking models</td>
                   <td>Managed API · <code>3–20+ s</code> · highest per-token compute</td>
-                  <td>Day-1 validation, hardest 2%–15% escalations, complex multi-doc synthesis, golden-eval judge &amp; teacher traces</td>
+                  <td>Day-1 validation, hardest 10%–15% escalations, complex multi-doc synthesis, golden-eval judge &amp; teacher traces</td>
                 </tr>
               </tbody>
             </table>
@@ -1068,7 +1068,7 @@
     <rect class="b-model" x="324" y="298" width="272" height="140" rx="9"/>
     <text class="t-m-v" x="340" y="322">TIER 1 · NARROW SLMs (0.5B–12B)</text>
     <text class="t-b" x="340" y="345">Distilled &amp; LoRA Task Models</text>
-    <text class="t-s" x="340" y="367">Gemma 4 E4B/12B, Qwen3 4B–9B,</text>
+    <text class="t-s" x="340" y="367">Gemma 4 E4B/12B, Qwen3 4B–8B,</text>
     <text class="t-s" x="340" y="386">cross-encoders, intent routers</text>
     <text class="t-s" x="340" y="410" style="font-weight:600;fill:var(--ink)">50–250 ms · High-QPS triage &amp; PII</text>
 
@@ -1077,11 +1077,11 @@
     <text class="t-b" x="630" y="345">Fast Multimodal &amp; Extraction</text>
     <text class="t-s" x="630" y="367">Flash / Flash-Lite, Haiku,</text>
     <text class="t-s" x="630" y="386">small GPT tier + context caching</text>
-    <text class="t-s" x="630" y="410" style="font-weight:600;fill:var(--ink)">0.4–2 s · 80–90% of GenAI traffic</text>
+    <text class="t-s" x="630" y="410" style="font-weight:600;fill:var(--ink)">0.4–2 s · 80%–90% of AI traffic</text>
 
     <!-- Row 2: Tier 3, Tier 4 -->
     <rect class="b-store" x="34" y="454" width="418" height="132" rx="9"/>
-    <text class="t-m-c" x="52" y="478" style="fill:var(--amber)">TIER 3 · OPEN-WEIGHT MID / LARGE (26B–671B MoE)</text>
+    <text class="t-m-c" x="52" y="478" style="fill:var(--amber)">TIER 3 · OPEN-WEIGHT MID / LARGE (26B–1T+ MoE)</text>
     <text class="t-b" x="52" y="501">Gemma 4 26B-A4B / 31B, Llama, Qwen3, DeepSeek</text>
     <text class="t-s" x="52" y="523">Served via Managed MaaS, Cloud Run GPU, or GKE vLLM</text>
     <text class="t-s" x="52" y="542">Fit: air-gapped sites, frozen regulated weights, custom SFT/RL,</text>
@@ -1091,7 +1091,7 @@
     <text class="t-m-v" x="486" y="478">TIER 4 · FRONTIER REASONING</text>
     <text class="t-b" x="486" y="501">Pro, Opus / Sonnet, Deep Reasoning</text>
     <text class="t-s" x="486" y="523">Multi-step deliberation over hard, low-frequency tasks</text>
-    <text class="t-s" x="486" y="542">Fit: Day-1 validation, top 2–15% ambiguous escalations,</text>
+    <text class="t-s" x="486" y="542">Fit: Day-1 validation, top 10%–15% ambiguous escalations,</text>
     <text class="t-s" x="486" y="561">offline golden-eval grading &amp; authorized teacher traces</text>
   </svg>
   <div class="fig-caption">
@@ -1110,10 +1110,10 @@
         </p>
         <ol>
           <li><strong>Data Sovereignty &amp; Compliance Boundary:</strong> Stakeholders frequently conflate consumer chat web apps with enterprise cloud endpoints and assume self-hosting open weights is the only way to keep proprietary data private. On enterprise cloud platforms (such as Google Cloud's Gemini Enterprise Agent Platform, shortened to Agent Platform; full perimeter wiring in <a href="ep03_q1_enterprise_llm_trust.html#layer-a">Question 01, Layer A</a> and <a href="ep01_securing_agent_to_database.html">Episode 01</a>), contractual terms prohibit using customer prompts, responses, tuning data, or tuned weights to train foundation models (<a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention" target="_blank" rel="noopener">Google Cloud, 2026</a>). Traffic stays inside Private Service Connect and VPC Service Controls perimeters, regional endpoints enforce geographic residency, customer-managed encryption keys (CMEK) control storage and tuned adapters, and configuring Zero Data Retention (disabling abuse-monitoring prompt logs, request-response logging, consumer web-search grounding, and stateful disk persistence) eliminates prompt retention at rest. Self-hosted open weights become mandatory for sovereignty in two specific cases: physically air-gapped defense or sovereign networks, and countries lacking an approved local cloud region.</li>
-          <li><strong>Determinism &amp; Weight-Pinning Change Control:</strong> Managed proprietary APIs rotate and deprecate checkpoints on vendor schedules, which requires continuous CI regression testing across model upgrades. When a regulated financial, clinical, or aviation audit demands immutable SHA-256 weight pinning and reproducible outputs over multiple years, only self-hosted open weights or Tier-0 classical ML satisfy the requirement.</li>
-          <li><strong>Inline Latency Ceiling (<code>&lt;15 ms</code> SLA):</strong> If the model sits inline on an ad-tech bidding, payment fraud, or search-ranking path with a strict sub-15 ms end-to-end budget, autoregressive token-by-token decoding is physically disqualified. Route these paths directly to Tier-0 classical ML (<code>LightGBM</code>, <code>XGBoost</code>, logistic regression) or small bidirectional encoders (<code>DeBERTa</code>, <code>ModernBERT</code>).</li>
-          <li><strong>Licensing &amp; Distillation Terms of Service:</strong> Permissive open-weight licenses (Apache 2.0 and MIT on Gemma 4, Qwen3, DeepSeek, Mistral, and gpt-oss) permit broad commercial deployment, whereas custom community licenses (such as Meta Llama) carry monthly-active-user thresholds and naming clauses that legal must clear. On the distillation side, most proprietary API Terms of Service prohibit using teacher outputs or reasoning traces to train competing off-platform open-weight models. When planning distillation, use authorized in-platform distillation (such as a Pro teacher to a Flash student on the same platform) or an open-weight teacher (such as DeepSeek-R1 or Qwen3) to train a compact student.</li>
-          <li><strong>MLOps &amp; GPU SRE Capacity:</strong> Running generative inference in production requires three engineering layers—runtime kernel and engine optimization (<code>vLLM</code>, <code>SGLang</code>, <code>TensorRT-LLM</code>, CUDA upgrades), multi-node GPU autoscaling with multi-zone redundancy for four-nines availability, and GPU/KV-cache observability. A lean product team without dedicated GPU SRE staffing should default to managed APIs or serverless MaaS.</li>
+          <li><strong>Determinism &amp; Weight-Pinning Change Control:</strong> Managed proprietary APIs rotate and deprecate checkpoints on vendor schedules, which requires continuous CI regression testing across model upgrades. When a regulated financial, clinical, or aviation audit demands immutable SHA-256 weight pinning and reproducible outputs over multiple years, only self-hosted open weights or Tier 0 classical ML satisfy the requirement.</li>
+          <li><strong>Inline Latency Ceiling (<code>&lt;15 ms</code> SLA):</strong> If the model sits inline on an ad-tech bidding, payment fraud, or search-ranking path with a strict sub-15 ms end-to-end budget, autoregressive token-by-token decoding is physically disqualified. Route these paths directly to Tier 0 classical ML (<code>LightGBM</code>, <code>XGBoost</code>, logistic regression) or small bidirectional encoders (<code>DeBERTa</code>, <code>ModernBERT</code>).</li>
+          <li><strong>Licensing &amp; Distillation Terms of Service:</strong> Permissive open-weight licenses (Apache 2.0 and MIT on Gemma 4, Qwen3, DeepSeek, most Mistral open releases, and gpt-oss) permit broad commercial deployment, whereas custom community licenses (such as Meta Llama) carry monthly-active-user thresholds and naming clauses that legal must clear. On the distillation side, most proprietary API Terms of Service prohibit using teacher outputs or reasoning traces to train competing off-platform open-weight models. When planning distillation, use authorized in-platform distillation (such as a Pro teacher to a Flash student on the same platform) or an open-weight teacher (such as DeepSeek-R1 or Qwen3) to train a compact student.</li>
+          <li><strong>MLOps &amp; GPU SRE Capacity:</strong> Running generative inference in production requires three engineering layers—runtime kernel and engine optimization (<code>vLLM</code>, <code>SGLang</code>, <code>TensorRT-LLM</code>, CUDA upgrades), multi-node GPU autoscaling with multi-AZ redundancy for four-nines availability, and GPU/KV-cache observability. A lean product team without dedicated GPU SRE staffing should default to managed APIs or serverless MaaS.</li>
         </ol>
 
         <h2 id="sec-3">3. Gate 2: Serving Physics and Total Cost of Ownership</h2>
@@ -1123,7 +1123,7 @@
         <ul>
           <li><strong>Prefill Phase (Time to First Token, TTFT) is compute-bound:</strong> Processing the entire input prompt runs parallel matrix-matrix multiplications across all prompt tokens, saturating GPU tensor cores. Long system prompts and large RAG payloads spike TTFT; automatic <strong>prefix caching</strong> eliminates redundant prefill work on repeated prompt prefixes.</li>
           <li><strong>Decode Phase (Inter-Token Latency, ITL / TPOT) is memory-bandwidth-bound:</strong> Autoregressive decoding generates one token per forward pass, streaming the active model weights and live KV cache from HBM for every single token. At batch size 1, a GPU sits mostly idle waiting on HBM reads, which is why APIs price output tokens <code>4x–8x</code> higher than input tokens and why smaller or quantized SLMs decode proportionally faster.</li>
-          <li><strong>Continuous (in-flight) batching</strong> amortizes weight reads across <code>N</code> concurrent users, pushing decode rightward along the Roofline slope toward the compute ceiling. However, batch concurrency is bounded by <strong>KV-cache VRAM</strong>, which grows linearly with <code>batch_size × seq_len</code>. Modern serving engines mitigate this via <strong>PagedAttention</strong> (<a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">Kwon et al., SOSP 2023</a>), which eliminates KV memory fragmentation and lifts serving throughput <code>2x–4x</code>, combined with architectural compression such as Grouped-Query Attention (GQA) and Multi-Head Latent Attention (MLA) (<a href="https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/" target="_blank" rel="noopener">NVIDIA, 2024</a>).</li>
+          <li><strong>Continuous (in-flight) batching</strong> amortizes weight reads across <code>N</code> concurrent users, pushing decode rightward along the Roofline slope toward the compute ceiling. However, batch concurrency is bounded by <strong>KV-cache VRAM</strong>, which grows linearly with <code>batch_size × seq_len</code>. Modern serving engines mitigate this via <strong>PagedAttention</strong> (<a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">Kwon et al., SOSP 2023</a>), which eliminates KV memory fragmentation and lifts serving throughput <code>2x–4x</code>, combined with architectural compression such as Grouped-Query Attention (GQA) (<a href="https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/" target="_blank" rel="noopener">NVIDIA, 2023</a>) and Multi-Head Latent Attention (MLA) (<a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener">DeepSeek-AI, 2024</a>).</li>
         </ul>
 
         <div class="code-card">
@@ -1132,13 +1132,13 @@
 Weight_Bytes      = Parameters * Bytes_Per_Param          <span class="hl-c"># e.g., 12B at 8-bit = ~12 GB</span>
 KV_Bytes_Per_Tok  = <span class="hl-n">2</span> * Bytes_Per_Value * n_layers * n_kv_heads * d_head  <span class="hl-c"># GQA shrinks n_kv_heads; MLA compresses KV</span>
 
-<span class="hl-c"># Worked check on 1x NVIDIA L4 (24 GB VRAM, ~300 GB/s HBM bandwidth):</span>
+<span class="hl-c"># Worked check on 1x NVIDIA L4 (24 GB VRAM, ~300 GB/s memory bandwidth):</span>
 <span class="hl-c"># 24 GB - 12 GB (weights) - 2 GB (runtime) = ~10 GB left for KV cache</span>
-<span class="hl-c"># At ~100 KB/token (BF16), 10 GB holds ~100K live tokens (~25 concurrent users at 4K context).</span>
+<span class="hl-c"># At ~100 KB/token (8B-class GQA in BF16, or 12B with sliding-window attention), 10 GB holds ~100K live tokens (~25 users at 4K context).</span>
 
 <span class="hl-c"># 2. Prefill (TTFT) is compute-bound; Decode (TPOT) is memory-bandwidth-bound</span>
 TTFT_seconds      ≈ (<span class="hl-n">2</span> * Active_Params * Prompt_Tokens) / (GPU_FLOPS * MFU)
-TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class="hl-c"># why APIs price output ~4–8x input</span></pre>
+TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class="hl-c"># why APIs price output ~4x–8x input</span></pre>
         </div>
 
         <p>
@@ -1235,9 +1235,9 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           <strong>TCO break-even thresholds and FinOps order:</strong> Dedicated GPUs bill 24 hours a day, whereas constant-capability managed token prices have fallen roughly <code>10x</code> per year (<a href="https://a16z.com/llmflation-llm-inference-cost/" target="_blank" rel="noopener">a16z LLMflation, Nov 2024</a>). Before provisioning GPUs, pull managed FinOps levers in sequence: model routing first, then prefix context caching (up to <code>90%–95%</code> off cached input), then batch APIs (<code>50%</code> off asynchronous workloads), then per-step thinking levels, and finally Provisioned Throughput for the steady baseline floor. Self-hosting dedicated open-weight GPUs typically crosses break-even when <strong>sustained 24/7 utilization exceeds ~50%–65%</strong> and monthly volume clears the API-tier threshold:
         </p>
         <ul>
-          <li><strong>Against Tier-2 Flash / Mini APIs:</strong> Self-hosting rarely wins on pure token cost below <code>~1 billion</code> sustained tokens/month, because Flash-class API pricing already amortizes massive multi-tenant batching.</li>
-          <li><strong>Against Tier-4 Frontier APIs (<code>~$3+/M</code> tokens):</strong> Dedicated cloud open-weight serving typically reaches break-even around <code>100M+</code> sustained tokens/month (roughly <code>$50K–$200K/month</code> in API spend once multi-AZ redundancy and GPU SRE staffing are included).</li>
-          <li><strong>On-premise or reserved hardware:</strong> Amortizes hardware CAPEX cleanly above <code>500M+</code> sustained tokens/month with steady 24/7 queue utilization.</li>
+          <li><strong>Against Tier 4 Frontier APIs (<code>~$5–$10/M</code> blended input/output):</strong> A multi-GPU HA open-weight cluster with multi-AZ redundancy and GPU SRE staffing typically runs <code>$50K–$150K/month</code> all-in, crossing break-even around <code>5B–20B</code> sustained tokens/month (a compact single-GPU deployment with minimal ops can cross earlier near <code>~500M–1B</code> tokens/month).</li>
+          <li><strong>Against Tier 2 Flash / Mini APIs (<code>~$0.25–$0.75/M</code> blended + prefix caching):</strong> Managed Flash-class APIs already amortize massive multi-tenant batching, so self-hosting rarely beats API cost below <code>20B+</code> sustained tokens/month.</li>
+          <li><strong>On-premise or reserved hardware:</strong> Amortizes hardware CAPEX and facilities overhead cleanly at multi-billion sustained monthly volumes (<code>10B+</code> tokens/month) with steady <code>&gt;50%–65%</code> 24/7 queue utilization.</li>
         </ul>
 
         <div class="nine-q-wrap">
@@ -1299,8 +1299,8 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           Two real enterprise traffic profiles illustrate why utilization flips the build-versus-buy decision before per-token list prices do (<em>Figure 2, right</em>):
         </p>
         <ul>
-          <li><strong>Profile A · Internal Employee Copilot (Diurnal Load):</strong> Handles <code>500,000</code> turns/day, with <code>75%</code> arriving between 9:00 a.m. and 5:00 p.m. Monday through Friday. Sizing dedicated H100/L4 GPU replicas for the Tuesday 10:30 a.m. peak leaves clusters below <code>20%</code> utilization overnight and across weekends. A managed Tier-2 workhorse API with prefix caching (<code>90%–95%</code> discount on repeated system prompts and policy context) plus Tier-4 escalation on the hardest <code>8%</code> of turns wins on both TCO and zero GPU operations.</li>
-          <li><strong>Profile B · Continuous Claims &amp; Document Extraction (24/7 Steady Queue):</strong> Processes <code>2,000,000</code> pages/day off a steady Pub/Sub backlog at <code>65%–75%</code> continuous GPU utilization with strict multi-year weight-freeze audit rules. Running a quantized Tier-1/Tier-3 open-weight model (such as Gemma 4 12B or 26B-A4B MoE) on GKE vLLM or Cloud Run GPU amortizes hardware across all 24 hours and guarantees immutable SHA-256 weights.</li>
+          <li><strong>Profile A · Internal Employee Copilot (Diurnal Load):</strong> Handles <code>100,000</code> turns/workday (<code>~2.2M</code> turns/month × <code>2,000</code> tokens/turn = <code>~4.4B</code> tokens/month), with <code>75%</code> arriving between 9:00 a.m. and 5:00 p.m. Monday through Friday. Sizing <code>4× H100</code> multi-AZ replicas for the Tuesday 10:30 a.m. peak bills <code>4 × $3.50/hr × 24 × 30 ≈ $10,080/month</code> in raw GPU rent alone (before SRE staffing) while sitting below <code>20%</code> utilization overnight and on weekends. A managed Tier 2 workhorse API with <code>90%–95%</code> prefix caching on repeated system prompts plus Tier 4 escalation on the hardest <code>10%</code> of turns costs roughly <code>$2,800/month</code> with zero GPU operations.</li>
+          <li><strong>Profile B · Continuous Claims &amp; Document Extraction (24/7 Steady Queue):</strong> Processes <code>2,000,000</code> pages/day (<code>~1,000</code> tokens/page × 30 days = <code>60B</code> tokens/month, or <code>~23,000</code> tokens/s steady) off a continuous Pub/Sub backlog at <code>65%–75%</code> GPU utilization with strict multi-year weight-freeze audit rules. At a <code>$0.50/M</code> blended API rate, managed inference runs <code>~$30,000/month</code>. Running a quantized Tier 1/Tier 3 open-weight model (such as Gemma 4 12B or 26B-A4B MoE) on <code>4× H100</code> GKE vLLM nodes costs <code>4 × $3.50/hr × 24 × 30 ≈ $10,080/month</code> in GPU compute, amortizing hardware across all 24 hours while guaranteeing immutable SHA-256 weights.</li>
         </ul>
 
         <h2 id="sec-4">4. Gate 3: Empirical Task Evaluations (Run Last)</h2>
@@ -1312,8 +1312,8 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
         </p>
         <ul>
           <li><strong>Level 1 — Deterministic Code Assertions:</strong> Fast regex checks, strict JSON schema validation, allowed-enum checks, and citation-existence assertions run on every pull request in milliseconds at zero token cost.</li>
-          <li><strong>Level 2 — Human-Calibrated LLM-as-Judge:</strong> Binary (pass/fail) or pairwise critiques written around domain-expert failure rubrics. Calibrate the judge against labeled human examples until inter-annotator agreement exceeds <code>90%</code> before trusting automated scores to gate model swaps.</li>
-          <li><strong>Level 3 — Task-Specific Classical Metrics:</strong> Measure ROC-AUC, PR-AUC, and class-separation calibration for routing and classification tiers, and natural-language inference (NLI) factual consistency for grounded summarization.</li>
+          <li><strong>Level 2 — Human-Calibrated LLM-as-Judge:</strong> Binary (pass/fail) or pairwise critiques written around domain-expert failure rubrics. Calibrate the judge against labeled human examples until judge–human agreement exceeds <code>90%</code> before trusting automated scores to gate model swaps.</li>
+          <li><strong>Level 3 — Task-Specific Classical Metrics:</strong> Measure ROC-AUC and PR-AUC for class separation, Brier score or Expected Calibration Error (ECE) for probability calibration, and natural-language inference (NLI) factual consistency for grounded summarization.</li>
         </ul>
         <p>
           Compare surviving candidates on <strong>cost per resolved task</strong> alongside raw per-token price. On multi-step tool loops, a model that costs one-third as much per token while requiring four times as many retry turns and failing schema checks raises total cost and latency.
@@ -1324,10 +1324,10 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           No single tier optimizes time-to-value on Day 1 and gross margin on Day 180. High-performing teams treat model selection as an evolving trajectory across the product lifecycle:
         </p>
         <ol>
-          <li><strong>Day 1 — Ship fast on Managed APIs:</strong> Launch on a Tier-2 workhorse or Tier-4 frontier API with zero GPU infrastructure so the team validates product-market fit and collects real customer queries in days.</li>
+          <li><strong>Day 1 — Ship fast on Managed APIs:</strong> Launch on a Tier 2 workhorse or Tier 4 frontier API with zero GPU infrastructure so the team validates product-market fit and collects real customer queries in days.</li>
           <li><strong>Day 30 — Log golden production traces:</strong> Capture validated inputs, tool calls, human corrections, and edge-case failures to build the customer's regression suite.</li>
-          <li><strong>Day 90 — Distill routine tasks legally:</strong> Apply rationale distillation—extracting step-by-step teacher explanations alongside labels to train a compact Tier-1 student. In the foundational 2023 study <em>Distilling Step-by-Step</em> (<a href="https://arxiv.org/abs/2305.02301" target="_blank" rel="noopener">Hsieh et al., ACL 2023</a>; <a href="https://research.google/blog/distilling-step-by-step-outperforming-larger-language-models-with-less-training-data-and-smaller-model-sizes/" target="_blank" rel="noopener">Google Research, 2023</a>), a <code>770M</code> T5 student outperformed a <code>540B</code> PaLM teacher using <code>80%</code> of the training data. Always verify distillation ToS first: use authorized in-platform distillation or open-weight teachers (such as DeepSeek-R1 or Qwen3).</li>
-          <li><strong>Day 180 — Operate a 2–3 tier hybrid router:</strong> Assign each workflow step statically first, route <code>80%–90%</code> of routine requests to Tier 0, Tier 1, or Tier 2, and escalate only the ambiguous <code>10%–20%</code> edge cases to Tier 4.</li>
+          <li><strong>Day 90 — Distill routine tasks legally:</strong> Apply rationale distillation—extracting step-by-step teacher explanations alongside labels to train a compact Tier 1 student. In the foundational 2023 study <em>Distilling Step-by-Step</em> (<a href="https://arxiv.org/abs/2305.02301" target="_blank" rel="noopener">Hsieh et al., ACL 2023</a>; <a href="https://research.google/blog/distilling-step-by-step-outperforming-larger-language-models-with-less-training-data-and-smaller-model-sizes/" target="_blank" rel="noopener">Google Research, 2023</a>), a <code>770M</code> T5 student outperformed a <code>540B</code> PaLM teacher using <code>80%</code> of the training data. Always verify distillation ToS first: use authorized in-platform distillation or open-weight teachers (such as DeepSeek-R1 or Qwen3).</li>
+          <li><strong>Day 180 — Operate a 2–3 tier hybrid router:</strong> Assign each workflow step statically first, route <code>85%–90%</code> of routine requests to Tier 0, Tier 1, or Tier 2, and escalate only the ambiguous <code>10%–15%</code> edge cases to Tier 4.</li>
         </ol>
         <p>
           Keep each multi-turn session within <strong>two to three model tiers</strong>. Bouncing an active conversation across four or five distinct model endpoints invalidates the KV prefix cache on every hop, forces full prefill recomputation, and erases per-token savings.
@@ -1354,12 +1354,12 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           <li>Fine-tuning an open model to memorize changing company documents instead of using RAG with document-level ACLs (<a href="ep03_q4_modern_rag_pairings.html">Question 04</a>).</li>
           <li>Planning off-platform distillation from closed proprietary API traces without checking licensing and Terms of Service.</li>
           <li>Conflating consumer web chat privacy policies with enterprise cloud Zero Data Retention contracts.</li>
-          <li>Forcing a language model onto tabular forecasting or sub-15 ms scoring problems where Tier-0 classical ML runs at a fraction of the cost (<a href="ep03_q3_retail_demand_forecasting.html">Question 03</a>).</li>
+          <li>Forcing a language model onto tabular forecasting or sub-15 ms scoring problems where Tier 0 classical ML runs at a fraction of the cost (<a href="ep03_q3_retail_demand_forecasting.html">Question 03</a>).</li>
         </ul>
         <p><em>Filter by hard constraints first, size by Roofline physics and real utilization second, and route across two to three tiers measured by cost per resolved task.</em></p>
 
         <h3>How This Question Connects to the Rest of the Series</h3>
-        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> <a href="ep01_securing_agent_to_database.html">Episode 01</a> secures data and tool boundaries (<code>L1</code>–<code>L9</code>), <a href="ep02_designing_agentic_systems.html">Episode 02</a> structures the agentic workflow (<code>Q1</code>–<code>Q11</code>), <a href="ep03_q1_enterprise_llm_trust.html">Question 01</a> wraps the model in seven trust layers (<code>A</code>–<code>G</code>), <a href="ep03_q3_retail_demand_forecasting.html">Question 03</a> applies Tier-0 classical ML to forecasting, and <a href="ep03_q4_modern_rag_pairings.html">Question 04</a> keeps mutable facts in retrieval:</p>
+        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> <a href="ep01_securing_agent_to_database.html">Episode 01</a> secures data and tool boundaries (<code>L1</code>–<code>L9</code>), <a href="ep02_designing_agentic_systems.html">Episode 02</a> structures the agentic workflow (<code>Q1</code>–<code>Q11</code>), <a href="ep03_q1_enterprise_llm_trust.html">Question 01</a> wraps the model in seven trust layers (<code>A</code>–<code>G</code>), <a href="ep03_q3_retail_demand_forecasting.html">Question 03</a> applies Tier 0 classical ML to forecasting, and <a href="ep03_q4_modern_rag_pairings.html">Question 04</a> keeps mutable facts in retrieval:</p>
         <div class="nine-q-wrap" style="margin:12px 0 16px;">
           <div class="nine-q-head">Series Bridge · Q2 Model Spectrum Decisions Across Episode 03, Episode 02, and Episode 01</div>
           <div class="tbl-wrap">
@@ -1372,7 +1372,7 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
                 <tr><td><b>Gate 1 · Frozen SHA-256 Weights</b></td><td><a href="ep03_q1_enterprise_llm_trust.html#layer-f">Q1 Layer F</a> (Evaluate &amp; pin)</td><td>Safeguards (<code>Q11</code> offline evals)</td><td>— (CI regression gate)</td></tr>
                 <tr><td><b>Gate 2 · Prefix Cache &amp; Utilization</b></td><td><a href="ep03_q1_enterprise_llm_trust.html#layer-e">Q1 Layer E</a> (Cost/latency logs); <a href="ep03_q4_modern_rag_pairings.html">Q4</a> (Two-level cache)</td><td>Control Plane (<code>Q4</code>–<code>Q5</code> budgets &amp; caps)</td><td><code>L9</code> (observability)</td></tr>
                 <tr><td><b>Gate 3 · Eval Pyramid &amp; Cost/Task</b></td><td><a href="ep03_q1_enterprise_llm_trust.html#layer-f">Q1 Layer F</a> (Golden set &amp; <code>pass^k</code>)</td><td>Workflow (<code>Q7</code> Verifier) &amp; Safeguards (<code>Q11</code>)</td><td>— (ADK Eval in CI)</td></tr>
-                <tr><td><b>Tier 0 &amp; Fine-Tune vs. RAG Split</b></td><td><a href="ep03_q3_retail_demand_forecasting.html">Q3</a> (Tier-0 forecasting); <a href="ep03_q4_modern_rag_pairings.html">Q4</a> (Facts in RAG)</td><td>Workflow (<code>Q6</code>–<code>Q8</code> step assignment)</td><td><code>L3</code>, <code>L4</code> (gateway policy)</td></tr>
+                <tr><td><b>Tier 0 &amp; Fine-Tune vs. RAG Split</b></td><td><a href="ep03_q3_retail_demand_forecasting.html">Q3</a> (Tier 0 forecasting); <a href="ep03_q4_modern_rag_pairings.html">Q4</a> (Facts in RAG)</td><td>Workflow (<code>Q6</code>–<code>Q8</code> step assignment)</td><td><code>L3</code>, <code>L4</code> (gateway policy)</td></tr>
               </tbody>
             </table>
           </div>
@@ -1474,7 +1474,7 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
             <li><b>Weights VRAM:</b> <code>Params × Bytes/Param</code> (12B @ 8-bit ≈ 12 GB)</li>
             <li><b>KV Cache / tok:</b> <code>2 × Bytes × layers × kv_heads × d_head</code> (shrink with GQA/MLA + PagedAttention)</li>
             <li><b>Prefill (TTFT):</b> <code>(2 × Active_Params × Prompt_Tok) / (GPU_FLOPS × MFU)</code> (compute-bound)</li>
-            <li><b>Decode (TPOT):</b> <code>Active_Weight_Bytes / HBM_Bandwidth</code> (bandwidth-bound; why output ≈ 4–8x input)</li>
+            <li><b>Decode (TPOT):</b> <code>Active_Weight_Bytes / HBM_Bandwidth</code> (bandwidth-bound; why output ≈ 4x–8x input)</li>
             <li><b>MoE Rule:</b> Total params = VRAM needed; Active params = decode speed</li>
           </ul>
         </div>
@@ -1483,8 +1483,8 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           <ul>
             <li><b>Pull Managed FinOps First:</b> Routing → Prefix Cache (<code>90–95%</code> off) → Batch API (<code>50%</code> off) → Thinking Level → Provisioned Throughput</li>
             <li><b>Utilization Floor:</b> Dedicated GPUs pay off above <code>50%–65%</code> 24/7 duty cycle</li>
-            <li><b>vs. Flash / Mini APIs:</b> Self-hosting rarely beats API below <code>~1B</code> tok/mo</li>
-            <li><b>vs. Frontier APIs:</b> Break-even near <code>100M+</code> tok/mo (<code>$50K–$200K/mo</code> spend incl. SRE &amp; multi-AZ)</li>
+            <li><b>vs. Frontier APIs:</b> HA cluster + SRE breaks even near <code>5B–20B</code> tok/mo (<code>$50K–$150K/mo</code> spend)</li>
+            <li><b>vs. Flash / Mini APIs:</b> Self-hosting rarely beats API below <code>20B+</code> sustained tok/mo</li>
             <li><b>Prefix-Cache Rule:</b> Cap each session at <code>2–3</code> tiers to avoid cache misses</li>
           </ul>
         </div>
@@ -1502,21 +1502,21 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
             </tr>
           </thead>
           <tbody>
-            <tr><td><span class="b-pill g">Tier 0</span> Classical ML</td><td>LightGBM, XGBoost, TimesFM</td><td><code>1–15 ms</code></td><td>Tabular scoring, forecasting, inline routing</td><td>ROC-AUC / PR-AUC calibration</td></tr>
-            <tr><td><span class="b-pill llm">Tier 1</span> Distilled SLM</td><td>Gemma 4 E4B/12B, Qwen3 4B–9B</td><td><code>50–250 ms</code></td><td>High-QPS extraction, PII, intent triage</td><td>Check distillation ToS first</td></tr>
-            <tr><td><span class="b-pill asi">Tier 2</span> Workhorse API</td><td>Flash / Flash-Lite, Haiku</td><td><code>0.4–2.0 s</code></td><td>80%–90% of enterprise GenAI &amp; RAG</td><td>Prefix cache + JSON schema assert</td></tr>
-            <tr><td><span class="b-pill api">Tier 3</span> Open Large</td><td>Gemma 4 26B-A4B/31B, DeepSeek</td><td>MaaS / H100</td><td>Air-gap, frozen SHA-256, 24/7 batch</td><td>PagedAttention + KV-aware LB</td></tr>
-            <tr><td><span class="b-pill t">Tier 4</span> Frontier</td><td>Pro, Opus / Sonnet</td><td><code>3–20+ s</code></td><td>Day-1 launch, top 2–15% hard escalations</td><td>Per-step thinking level + judge</td></tr>
+            <tr><td><span class="b-pill g">Tier 0</span> Classical ML</td><td>LightGBM, XGBoost, TimesFM</td><td><code>1–15 ms</code></td><td>Tabular scoring, forecasting, inline routing</td><td>ROC-AUC/PR-AUC (separation), Brier/ECE (calibration)</td></tr>
+            <tr><td><span class="b-pill llm">Tier 1</span> Distilled SLM</td><td>Gemma 4 E4B/12B, Qwen3 4B–8B</td><td><code>50–250 ms</code></td><td>High-QPS extraction, PII, intent triage</td><td>Check distillation ToS first</td></tr>
+            <tr><td><span class="b-pill asi">Tier 2</span> Workhorse API</td><td>Flash / Flash-Lite, Haiku</td><td><code>0.4–2.0 s</code></td><td>80%–90% of generative AI &amp; RAG</td><td>Prefix cache + JSON schema assert</td></tr>
+            <tr><td><span class="b-pill api">Tier 3</span> Open Large</td><td>Gemma 4 26B-A4B/31B, DeepSeek</td><td><code>0.5–5 s</code> (varies)</td><td>Air-gap, frozen SHA-256, 24/7 batch</td><td>PagedAttention + KV-aware LB</td></tr>
+            <tr><td><span class="b-pill t">Tier 4</span> Frontier</td><td>Pro, Opus / Sonnet</td><td><code>3–20+ s</code></td><td>Day-1 launch, top 10%–15% hard escalations</td><td>Per-step thinking level + judge</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="cs-traj">
-        <strong>Day-1 to Day-180 FDE Trajectory:</strong>
+        <strong>Day-1 to Day-180 Trajectory:</strong>
         <b>Day 1</b> Ship on Tier 2/4 Managed API (zero GPU ops) &nbsp;→&nbsp;
         <b>Day 30</b> Log golden traces &amp; 3-level evals &nbsp;→&nbsp;
         <b>Day 90</b> Distill routine tasks with an authorized teacher &nbsp;→&nbsp;
-        <b>Day 180</b> Operate a 2–3 tier hybrid router (80–90% fast tiers / 10–20% frontier escalation).
+        <b>Day 180</b> Operate a 2–3 tier hybrid router (85%–90% fast tiers / 10%–15% frontier escalation).
       </div>
     </div>
   </section>
@@ -1538,7 +1538,8 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           <li>Google DeepMind / JAX Team, <a href="https://jax-ml.github.io/scaling-book/inference/" target="_blank" rel="noopener">How to Scale Your Model: Inference</a>, 2025. Roofline analysis of LLM prefill versus decode, arithmetic intensity, KV-cache memory bounds, and batching dynamics.</li>
           <li>kipply, <a href="https://kipp.ly/transformer-inference-arithmetic/" target="_blank" rel="noopener">Transformer Inference Arithmetic</a>, 2022. Foundational derivation of weight VRAM, KV-cache capacity, batch size limits, and latency floors.</li>
           <li>Woosuk Kwon et al., <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">Efficient Memory Management for Large Language Model Serving with PagedAttention</a> (SOSP 2023, arXiv:2309.06180). OS-style KV-cache block paging and continuous batching in vLLM delivering 2–4x throughput gains.</li>
-          <li>NVIDIA Developer Blog, <a href="https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/" target="_blank" rel="noopener">Mastering LLM Techniques: Inference Optimization</a>, 2024. Practical guide to KV caching, GQA/MLA, quantization, FlashAttention, and in-flight batching.</li>
+          <li>NVIDIA Developer Blog, <a href="https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/" target="_blank" rel="noopener">Mastering LLM Techniques: Inference Optimization</a>, November 2023. Practical guide to KV caching, GQA, quantization, FlashAttention, and in-flight batching.</li>
+          <li>DeepSeek-AI, <a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener">DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model</a> (arXiv:2405.04434), May 2024. Introduces Multi-Head Latent Attention (MLA) to compress KV cache into low-rank latent vectors.</li>
           <li>Andreessen Horowitz (a16z), <a href="https://a16z.com/llmflation-llm-inference-cost/" target="_blank" rel="noopener">Welcome to LLMflation: LLM Inference Cost Is Going Down Fast</a>, November 12, 2024. Empirical ~10x/year inference price decline at constant benchmark capability and its capital-allocation implications.</li>
           <li>Cheng-Yu Hsieh et al., <a href="https://arxiv.org/abs/2305.02301" target="_blank" rel="noopener">Distilling Step-by-Step! Outperforming Larger Language Models with Less Training Data and Smaller Model Sizes</a> (ACL 2023, arXiv:2305.02301) and <a href="https://research.google/blog/distilling-step-by-step-outperforming-larger-language-models-with-less-training-data-and-smaller-model-sizes/" target="_blank" rel="noopener">Google Research Blog</a>, 2023. Extracting teacher rationales so a 770M student outperforms a 540B teacher with 80% of the data.</li>
           <li>Eugene Yan, <a href="https://eugeneyan.com/writing/llm-evaluators/" target="_blank" rel="noopener">Evaluating the Effectiveness of LLM-Evaluators (aka LLM-as-Judge)</a>, 2024. Designing task-specific evaluators and aligning automated critiques with human judgment.</li>
