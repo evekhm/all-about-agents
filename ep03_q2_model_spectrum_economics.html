@@ -864,10 +864,12 @@
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
-    <a href="#sec-1">What Actually Separates Open-Weight,</a>
-    <a href="#sec-2">Clearing Up the Enterprise</a>
-    <a href="#sec-3">Serving Physics and Total</a>
-    <a href="#sec-4">Navigating All Five Tiers</a>
+    <a href="#sec-1">Release Models</a>
+    <a href="#sec-2">Privacy Boundary</a>
+    <a href="#sec-3">Serving &amp; TCO</a>
+    <a href="#sec-4">Five-Tier Router</a>
+    <a href="#sec-5">Summary</a>
+    <a href="#sec-followups">Follow-Up Questions</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
   </nav>
@@ -885,7 +887,18 @@
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In this episode, we move past the false binary of "open source versus closed APIs" to build a constraint-first framework for model selection. We separate open-weight, open-source, and proprietary models, clear up enterprise privacy and Zero Data Retention boundaries, work through GPU VRAM and utilization math, and map workloads across a five-tier hybrid router.</p>
+        <p>My goal here is to answer a recurring enterprise AI system-design interview question: how to choose between open-weight models, proprietary APIs, distilled small models, and classical machine learning. We replace the binary debate of "open source versus closed APIs" with a constraint-first funnel that checks governance requirements, GPU serving utilization math, and empirical task evaluations in order.</p>
+        <div class="closes" style="margin:14px 0 16px;">
+          <span><b>The short answer.</b> Filter by hard governance constraints first (air-gap, frozen SHA-256 weight audit, or missing local cloud region), compare optimized pay-per-token APIs against 24/7 GPU utilization second, and evaluate cost per resolved task on the customer's golden set third. Most production architectures combine two to three tiers behind a hybrid router—classical ML for tabular prediction, managed workhorses for 80%–90% of GenAI traffic, and open-weight or frontier models where sovereign control or deep reasoning is required.</span>
+        </div>
+        <p><strong>What we will walk through step by step:</strong></p>
+        <ol>
+          <li><a href="#sec-1"><strong>Release models:</strong></a> what separates proprietary APIs, open-weight checkpoints, and fully open-source models.</li>
+          <li><a href="#sec-2"><strong>Enterprise privacy boundary:</strong></a> what managed cloud contracts guarantee, and the three conditions that require self-hosted open weights.</li>
+          <li><a href="#sec-3"><strong>Serving physics and TCO:</strong></a> VRAM/KV-cache math, prefill vs. decode bottlenecks, and why diurnal utilization decides GPU economics.</li>
+          <li><a href="#sec-4"><strong>Five-tier hybrid router:</strong></a> mapping workloads across Tiers 0–4, a worked diurnal vs. steady-load comparison, and prefix-cache rules.</li>
+          <li><a href="#sec-5"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and how model selection connects to the rest of the series.</li>
+        </ol>
         <p>Next in Episode 03: <a href="ep03_q3_retail_demand_forecasting.html">Question 03 · Production Retail Demand Forecasting and Honest LLM Scoping</a> (or view the <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>).</p>
       </div>
     </div>
@@ -1164,8 +1177,57 @@ TPOT_seconds      ≈ Active_Weight_Bytes_Read / Memory_Bandwidth   <span class=
           Two practical rules keep hybrid routing honest in production. First, optimize <strong>cost per resolved task</strong> alongside per-token price: on multi-step tool loops, a model that costs one-third as much per token while taking four times as many retry turns and failing more often raises total cost. Second, keep each multi-turn session within <strong>two to three model tiers</strong>; bouncing a conversation across four or five different model endpoints forfeits prefix-cache hits at every provider and multiplies prefill token spend.
         </p>
 
-        <div class="closes">
-          <span><b>Takeaway:</b> Filter by hard governance constraints first, compare optimized pay-per-token costs against 24/7 GPU utilization second, and combine classical ML, workhorse models, and frontier escalations via a 2-to-3-tier router.</span>
+        <h3>Worked Economics Check: Diurnal Enterprise App vs. 24/7 Batch Pipeline</h3>
+        <p>
+          Two real enterprise traffic profiles show why utilization flips the build-versus-buy decision before per-token list prices do:
+        </p>
+        <ul>
+          <li><strong>Profile A · Internal Employee Copilot (Diurnal Load):</strong> Handles <code>500,000</code> turns/day, with <code>75%</code> arriving between 9:00 a.m. and 5:00 p.m. Monday through Friday. Sizing dedicated H100/L4 GPU replicas for the Tuesday 10:30 a.m. peak leaves clusters below <code>20%</code> utilization overnight and across weekends. A managed Tier-2 workhorse API with prefix caching (<code>90%</code> discount on repeated system prompts and policy context) plus Tier-4 escalation on the hardest <code>8%</code> of turns wins on both TCO and zero GPU operations.</li>
+          <li><strong>Profile B · Continuous Claims &amp; Document Extraction (24/7 Steady Queue):</strong> Processes <code>2,000,000</code> pages/day off a steady Pub/Sub backlog at <code>65%–75%</code> continuous GPU utilization with strict multi-year weight-freeze audit rules. Running a quantized Tier-1/Tier-3 open-weight model (such as Gemma 4 12B or 26B-A4B MoE) on GKE vLLM or Cloud Run GPU amortizes hardware across all 24 hours and guarantees immutable SHA-256 weights.</li>
+        </ul>
+
+        <h2 id="sec-5">5. Summary: Putting It Together</h2>
+        <p>
+          Model selection starts with hard constraints, continues with serving utilization math, and finishes with empirical task evaluations (<em>Figure 1</em>). Separate open-weight checkpoints from managed APIs cleanly (<em>Table 1</em>): enterprise cloud platforms already provide VPC-SC, CMEK, regional residency, and Zero Data Retention, reserving mandatory self-hosting for air-gapped sites, multi-year frozen weight audits, or missing local cloud regions. Before provisioning dedicated GPUs, pull managed FinOps levers—routing, prefix caching, batch APIs, and per-step thinking levels—then combine two to three tiers from the five-tier spectrum (<em>Table 2</em>) while measuring cost per resolved task on the customer's golden set.
+        </p>
+
+        <h2 id="sec-followups">Likely Follow-Up Questions</h2>
+        <ul>
+          <li><strong>"Our legal team says we must self-host open weights for data privacy. How do you respond?"</strong> Distinguish consumer chat apps from enterprise cloud endpoints. Enterprise platforms such as Google Cloud's Agent Platform provide contractual zero-training, VPC Service Controls, CMEK, regional residency, and Zero Data Retention (<a href="ep03_q1_enterprise_llm_trust.html#layer-a">Question 01, Layer A</a>). Confirm whether the requirement is actually an air-gapped network, a frozen SHA-256 weight audit, or a missing local region—those three genuinely require self-hosting.</li>
+          <li><strong>"Why can't we run a 70B open-weight model on one L4 GPU to cut API costs?"</strong> VRAM and memory bandwidth set hard physical bounds. A 70B model at 8-bit takes roughly <code>70 GB</code> for weights alone before allocating KV cache for concurrent sessions, exceeding a <code>24 GB</code> L4. Fitting it requires multi-GPU H100/H200 nodes whose 24/7 hourly cost only pays off above <code>50%–65%</code> sustained utilization.</li>
+          <li><strong>"Doesn't an open-weight model protect us from vendor lock-in?"</strong> Open weights give portability across cloud MaaS endpoints and self-hosted clusters while removing forced vendor model-retirement dates. Pair that benefit honestly with the operational cost: self-hosting transfers CUDA/vLLM patching, KV-cache sizing, GPU quota management, and safety screening onto the customer's platform team.</li>
+          <li><strong>"When does fine-tuning a small open model beat prompting a managed workhorse?"</strong> When a narrow, high-QPS task (intent routing, PII redaction, strict rubric classification) runs at steady volume and has thousands of labeled examples. Fine-tuning a 4B–12B model cuts latency to <code>50–250 ms</code> and eliminates long few-shot prompts; mutable enterprise facts still belong in retrieval (<a href="ep03_q4_modern_rag_pairings.html">Question 04</a>).</li>
+          <li><strong>"Why cap a session at two to three tiers instead of routing every turn to the cheapest possible model?"</strong> Multi-turn conversations reuse a shared KV prefix cache on the serving endpoint. Bouncing a session across four or five distinct endpoints invalidates the prefix cache on every hop and forces full prefill recomputation, erasing per-token savings.</li>
+          <li><strong>"How do we compare two candidate models fairly before choosing?"</strong> Evaluate <strong>cost per resolved task</strong> and <code>pass^k</code> consistency on the customer's historical golden set (<a href="ep03_q1_enterprise_llm_trust.html#layer-f">Question 01, Layer F</a>), counting retries, tool-loop turns, and escalation rate alongside raw per-token pricing.</li>
+        </ul>
+        <p><strong>Common mistakes to avoid:</strong></p>
+        <ul>
+          <li>Picking a single flagship model from a public chat leaderboard and routing all traffic through it.</li>
+          <li>Comparing per-million-token API prices against hourly GPU rental rates at <code>100%</code> theoretical utilization while ignoring diurnal overnight troughs.</li>
+          <li>Conflating consumer web chat privacy policies with enterprise cloud Zero Data Retention contracts.</li>
+          <li>Ignoring KV-cache VRAM limits when sizing concurrent users on self-hosted GPUs.</li>
+          <li>Forcing a language model onto tabular forecasting or optimization problems where Tier-0 classical ML runs in milliseconds.</li>
+        </ul>
+        <p><em>Filter by hard constraints first, size by real utilization second, and route across two to three tiers measured by cost per resolved task.</em></p>
+
+        <h3>How This Question Connects to Episodes 01, 02, and Question 01</h3>
+        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> <a href="ep01_securing_agent_to_database.html">Episode 01</a> secures data and tool boundaries (<code>L1</code>–<code>L9</code>), <a href="ep02_designing_agentic_systems.html">Episode 02</a> structures the agentic workflow (four blocks, <code>Q1</code>–<code>Q11</code>), and <a href="ep03_q1_enterprise_llm_trust.html">Question 01</a> wraps the opaque model in seven trust layers (<code>A</code>–<code>G</code>). This question decides which model tier sits inside each workflow step:</p>
+        <div class="nine-q-wrap" style="margin:12px 0 16px;">
+          <div class="nine-q-head">Series Bridge · Q2 Model Spectrum Decisions vs. Q1, Episode 02, and Episode 01</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr><th>Q2 Decision Gate / Tier</th><th>Question 01 Layer</th><th>Episode 02 Block / Question</th><th>Episode 01 Layer</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><b>Gate 1 · Privacy, Residency &amp; ZDR</b></td><td><code>A</code> · Data perimeter</td><td>Safeguards (<code>Q10</code>)</td><td><code>L1</code>, <code>L6</code>, <code>L7</code></td></tr>
+                <tr><td><b>Gate 1 · Frozen SHA-256 Weights</b></td><td><code>F</code> · Evaluate and pin (version stability)</td><td>Safeguards (<code>Q11</code> offline evals)</td><td>— (CI regression gate)</td></tr>
+                <tr><td><b>Gate 2 · Prefix Cache &amp; Utilization</b></td><td><code>E</code> · Log every step (cost &amp; latency telemetry)</td><td>Control Plane (<code>Q4</code>–<code>Q5</code> budgets &amp; caps)</td><td><code>L9</code> (observability)</td></tr>
+                <tr><td><b>Gate 3 · Cost per Resolved Task</b></td><td><code>F</code> · Golden set &amp; <code>pass^k</code></td><td>Workflow (<code>Q7</code> Verifier) &amp; Safeguards (<code>Q11</code>)</td><td>— (ADK Eval in CI)</td></tr>
+                <tr><td><b>Hybrid Router (Tiers 0–4)</b></td><td><code>C</code> · Check outputs in code; <code>D</code> · Route by risk</td><td>Workflow (<code>Q6</code>–<code>Q8</code> step assignment)</td><td><code>L3</code>, <code>L4</code> (gateway policy)</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

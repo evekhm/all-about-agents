@@ -864,9 +864,15 @@
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
-    <a href="#sec-1">Six Engineering Shifts That</a>
-    <a href="#sec-2">What Modern RAG Combines</a>
-    <a href="#sec-3">Google Cloud Grounding</a>
+    <a href="#sec-1">RAG Refresher</a>
+    <a href="#sec-2">How RAG Evolved</a>
+    <a href="#sec-3">RAG vs. Long Context</a>
+    <a href="#sec-4">Engineering Shifts</a>
+    <a href="#sec-5">Multi-Store Pairings</a>
+    <a href="#sec-6">Production</a>
+    <a href="#sec-7">Google Cloud Backends</a>
+    <a href="#sec-8">Measuring</a>
+    <a href="#sec-9">Summary</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
   </nav>
@@ -884,7 +890,7 @@
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In this episode, we examine how Retrieval-Augmented Generation has evolved beyond naive 500-token vector chunks—and why million-token context windows have not replaced it. We walk through the six engineering shifts behind modern RAG, five production pairings with parameterized SQL, graphs, prefix-cached long context, fine-tuned adapters, and two-hop memory, and how to choose a grounding backend on Google Cloud.</p>
+        <p>In this question, we look at how Retrieval-Augmented Generation works, how it grew from 2020 research into the multi-store systems teams run in 2026, and why million-token context windows changed where retrieval sits in the design. We start with a short refresher and the history, answer the long-context question with current evidence and cost arithmetic, and then walk through the six engineering shifts behind modern RAG, the data engines it pairs with in production, the controls that keep answers correct, the backend choices on Google Cloud, and how to measure the whole system.</p>
         <p>Next in Episode 03: <a href="ep03_q5_domain_specific_agent.html">Question 05 · Building a Lean, Domain-Specific Agent</a> (or view the <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>).</p>
       </div>
     </div>
@@ -898,28 +904,297 @@
           Retrieval-Augmented Generation remains essential in enterprise systems, though the early 2023 recipe of slicing PDFs into arbitrary 500-token windows, computing dense cosine similarity, and pasting the top five snippets into a prompt has evolved into a multi-stage retrieval architecture. Even with million-token context windows available, dumping an entire enterprise repository into a prompt fails on three operational grounds: enterprise knowledge bases hold millions of documents requiring pre-inference user access-control (ACL) and tenant filtering, uncached multi-hundred-thousand-token prompts add multi-second prefill latency and linear cost on every turn, and burying a few governing sentences inside massive noisy context degrades middle-of-prompt recall (<a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., TACL 2024</a>). Modern architectures use retrieval to narrow millions of ACL-governed records down to the right three to five documents, and then use long context windows to hydrate complete, coherent sections intact.
         </p>
 
-        <h2 id="sec-1">1. Six Engineering Shifts That Evolved Naive Vector Search into Modern RAG</h2>
+
         <p>
-          Each stage of the 2026 retrieval stack exists to fix a specific failure mode observed when early vector-only prototypes met real enterprise documents:
+          The question usually arrives in one of two forms. A customer asks, <em>"With one- and two-million-token context windows, do we still need RAG?"</em>, or an interviewer asks, <em>"How would you design retrieval over our enterprise data in 2026?"</em> Both have the same short answer: retrieval narrows the enterprise corpus to the right material for this user, long context reads that material whole, and caching pays for the parts of the prompt that stay the same. The rest of this question explains why, starting from the basics.
+        </p>
+
+        <h2 id="sec-1">1. RAG in Five Minutes: A Refresher</h2>
+        <p>
+          A language model can answer from two places. The first is what it learned during training, stored in its weights. Researchers call this <strong>parametric memory</strong>: it is fixed at a training cutoff, it keeps no record of where a fact came from, and it holds nothing from a company's private documents. The second is an external index that the system searches when a question arrives, called <strong>non-parametric memory</strong>. Retrieval-Augmented Generation combines the two: the system first finds the passages most likely to contain the answer, places them in the prompt, and asks the model to answer from that evidence.
+        </p>
+        <p>
+          The term comes from <a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Lewis et al. (2020)</a> at Facebook AI Research, who paired a dense passage retriever with a sequence-to-sequence generator and improved factual accuracy on knowledge-intensive tasks. In the same year, Google's <a href="https://arxiv.org/abs/2002.08909" target="_blank" rel="noopener">REALM</a> trained the retriever and the language model together, and <a href="https://arxiv.org/abs/2004.04906" target="_blank" rel="noopener">Dense Passage Retrieval (DPR)</a> showed that learned embeddings could find answer passages more reliably than BM25 keyword search on open-domain questions.
+        </p>
+        <p>Every RAG system has two halves (<em>Figure 1</em>):</p>
+        <ul>
+          <li><strong>Offline indexing</strong> runs whenever documents change. The pipeline loads files from the source systems, parses them into clean text with headings and tables preserved, splits the text into chunks, converts each chunk into an embedding vector, and stores the vectors in a search index together with the original text and metadata such as source, date, and who may read it.</li>
+          <li><strong>Online serving</strong> runs on every question. The system embeds the question, retrieves the closest candidates from the index, reranks them, builds a prompt from the instructions, the best passages, and the question, and generates an answer that cites the passages it used.</li>
+        </ul>
+
+<div class="diagram-frame" id="fig-pipeline">
+  <svg viewBox="0 0 920 470" role="img" aria-label="The two halves of a RAG system: offline indexing (load, parse, chunk, embed, index) and online serving (question, retrieve, rerank, build prompt, generate with citations), joined by a search index">
+    <rect x="14" y="14" width="892" height="442" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
+
+    <rect class="b-store" x="32" y="30" width="856" height="132" rx="10"/>
+    <text class="t-m-c" x="50" y="54" style="fill:var(--amber)">OFFLINE · INDEXING (RUNS WHEN DOCUMENTS CHANGE)</text>
+    <rect class="node-card" x="46" y="70" width="152" height="74" rx="8"/>
+    <text class="t-b" x="122" y="100" text-anchor="middle">Load</text>
+    <text class="t-s" x="122" y="124" text-anchor="middle">PDF, HTML, Drive</text>
+    <rect class="node-card" x="216" y="70" width="152" height="74" rx="8"/>
+    <text class="t-b" x="292" y="100" text-anchor="middle">Parse</text>
+    <text class="t-s" x="292" y="124" text-anchor="middle">layout, tables</text>
+    <rect class="node-card" x="386" y="70" width="152" height="74" rx="8"/>
+    <text class="t-b" x="462" y="100" text-anchor="middle">Chunk</text>
+    <text class="t-s" x="462" y="124" text-anchor="middle">by section</text>
+    <rect class="node-card" x="556" y="70" width="152" height="74" rx="8"/>
+    <text class="t-b" x="632" y="100" text-anchor="middle">Embed</text>
+    <text class="t-s" x="632" y="124" text-anchor="middle">text → vector</text>
+    <rect class="node-card" x="726" y="70" width="152" height="74" rx="8"/>
+    <text class="t-b" x="802" y="100" text-anchor="middle">Index</text>
+    <text class="t-s" x="802" y="124" text-anchor="middle">vectors + text</text>
+    <line x1="198" y1="107" x2="214" y2="107" class="flow" marker-end="url(#arr-ink)"/>
+    <line x1="368" y1="107" x2="384" y2="107" class="flow" marker-end="url(#arr-ink)"/>
+    <line x1="538" y1="107" x2="554" y2="107" class="flow" marker-end="url(#arr-ink)"/>
+    <line x1="708" y1="107" x2="724" y2="107" class="flow" marker-end="url(#arr-ink)"/>
+
+    <path d="M 802 144 L 802 224 L 624 224" class="flow" marker-end="url(#arr-ink)"/>
+    <rect class="node-amber" x="300" y="192" width="320" height="64" rx="9"/>
+    <text class="t-b" x="460" y="218" text-anchor="middle">Search index</text>
+    <text class="t-s" x="460" y="241" text-anchor="middle">vectors · keywords · source · ACLs</text>
+
+    <rect class="node-cyan" x="32" y="286" width="856" height="150" rx="10"/>
+    <text class="t-m-c" x="870" y="310" text-anchor="end">ONLINE · SERVING (RUNS ON EVERY QUESTION)</text>
+    <path d="M 460 256 L 460 300 L 292 300 L 292 326" class="flow" marker-end="url(#arr-ink)"/>
+    <rect class="node-card" x="46" y="328" width="152" height="74" rx="8"/>
+    <text class="t-b" x="122" y="358" text-anchor="middle">Question</text>
+    <text class="t-s" x="122" y="382" text-anchor="middle">user + identity</text>
+    <rect class="node-card" x="216" y="328" width="152" height="74" rx="8"/>
+    <text class="t-b" x="292" y="358" text-anchor="middle">Retrieve</text>
+    <text class="t-s" x="292" y="382" text-anchor="middle">top 20–50</text>
+    <rect class="node-card" x="386" y="328" width="152" height="74" rx="8"/>
+    <text class="t-b" x="462" y="358" text-anchor="middle">Rerank</text>
+    <text class="t-s" x="462" y="382" text-anchor="middle">top 5–10</text>
+    <rect class="node-card" x="556" y="328" width="152" height="74" rx="8"/>
+    <text class="t-b" x="632" y="358" text-anchor="middle">Build prompt</text>
+    <text class="t-s" x="632" y="382" text-anchor="middle">rules + passages</text>
+    <rect class="node-card" x="726" y="328" width="152" height="74" rx="8"/>
+    <text class="t-b" x="802" y="358" text-anchor="middle">Generate</text>
+    <text class="t-s" x="802" y="382" text-anchor="middle">answer + citations</text>
+    <line x1="198" y1="365" x2="214" y2="365" class="flow" marker-end="url(#arr-ink)"/>
+    <line x1="368" y1="365" x2="384" y2="365" class="flow" marker-end="url(#arr-ink)"/>
+    <line x1="538" y1="365" x2="554" y2="365" class="flow" marker-end="url(#arr-ink)"/>
+    <line x1="708" y1="365" x2="724" y2="365" class="flow" marker-end="url(#arr-ink)"/>
+  </svg>
+  <div class="fig-caption">
+    <span>Figure 1 — The two halves of every RAG system: offline indexing turns documents into a searchable index, and online serving retrieves, reranks, and grounds each answer in the retrieved passages.</span>
+    <div class="legend-items">
+      <span><i class="swatch-dot" style="background:var(--amber-soft);border-color:var(--amber)"></i> Offline indexing &amp; index</span>
+      <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Online serving</span>
+    </div>
+  </div>
+</div>
+
+        <p>
+          This design gives an enterprise four things a model alone cannot provide: answers from private and current data without retraining, citations a reviewer can check (the trust layer in <a href="ep03_q1_enterprise_llm_trust.html#layer-b">Question 01, Layer B</a>), access control applied per user at retrieval time, and a bounded cost per question because only the retrieved passages are billed as input.
+        </p>
+
+        <h2 id="sec-2">2. How RAG Evolved, 2020–2026</h2>
+        <p>
+          The <a href="https://arxiv.org/abs/2312.10997" target="_blank" rel="noopener">survey by Gao et al. (December 2023)</a> gave the field its most cited vocabulary: <em>Naive RAG</em>, <em>Advanced RAG</em>, and <em>Modular RAG</em>. Three more stages have arrived since. Each stage exists because the one before it failed in a specific way when it met real documents and real users (<em>Figure 2</em>).
+        </p>
+        <ol>
+          <li><strong>Research origins (2020–2021).</strong> Retrieval began as a technique for open-domain question answering, with the retriever and generator trained as models. Beyond REALM, RAG, and DPR, <a href="https://arxiv.org/abs/2007.01282" target="_blank" rel="noopener">Fusion-in-Decoder</a> showed that a generator could read many retrieved passages at once, and DeepMind's <a href="https://arxiv.org/abs/2112.04426" target="_blank" rel="noopener">RETRO</a> matched much larger language models on the Pile benchmark with 25 times fewer parameters by retrieving from a two-trillion-token database.</li>
+          <li><strong>Naive RAG (2022–2023).</strong> After ChatGPT, frameworks such as LangChain and LlamaIndex made one recipe the default: split documents into fixed-size chunks, embed them, store them in a vector database, and paste the top five matches into the prompt. Demos worked and production systems broke in four predictable ways. Chunks lost the context that made them meaningful, dense vectors missed exact identifiers such as SKUs and error codes, models skipped evidence placed in the middle of a long prompt (<a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Lost in the Middle</a>, July 2023), and nothing checked whether the retrieved text answered the question.</li>
+          <li><strong>Advanced RAG (2023–2024).</strong> Teams fixed each step of the pipeline. Before retrieval, query rewriting and <a href="https://arxiv.org/abs/2212.10496" target="_blank" rel="noopener">HyDE</a> (searching with a generated hypothetical answer) closed the gap between how users ask and how documents are written. At indexing time, <a href="https://www.anthropic.com/research/contextual-retrieval" target="_blank" rel="noopener">contextual retrieval</a> and <a href="https://arxiv.org/abs/2409.04701" target="_blank" rel="noopener">late chunking</a> restored the context chunks had lost. At retrieval time, hybrid keyword and vector search fused with Reciprocal Rank Fusion caught exact identifiers, and cross-encoder rerankers improved precision. Section 4 covers these shifts in detail.</li>
+          <li><strong>Structured and graph retrieval (2024).</strong> Similarity search cannot sum a column, count rows, or follow a chain of relationships. SQL took over questions about totals and exact state, and graph retrieval took over multi-hop and corpus-wide questions: Microsoft's <a href="https://arxiv.org/abs/2404.16130" target="_blank" rel="noopener">GraphRAG</a> clusters an extracted entity graph into communities and pre-summarizes each one, and <a href="https://arxiv.org/abs/2410.05779" target="_blank" rel="noopener">LightRAG</a> lowers the indexing cost with incremental updates. Section 5 covers when each pays off.</li>
+          <li><strong>Agentic RAG (2023–2025).</strong> A fixed retrieve-then-read pipeline passes every retrieval mistake straight into the answer. <a href="https://arxiv.org/abs/2310.11511" target="_blank" rel="noopener">Self-RAG</a> trained models to decide when to retrieve and to critique what came back, and <a href="https://arxiv.org/abs/2401.15884" target="_blank" rel="noopener">Corrective RAG</a> added a light evaluator that triggers a second search when the first one looks wrong. Retrieval became a tool the agent calls, and the <a href="https://www.anthropic.com/news/model-context-protocol" target="_blank" rel="noopener">Model Context Protocol</a> (November 2024) standardized how agents connect to data stores. The <a href="https://arxiv.org/abs/2501.09136" target="_blank" rel="noopener">Agentic RAG survey</a> (January 2025) maps the resulting designs.</li>
+          <li><strong>Context engineering (2024–2026).</strong> In February 2024, <a href="https://arxiv.org/abs/2403.05530" target="_blank" rel="noopener">Gemini 1.5</a> introduced a one-million-token window with over 99.7% single-needle recall, and context caching made repeated long prompts cheaper. The design question shifted from "which chunks do I retrieve?" to "what is the smallest, highest-signal set of tokens this step needs?", which <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic describes</a> as managing context as a finite attention budget. The current generation on Google Cloud, Gemini 3.x and <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start/get-started-with-gemini-4" target="_blank" rel="noopener">Gemini 4</a>, accepts 1,048,576 input tokens.</li>
+        </ol>
+
+<div class="diagram-frame" id="fig-evolution">
+  <svg viewBox="0 0 920 640" role="img" aria-label="Six stages in the evolution of RAG from 2020 to 2026: research origins, naive RAG, advanced RAG, structured and graph retrieval, agentic RAG, and context engineering">
+    <rect x="14" y="14" width="892" height="612" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
+    <rect class="node-card" x="32" y="30" width="150" height="80" rx="9"/>
+    <text class="t-m-c" x="107" y="76" text-anchor="middle">2020–2021</text>
+    <rect class="node-card" x="200" y="30" width="688" height="80" rx="9"/>
+    <text class="t-b" x="220" y="62">1 · Research origins</text>
+    <text class="t-s" x="220" y="88">Retriever and generator trained together: REALM, RAG, DPR, FiD, RETRO</text>
+    <line x1="107" y1="110" x2="107" y2="124" class="flow" marker-end="url(#arr-ink)"/>
+    <rect class="node-card" x="32" y="126" width="150" height="80" rx="9"/>
+    <text class="t-m-c" x="107" y="172" text-anchor="middle">2022–2023</text>
+    <rect class="node-card" x="200" y="126" width="688" height="80" rx="9"/>
+    <text class="t-b" x="220" y="158">2 · Naive RAG</text>
+    <text class="t-s" x="220" y="184">Fixed-size chunks → embeddings → top-k → prompt; breaks on real enterprise documents</text>
+    <line x1="107" y1="206" x2="107" y2="220" class="flow" marker-end="url(#arr-ink)"/>
+    <rect class="node-card" x="32" y="222" width="150" height="80" rx="9"/>
+    <text class="t-m-c" x="107" y="268" text-anchor="middle">2023–2024</text>
+    <rect class="node-cyan" x="200" y="222" width="688" height="80" rx="9"/>
+    <text class="t-b" x="220" y="254">3 · Advanced RAG</text>
+    <text class="t-s" x="220" y="280">Layout-aware parsing, contextual chunks, hybrid BM25 + vectors, cross-encoder reranking</text>
+    <line x1="107" y1="302" x2="107" y2="316" class="flow" marker-end="url(#arr-ink)"/>
+    <rect class="node-card" x="32" y="318" width="150" height="80" rx="9"/>
+    <text class="t-m-c" x="107" y="364" text-anchor="middle">2024</text>
+    <rect class="node-amber" x="200" y="318" width="688" height="80" rx="9"/>
+    <text class="t-b" x="220" y="350">4 · Structured and graph retrieval</text>
+    <text class="t-s" x="220" y="376">SQL for totals and exact state; graphs for multi-hop links and corpus-wide themes</text>
+    <line x1="107" y1="398" x2="107" y2="412" class="flow" marker-end="url(#arr-ink)"/>
+    <rect class="node-card" x="32" y="414" width="150" height="80" rx="9"/>
+    <text class="t-m-c" x="107" y="460" text-anchor="middle">2023–2025</text>
+    <rect class="node-good" x="200" y="414" width="688" height="80" rx="9"/>
+    <text class="t-b" x="220" y="446">5 · Agentic RAG</text>
+    <text class="t-s" x="220" y="472">The model decides when to search, grades results, and retries; MCP connects the stores</text>
+    <line x1="107" y1="494" x2="107" y2="508" class="flow" marker-end="url(#arr-ink)"/>
+    <rect class="node-card" x="32" y="510" width="150" height="80" rx="9"/>
+    <text class="t-m-c" x="107" y="556" text-anchor="middle">2024–2026</text>
+    <rect class="node-violet" x="200" y="510" width="688" height="80" rx="9"/>
+    <text class="t-b" x="220" y="542">6 · Context engineering</text>
+    <text class="t-s" x="220" y="568">Retrieval narrows, long context reads whole sections, caching pays for the stable prefix</text>
+  </svg>
+  <div class="fig-caption">
+    <span>Figure 2 — How RAG evolved, 2020–2026. Each stage fixed a failure of the one before it; later stages add to earlier ones, so a 2026 system uses all six.</span>
+  </div>
+</div>
+
+
+        <h2 id="sec-3">3. Why RAG Still Matters with 1–2M Token Windows</h2>
+        <p>
+          A larger window solves capacity: the model can read more text in one call. Production systems are bound by five more constraints: how well the model uses a long input, what each call costs and how long it takes, which documents each user may see, how fresh the answer must be, and whether a reviewer can trace each claim to a source. The first two are measurable, so we start there.
+        </p>
+
+        <h3>Advertised Context and Effective Context</h3>
+        <p>
+          Long-context launches usually report single-needle tests, where one planted sentence shares exact words with the question. Real questions need several facts, phrased differently from the source, spread across many documents. On <a href="https://arxiv.org/abs/2404.06654" target="_blank" rel="noopener">RULER</a> (NVIDIA, April 2024), nearly all of the 17 models tested scored close to 100% on the single-needle test, yet only about half kept satisfactory accuracy at 32K tokens once tasks required multi-hop tracing and aggregation. <a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Lost in the Middle</a> found that accuracy is highest when evidence sits at the start or end of the prompt and lowest in the middle. On <a href="https://arxiv.org/abs/2412.15204" target="_blank" rel="noopener">LongBench v2</a> (503 questions with contexts from 8K to 2M words), human experts scored 53.7% under a 15-minute limit, the best model answering directly scored 50.1%, and o1-preview reached 57.7% with longer reasoning. Databricks ran RAG workflows on <a href="https://arxiv.org/abs/2411.03538" target="_blank" rel="noopener">20 models from 2K to 2M tokens</a> and found that only a handful of the newest models stayed accurate above 64K tokens of retrieved context, and Chroma's <a href="https://www.trychroma.com/research/context-rot" target="_blank" rel="noopener">Context Rot</a> report (July 2025) showed performance growing less reliable as input length grows across 18 models, even on simple tasks. The current Google generation shows the same shape: on the eight-needle MRCR v2 test, the <a href="https://deepmind.google/models/model-cards/gemini-3-1-pro/" target="_blank" rel="noopener">Gemini 3.1 Pro model card</a> reports 84.9% averaged up to 128K tokens and 26.3% at one million tokens.
+        </p>
+        <div class="closes" style="margin:14px 0 16px;">
+          <span><b>Evidence caveat:</b> most of these studies tested models released between 2023 and mid-2025, from GPT-3.5 to Gemini 2.5; the Gemini 3.1 Pro model card is the main current-generation data point, and no comparable public numbers exist yet for Gemini 4. Treat the figures as evidence of a pattern, and measure the chosen model on the customer's own golden set before choosing an architecture.</span>
+        </div>
+
+        <h3>What Long Context Costs, Even with Caching</h3>
+        <p>
+          Without caching, every call pays for every input token, and the time to the first output token grows with the length of the input. Caching changes the arithmetic. On Gemini Enterprise Agent Platform, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview" target="_blank" rel="noopener">implicit caching</a> is on by default: when a new request starts with the same tokens as a recent one, the cached part is billed at a 90% discount on Gemini 3 and a 95% discount on Gemini 4. The rules matter as much as the discount:
+        </p>
+        <ul>
+          <li>The shared prefix must reach a minimum size: 4,096 tokens on Gemini 3 and Gemini 4 models, and 6,144 tokens on some Flash models such as Gemini 3.8 Flash.</li>
+          <li>Matching starts at the first token. A timestamp or request ID at the top of the system instruction changes the prefix on every call and drops the cache hit rate to zero, so stable content goes first and changing content goes last.</li>
+          <li>Caches belong to one model. Switching models between turns starts a cold cache on the new model (the per-model router economics are in <a href="ep03_q2_model_spectrum_economics.html#sec-4">Question 02</a>).</li>
+          <li>Gemini 4 supports implicit caching only today; starting January 12, 2027, Gemini 4 Hydrogen and later models add cache control with a time-to-live, with cache writes billed at 1.25 times the standard input price.</li>
+        </ul>
+        <p>
+          Romin Irani's <a href="https://medium.com/google-cloud/a-practical-guide-to-prompt-caching-in-gemini-4-6c9137118052" target="_blank" rel="noopener">live experiments on Gemini 4</a> (November 2026) show what this means in practice. A 15,000-token product catalog sent with 1,000 customer questions on Gemini 4 Hydrogen costs $22.50 in input tokens without caching and $1.13 if every prefix hits the cache. Measured runs landed between the two, at about 86% of the prefix cached and $4.13 per 1,000 calls, because short follow-up turns re-read a trailing window of about 2,050 tokens and requests that land on a cold server miss the cache. Response time on cache hits fell by 42% to 49%. <em>Table 1</em> extends the same prices to retrieval and to larger corpora.
+        </p>
+
+        <div class="nine-q-wrap">
+          <div class="nine-q-head">Table 1 · Input Cost per 1,000 Questions on Gemini 4 Hydrogen</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr><th>Approach</th><th>Input Tokens per Question</th><th>Cost per 1,000 Questions</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><b>15K-token catalog in every prompt, no cache hits</b></td><td>~15,000 at $1.50 / 1M</td><td>$22.50</td></tr>
+                <tr><td><b>Same catalog, measured cache hits (~86% of prefix)</b></td><td>~12,900 cached + ~2,100 uncached</td><td>~$4.13</td></tr>
+                <tr><td><b>Same catalog, every prefix cached (upper bound)</b></td><td>~15,000 at $0.075 / 1M</td><td>~$1.13</td></tr>
+                <tr><td><b>Retrieval: top 5 chunks of 500 tokens + instructions</b></td><td>~2,600 at $1.50 / 1M</td><td>~$3.90</td></tr>
+                <tr><td><b>500K-token corpus in a cached prompt</b></td><td>~498,000 cached + ~2,050 uncached</td><td>~$40</td></tr>
+                <tr><td><b>5M-token corpus</b></td><td>Exceeds the 1,048,576-token input limit</td><td>Requires retrieval</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p style="font-size:13px;color:var(--muted);">
+          Input tokens only, at the standard global-endpoint list prices quoted in Romin Irani's post on November 24, 2026; the first three rows are his measurements and the last three are arithmetic from the same prices. Output tokens, embedding generation, and index hosting are excluded. Check current pricing before quoting these numbers to a customer.
+        </p>
+        <p>
+          The table explains when each answer is right. At 15K tokens, a well-cached prompt costs about the same as retrieval and removes a whole subsystem, which matches <a href="https://www.anthropic.com/research/contextual-retrieval" target="_blank" rel="noopener">Anthropic's guidance</a> that a knowledge base under about 200,000 tokens can go straight into the prompt. At 500K tokens, the cached prompt costs roughly ten times more per question than retrieval. Past about one million tokens, the corpus no longer fits, and most enterprise knowledge bases are far past that point.
+        </p>
+
+        <h3>What a Bigger Window Leaves Unsolved</h3>
+        <ul>
+          <li><strong>Per-user access.</strong> Two employees asking the same question may be allowed to see different documents. A single shared prompt cannot respect both permission sets; the system has to select documents per user first, and selecting documents per user is retrieval with an access filter.</li>
+          <li><strong>Freshness.</strong> A prompt holds a snapshot taken when it was assembled. When a source document changes, a cached prefix built from it is stale, while an index fed by change data capture updates in minutes (Section 6).</li>
+          <li><strong>Citations.</strong> Each retrieved chunk carries its source, page, and date, so the answer can cite it. Tracing a claim back to one sentence inside a million-token prompt is much harder.</li>
+          <li><strong>Scale.</strong> One million tokens is roughly 750,000 words, a few thousand pages. Enterprise corpora run to millions of documents across many systems.</li>
+        </ul>
+
+        <h3>Choosing per Question</h3>
+        <p>
+          The most useful study for this decision comes from Google DeepMind. <a href="https://arxiv.org/abs/2407.16833" target="_blank" rel="noopener">Li et al. (July 2024)</a> compared RAG and long context on public benchmarks and found that, given enough budget, long context scored higher on average, while RAG cost far less. The authors' <strong>Self-Route</strong> method lets the model first try to answer from retrieved chunks and fall back to long context only when it judges the chunks insufficient; it kept performance comparable to long context at a much lower cost. DeepMind's <a href="https://arxiv.org/abs/2406.13121" target="_blank" rel="noopener">LOFT benchmark</a> (June 2024) added the limit: long-context models rivaled dedicated retrieval systems on retrieval tasks but struggled with compositional, SQL-like reasoning. Both studies used the Gemini 1.5 and GPT-4 generation, so the pattern carries forward and the exact numbers do not.
+        </p>
+        <p>
+          In practice, this becomes a routing decision made per question (<em>Figure 3</em>). Small static corpora go whole into a cached prompt, questions about totals and live state go to SQL, relationship questions go to a graph, and everything else goes through hybrid retrieval filtered by the caller's access. All paths end in the same place: a long-context synthesis step that reads complete sections and cites them.
+        </p>
+
+<div class="diagram-frame" id="fig-decision">
+  <svg viewBox="0 0 920 560" role="img" aria-label="Decision path for each question: small static corpus goes whole into a cached prompt; totals and live state go to SQL; relationship questions go to graph traversal; everything else goes through hybrid retrieval with reranking filtered by caller access; all paths end in long-context synthesis with citations">
+    <rect x="14" y="14" width="892" height="532" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
+
+    <rect class="node-card" x="32" y="30" width="540" height="72" rx="9"/>
+    <text class="t-b" x="52" y="60">Small, static corpus with one audience?</text>
+    <text class="t-s" x="52" y="84">Under ~200K tokens, rarely changes, same access for every user</text>
+    <line x1="572" y1="66" x2="622" y2="66" class="flow-g" marker-end="url(#arr-good)"/>
+    <text class="t-s" x="597" y="58" text-anchor="middle">yes</text>
+    <rect class="b-model" x="624" y="30" width="264" height="72" rx="9"/>
+    <text class="t-b" x="640" y="60">Whole corpus in prompt</text>
+    <text class="t-s" x="640" y="84">cache the stable prefix</text>
+    <line x1="302" y1="102" x2="302" y2="128" class="flow" marker-end="url(#arr-ink)"/>
+    <text class="t-s" x="314" y="120">no</text>
+
+    <rect class="node-card" x="32" y="130" width="540" height="72" rx="9"/>
+    <text class="t-b" x="52" y="160">Needs totals, counts, or live state?</text>
+    <text class="t-s" x="52" y="184">Sums, rankings, balances, order status, date ranges</text>
+    <line x1="572" y1="166" x2="622" y2="166" class="flow-g" marker-end="url(#arr-good)"/>
+    <text class="t-s" x="597" y="158" text-anchor="middle">yes</text>
+    <rect class="b-code" x="624" y="130" width="264" height="72" rx="9"/>
+    <text class="t-b" x="640" y="160">Text-to-SQL or SQL tools</text>
+    <text class="t-s" x="640" y="184">BigQuery · AlloyDB · Spanner</text>
+    <line x1="302" y1="202" x2="302" y2="228" class="flow" marker-end="url(#arr-ink)"/>
+    <text class="t-s" x="314" y="220">no</text>
+
+    <rect class="node-card" x="32" y="230" width="540" height="72" rx="9"/>
+    <text class="t-b" x="52" y="260">Follows relationships or asks for themes?</text>
+    <text class="t-s" x="52" y="284">Multi-hop entity chains, ownership trees, corpus-wide summaries</text>
+    <line x1="572" y1="266" x2="622" y2="266" class="flow-g" marker-end="url(#arr-good)"/>
+    <text class="t-s" x="597" y="258" text-anchor="middle">yes</text>
+    <rect class="b-store" x="624" y="230" width="264" height="72" rx="9"/>
+    <text class="t-b" x="640" y="260">Graph traversal</text>
+    <text class="t-s" x="640" y="284">Spanner Graph, seeded by search</text>
+    <line x1="302" y1="302" x2="302" y2="328" class="flow" marker-end="url(#arr-ink)"/>
+    <text class="t-s" x="314" y="320">no</text>
+
+    <rect class="node-cyan" x="32" y="330" width="856" height="72" rx="9"/>
+    <text class="t-b" x="52" y="360">Otherwise: hybrid retrieval + rerank, filtered by the caller's access</text>
+    <text class="t-s" x="52" y="384">BM25 + vectors fused with RRF, a cross-encoder keeps the top 5–10, parent sections hydrated</text>
+    <line x1="460" y1="402" x2="460" y2="444" class="flow-g" marker-end="url(#arr-good)"/>
+
+    <rect class="b-model" x="32" y="446" width="856" height="72" rx="9"/>
+    <text class="t-b" x="52" y="476">Long-context synthesis with grounded citations</text>
+    <text class="t-s" x="52" y="500">Cached instructions first, then retrieved sections, SQL rows, and graph paths, then the question</text>
+  </svg>
+  <div class="fig-caption">
+    <span>Figure 3 — Choosing per question: small static corpora go whole into a cached prompt, totals go to SQL, relationship questions go to a graph, and everything else goes through filtered hybrid retrieval. Every path ends in one long-context synthesis step that cites its sources.</span>
+    <div class="legend-items">
+      <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Hybrid search &amp; rerank</span>
+      <span><i class="swatch-dot" style="background:var(--good-soft);border-color:var(--good)"></i> SQL &amp; tools</span>
+      <span><i class="swatch-dot" style="background:var(--amber-soft);border-color:var(--amber)"></i> Graph</span>
+      <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Long-context synthesis</span>
+    </div>
+  </div>
+</div>
+
+
+        <h2 id="sec-4">4. Six Engineering Shifts That Evolved Naive Vector Search into Modern RAG</h2>
+        <p>
+          With the routing decision in place, we turn to the retrieval path itself. Each stage of the 2026 retrieval stack exists to fix a specific failure mode observed when early vector-only prototypes met real enterprise documents:
         </p>
         <ol>
           <li>
-            <strong>Layout-Aware Structural Parsing (Fixes Severed Tables and Orphaned Exceptions):</strong> Fixed token splitters slice a 200-row pricing table away from its column headers and cut <em>"Except as provided in subsection (c)"</em> away from the rule above it. Modern ingestion parses document XML and PDF layout structure, keeps numbered clauses whole, preserves ancestor heading breadcrumbs, and repeats column headers on every table block.
+            <strong>Layout-Aware Structural Parsing (Fixes Severed Tables and Orphaned Exceptions):</strong> Fixed token splitters slice a 200-row pricing table away from its column headers and cut <em>"Except as provided in subsection (c)"</em> away from the rule above it. Modern ingestion parses document XML and PDF layout structure, keeps numbered clauses whole, preserves ancestor heading breadcrumbs, and repeats column headers on every table block. On Google Cloud, the <a href="https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk" target="_blank" rel="noopener">Document AI layout parser</a> extracts headings, tables, and lists into a document tree and can annotate and verbalize figures, and it plugs directly into <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/layout-parser-integration" target="_blank" rel="noopener">RAG Engine</a>. For visually dense pages such as slides and scanned forms, embedding the page image itself is a second option: <a href="https://arxiv.org/abs/2407.01449" target="_blank" rel="noopener">ColPali</a> retrieves page images directly and outperformed OCR-plus-text pipelines on its benchmark, and <a href="https://aistudio.google.com/docs/embeddings" target="_blank" rel="noopener">gemini-embedding-2</a> maps text, images, and PDF pages into one embedding space (each PDF page costs 258 tokens as an image, alongside its extracted text).
           </li>
           <li>
-            <strong>Contextual Retrieval Prefaces (Fixes Anonymous Chunks):</strong> A chunk reading <em>"Quarterly revenue grew 3%, while service fees rose 4% in Region B"</em> lacks the company name, contract title, and fiscal year. Prepending a compact 50-to-100-token document-and-section context summary to each chunk prior to both dense embedding and lexical indexing reduced retrieval failure rates by <code>49%</code> on its own and by <code>67%</code> when combined with reranking (<a href="https://www.anthropic.com/research/contextual-retrieval" target="_blank" rel="noopener">Anthropic, Sep 2024</a>).
+            <strong>Contextual Retrieval Prefaces (Fixes Anonymous Chunks):</strong> A chunk reading <em>"Quarterly revenue grew 3%, while service fees rose 4% in Region B"</em> lacks the company name, contract title, and fiscal year. Prepending a compact 50-to-100-token document-and-section context summary to each chunk reduced top-20 retrieval failures by <code>35%</code> when the summary fed the embeddings, by <code>49%</code> when it also fed BM25, and by <code>67%</code> (from 5.7% to 1.9%) when reranking was added (<a href="https://www.anthropic.com/research/contextual-retrieval" target="_blank" rel="noopener">Anthropic, Sep 2024</a>). <a href="https://arxiv.org/abs/2409.04701" target="_blank" rel="noopener">Late chunking</a> (Jina AI, September 2024) reaches a similar goal for dense vectors without an LLM call per chunk: it runs the whole document through a long-context embedding model first and pools token embeddings per chunk afterwards, with the largest gains at small chunk sizes. The trade-off is clear: contextual prefaces also improve keyword search and cost one LLM call per chunk at ingestion, while late chunking is cheaper and enriches only the vectors.
           </li>
           <li>
-            <strong>Inline Pre-Filtering + Hybrid Lexical BM25 + Dense Vector + RRF (Fixes Exact-Code Blindness and Recall Collapse):</strong> Dense embeddings capture semantic synonyms well while blurring exact SKU numbers, error codes, procedure codes (<code>10021</code> vs. <code>10022</code>), statute identifiers, and dosages. In parallel, filtering tenant ACLs <em>after</em> approximate nearest-neighbor graph search collapses recall when a user is allowed to see only 2% of the corpus. Modern stores enforce caller ACL principals and active date filters inline during index scan, execute sparse lexical BM25 alongside dense vector search, and merge the top 30 to 50 candidates via Reciprocal Rank Fusion (RRF).
+            <strong>Inline Pre-Filtering + Hybrid Lexical BM25 + Dense Vector + RRF (Fixes Exact-Code Blindness and Recall Collapse):</strong> Dense embeddings capture semantic synonyms well while blurring exact SKU numbers, error codes, procedure codes (<code>10021</code> vs. <code>10022</code>), statute identifiers, and dosages. In parallel, filtering tenant ACLs <em>after</em> approximate nearest-neighbor graph search collapses recall when a user is allowed to see only 2% of the corpus. Modern stores enforce caller ACL principals and active date filters inline during index scan, execute sparse lexical BM25 alongside dense vector search, and merge the top 30 to 50 candidates via Reciprocal Rank Fusion (RRF). RRF scores each document by summing <code>1 / (k + rank)</code> across result lists, so it needs no score calibration between engines; the <a href="https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf" target="_blank" rel="noopener">original paper</a> used <code>k = 60</code> and beat every single ranker it fused. The <a href="https://arxiv.org/abs/2104.08663" target="_blank" rel="noopener">BEIR benchmark</a> explains why both engines stay: across 18 datasets, BM25 held up better than single-vector dense retrievers on unfamiliar domains, and BM25 followed by a cross-encoder reranker gave the strongest zero-shot results. Learned sparse models such as <a href="https://arxiv.org/abs/2109.10086" target="_blank" rel="noopener">SPLADE</a> keep the keyword index format while adding expansion terms. On Agent Platform, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/about-hybrid-search" target="_blank" rel="noopener">hybrid search</a> runs dense and sparse queries together and fuses them with RRF, weighted by <code>rrf_ranking_alpha</code>.
           </li>
           <li>
-            <strong>Cross-Encoder Reranking (Fixes Bi-Encoder Precision Gaps):</strong> Fast bi-encoders compress query and document into single vectors independently. Running a compact cross-encoder reranker over the top 40 fused candidates attends across query and passage tokens jointly, promoting the 5 to 10 passages that directly answer the question.
+            <strong>Cross-Encoder Reranking (Fixes Bi-Encoder Precision Gaps):</strong> Fast bi-encoders compress query and document into single vectors independently. Running a compact cross-encoder reranker over the top 40 fused candidates attends across query and passage tokens jointly, promoting the 5 to 10 passages that directly answer the question. The <a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/ranking" target="_blank" rel="noopener">ranking API</a> in Agent Search provides this step as a managed service over candidates from any retriever.
           </li>
           <li>
-            <strong>Parent-Section and Whole-Document Hydration (Fixes Fragmented Reasoning):</strong> Indexing happens at fine clause or section granularity for sharp matching, while retrieval swaps matched child chunks for the complete parent section (or whole policy when under 15K–30K tokens) so qualifiers and definitions travel together.
+            <strong>Parent-Section and Whole-Document Hydration (Fixes Fragmented Reasoning):</strong> Indexing happens at fine clause or section granularity for sharp matching, while retrieval swaps matched child chunks for the complete parent section (or whole policy when under 15K–30K tokens) so qualifiers and definitions travel together. LlamaIndex's <a href="https://developers.llamaindex.ai/python/framework/integrations/retrievers/auto_merging_retriever/" target="_blank" rel="noopener">auto-merging retriever</a> is a common open-source version: it indexes small leaf chunks inside a hierarchy (2,048, 512, and 128 tokens by default) and returns the parent section when enough of its children match.
           </li>
           <li>
-            <strong>Bounded Agentic Search and Supersession Lineage (Fixes Multi-Aspect Queries and Stale Re-Imports):</strong> A bounded retrieval loop decomposes compound questions into targeted sub-queries and checks whether retrieved passages leave an unresolved cross-reference (capped at 1 to 2 follow-up hops). In living workspaces, outdated meeting notes overridden by signed contracts are marked <code>role: "superseded"</code> with a <code>superseded_by</code> pointer so automated folder syncs preserve history without re-importing stale numbers.
+            <strong>Bounded Agentic Search and Supersession Lineage (Fixes Multi-Aspect Queries and Stale Re-Imports):</strong> A bounded retrieval loop decomposes compound questions into targeted sub-queries and checks whether retrieved passages leave an unresolved cross-reference (capped at 1 to 2 follow-up hops). In living workspaces, outdated meeting notes overridden by signed contracts are marked <code>role: "superseded"</code> with a <code>superseded_by</code> pointer so automated folder syncs preserve history without re-importing stale numbers. <a href="ep03_q5_domain_specific_agent.html">Question 05</a> works through precedence rules for conflicting sources in a domain agent.
           </li>
         </ol>
 
@@ -1017,7 +1292,7 @@
     <text class="t-s" x="52" y="531">If evidence is missing a referenced section, executes a targeted follow-up lookup; emits server-verified inline citations</text>
   </svg>
   <div class="fig-caption">
-    <span>Figure 1 — Modern 2026 context architecture: retrieval narrows millions of ACL-governed records down to the right coherent sections, combining hybrid search and reranking with parameterized SQL, graph hops, two-hop memory, and prefix-cached long context.</span>
+    <span>Figure 4 — Modern 2026 context architecture: retrieval narrows millions of ACL-governed records down to the right coherent sections, combining hybrid search and reranking with parameterized SQL, graph hops, two-hop memory, and prefix-cached long context.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Hybrid search &amp; rerank</span>
       <span><i class="swatch-dot" style="background:var(--good-soft);border-color:var(--good)"></i> Deterministic router &amp; SQL</span>
@@ -1028,16 +1303,16 @@
 </div>
 
 
-        <h2 id="sec-2">2. What Modern RAG Combines With in Production and What Each Pairing Solves</h2>
+        <h2 id="sec-5">5. What Modern RAG Combines With in Production and What Each Pairing Solves</h2>
         <p>
           Real business questions rarely live inside unstructured text alone; users ask questions that span prose rules, live database ledgers, multi-hop entity networks, domain formatting conventions, and ongoing session history.
         </p>
         <p>
-          In production, RAG functions as one specialized arm inside a multi-store context router (<em>Table 1</em>):
+          In production, RAG functions as one specialized arm inside a multi-store context router (<em>Table 2</em>):
         </p>
 
         <div class="nine-q-wrap">
-          <div class="nine-q-head">Table 1 · Five Production Combinations with Modern RAG and What Each Pairing Solves</div>
+          <div class="nine-q-head">Table 2 · Five Production Combinations with Modern RAG and What Each Pairing Solves</div>
           <div class="tbl-wrap">
             <table>
               <thead>
@@ -1064,7 +1339,7 @@
                 <tr>
                   <td><b>3. RAG + Long Context &amp; KV Prefix Caching</b></td>
                   <td>Tiny 300-token chunks strip surrounding exceptions; raw corpus dumps exceed budget</td>
-                  <td><b>RAG</b> selects the 3–5 right documents out of millions; <b>Long Context</b> hydrates whole docs with static prefixes cached (up to <code>90%</code> off cached input)</td>
+                  <td><b>RAG</b> selects the 3–5 right documents out of millions; <b>Long Context</b> hydrates whole docs with static prefixes cached (<code>90%</code> off cached input on Gemini 3, <code>95%</code> on Gemini 4)</td>
                   <td>Routing a claim to 3 applicable 20-page policies and placing each policy's full text in a prefix-cached reasoning window</td>
                 </tr>
                 <tr>
@@ -1085,16 +1360,58 @@
         </div>
 
         <p>
-          One design distinction inside Pairing 2 (<code>RAG + Graph</code>) matters early: reserve full entity-relation property graphs for genuine multi-hop network problems (corporate beneficial ownership, supply-chain dependencies, biomedical pathways). When documents reference one another by title, section number, or code range (as in legal contracts and compliance manuals), building a deterministic <strong>citation and metadata link index</strong> in code preserves exact clause wording and avoids lossy LLM triple extraction.
+          One design distinction inside Pairing 2 (<code>RAG + Graph</code>) matters early: reserve full entity-relation property graphs for genuine multi-hop network problems (corporate beneficial ownership, supply-chain dependencies, biomedical pathways). When documents reference one another by title, section number, or code range (as in legal contracts and compliance manuals), building a deterministic <strong>citation and metadata link index</strong> in code preserves exact clause wording and avoids lossy LLM triple extraction. <a href="ep03_q5_domain_specific_agent.html">Question 05</a> builds this citation index for a contract compliance agent.
         </p>
 
-        <h2 id="sec-3">3. Choosing a Grounding Backend on Google Cloud</h2>
+        <h3>When SQL Answers Better Than Search</h3>
         <p>
-          In <a href="ep03_q1_enterprise_llm_trust.html#layer-b">Question 01 (Layer B)</a>, grounding answers in verifiable customer sources with clickable citations is the primary defense against fabrication. Choosing the right Google Cloud backend comes down to four operational constraints: whether source documents stay in place inside an existing database, how much control the team needs over structural parsing and chunking, target query latency and QPS, and how caller-identity ACLs are enforced (<a href="ep01_securing_agent_to_database.html">Episode 01</a>). <em>Table 2</em> maps the five main options across Google Cloud's Gemini Enterprise Agent Platform (Agent Platform) and data engines.
+          Questions such as <em>"How many orders shipped late last quarter?"</em> need arithmetic over current rows, and similarity search returns passages. Putting tables into the prompt does not fix this either: on <a href="https://arxiv.org/abs/2406.13121" target="_blank" rel="noopener">LOFT</a>, long-context models struggled most with compositional, SQL-like reasoning. Text-to-SQL is hard in its own way, though. On <a href="https://arxiv.org/abs/2411.07763" target="_blank" rel="noopener">Spider 2.0</a> (ICLR 2025), an o1-preview agent solved only 21.3% of 632 real enterprise workflows on BigQuery and Snowflake, with schemas over 1,000 columns and queries over 100 lines, against 91.2% on the original Spider benchmark. The model generation is older, and the lesson holds: enterprise SQL needs schema discovery, verified example queries, and parameterized tools. On Google Cloud, the <a href="https://docs.cloud.google.com/gemini/data-agents/conversational-analytics-api/overview" target="_blank" rel="noopener">Conversational Analytics API</a> builds data agents over BigQuery and Looker that answer with governed queries (<a href="https://cloud.google.com/blog/products/data-analytics/conversational-analytics-in-bigquery-now-ga" target="_blank" rel="noopener">generally available in BigQuery</a>), and <a href="https://mcp-toolbox.dev/" target="_blank" rel="noopener">MCP Toolbox for Databases</a> exposes parameterized SQL tools over MCP for AlloyDB, Spanner, Cloud SQL, and BigQuery. Keeping the SQL in a tool server, with the user's identity enforced by the database, is the pattern <a href="ep01_securing_agent_to_database.html">Episode 01</a> builds in full.
+        </p>
+
+        <h3>When Graph Retrieval Pays Off</h3>
+        <p>
+          Graphs justify the indexing cost on two kinds of question: multi-hop chains (<em>"Which customer SKUs depend on this tier-3 supplier?"</em>) and corpus-wide themes (<em>"What are the recurring causes across all incident reports?"</em>). <a href="https://arxiv.org/abs/2404.16130" target="_blank" rel="noopener">GraphRAG</a> answers the second kind by pre-summarizing entity communities, and beat naive RAG on comprehensiveness and diversity for those questions. The cost is real, too. Building the graph takes many LLM calls over the whole corpus, and an earlier study summarized in <a href="https://arxiv.org/abs/2506.05690" target="_blank" rel="noopener">GraphRAG-Bench</a> (ICLR 2026) reports GraphRAG scoring 13.4% lower than vanilla RAG on Natural Questions and 16.6% lower on time-sensitive questions, while gaining 4.5% on multi-hop HotpotQA. A 2026 <a href="https://lup.lub.lu.se/luur/download?func=downloadFile&amp;recordOId=9239602&amp;fileOId=9239606" target="_blank" rel="noopener">Lund University thesis</a> found that a well-built chunk pipeline with hybrid search and reranking came within 0.20 correctness points of the best LightRAG pipeline at about a quarter of the input tokens, with the reranker driving most of the gain, and <a href="https://arxiv.org/abs/2604.09666" target="_blank" rel="noopener">RAGSearch</a> (April 2026) benchmarks how much multi-hop structure an agentic search loop recovers without any graph. The practical rule: start with hybrid retrieval and reranking, and add a graph when relationships are the subject of the question. <a href="https://docs.cloud.google.com/spanner/docs/graph/overview" target="_blank" rel="noopener">Spanner Graph</a> keeps that step light by defining a property graph over existing relational tables and combining ISO GQL traversal with <a href="https://docs.cloud.google.com/spanner/docs/graph/perform-vector-similarity-search" target="_blank" rel="noopener">vector search</a> in one query; the <a href="https://docs.cloud.google.com/architecture/gen-ai-graphrag-spanner" target="_blank" rel="noopener">GraphRAG reference architecture</a> shows the full design.
+        </p>
+
+        <h3>Retrieval Inside an Agent Loop</h3>
+        <p>
+          Compound questions (<em>"Compare our refund policy for EU and US customers and list the exceptions"</em>) need more than one search. In an agent, retrieval is a tool: the model issues a query, reads the results, and decides whether to search again with a narrower query or a different store. <a href="https://arxiv.org/abs/2310.11511" target="_blank" rel="noopener">Self-RAG</a> trained this behavior into the model with reflection tokens and beat retrieval-augmented ChatGPT on four of six tasks; <a href="https://arxiv.org/abs/2401.15884" target="_blank" rel="noopener">Corrective RAG</a> grades retrieved passages as correct, incorrect, or ambiguous and falls back to web search when local retrieval fails. MCP lets the same agent reach vector stores, SQL tools, and graphs through one protocol, and the <a href="https://github.com/google/adk-python/releases" target="_blank" rel="noopener">Agent Development Kit (ADK 2.x)</a> ships retrieval tools for RAG Engine (release 2.14.1 cut retrieval latency by up to six times). Every extra hop adds tokens and latency, so we cap the loop at one or two follow-up searches and log each hop; <a href="ep02_designing_agentic_systems.html">Episode 02</a> covers which steps need a model and which belong in code.
+        </p>
+
+
+
+        <h2 id="sec-6">6. Keeping Answers Correct in Production</h2>
+        <p>
+          A retrieval system that answers well on launch day can drift within weeks. Documents change, permissions change, sensitive data slips into the index, and the model starts citing sources that no longer say what it claims. Five controls keep the answers correct.
+        </p>
+        <ul>
+          <li><strong>Freshness.</strong> An index that refreshes nightly serves yesterday's prices all day. Change data capture fixes this at the source: <a href="https://docs.cloud.google.com/datastream/docs/overview" target="_blank" rel="noopener">Datastream</a> streams inserts, updates, and deletes from operational databases such as PostgreSQL, AlloyDB, MySQL, Oracle, and SQL Server into BigQuery or Cloud Storage, where re-embedding jobs pick up only the changed rows. Deletes need the same care as inserts, because a document removed from the source but left in the index keeps appearing in answers. For documents replaced by newer versions, the supersession markers from Section 4 keep history while retrieval prefers the current version.</li>
+          <li><strong>Access.</strong> Filtering after retrieval leaks the existence of documents and collapses recall when a user may read only a small slice of the corpus, so the filter runs inside the index query. In Agent Search, <a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/data-source-access-control" target="_blank" rel="noopener">data source access control</a> maps document permissions to users through an identity provider or workforce pool, and the setting has to be chosen when the data store is created; it cannot be switched on later. Propagating the verified user identity from the front end through the agent to the data layer is the subject of <a href="ep01_securing_agent_to_database.html">Episode 01</a>.</li>
+          <li><strong>Sensitive data and injected instructions.</strong> Retrieved text is untrusted input: a document can carry personal data that should never reach the model, or hidden instructions aimed at it (indirect prompt injection). <a href="https://docs.cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data" target="_blank" rel="noopener">Sensitive Data Protection</a> can de-identify content before it is indexed, Gemini Enterprise can <a href="https://docs.cloud.google.com/gemini/enterprise/docs/protect-sensitive-data" target="_blank" rel="noopener">block or mask sensitive data in sources</a>, and Model Armor screens prompts and responses. Episode 01's section on screening what goes in and what comes back covers the full set of guards.</li>
+          <li><strong>Data residency.</strong> Regional and multi-region endpoints keep model processing inside a jurisdiction, while requests sent to a global endpoint may be processed in any Google Cloud location and carry no residency guarantee (<a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/data-residency" target="_blank" rel="noopener">data residency</a>). The EU multi-region covers EU member states only. Before committing a design, check each managed service in the retrieval path, including the RAG backend and any grounding service, against the residency documentation for the customer's region.</li>
+          <li><strong>Grounding checks.</strong> A citation proves only that a passage was retrieved; it does not prove the passage supports the sentence next to it. The <a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/check-grounding" target="_blank" rel="noopener">check grounding API</a> scores each claim in an answer against the supplied passages, returns a support score from 0 to 1 with citations per claim, and responds in under 500 ms, which is fast enough to run on every answer. Grounding with <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/grounding-with-vertex-ai-search" target="_blank" rel="noopener">Agent Search</a> or <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/grounding-with-google-search" target="_blank" rel="noopener">Google Search</a> returns grounding metadata with each response; note that search tools cannot be combined with function calling in the same request. The broader trust design around grounding is <a href="ep03_q1_enterprise_llm_trust.html#layer-b">Question 01, Layer B</a>.</li>
+        </ul>
+
+        <h3>When More Context Breaks the System</h3>
+        <p>
+          When answers come back wrong, the first instinct is to retrieve more. Past a point, extra context makes answers worse, and the failures look confident because every sentence still carries a citation. Five patterns recur in production, each with a known fix.
+        </p>
+        <ul>
+          <li><strong>Blended rules.</strong> Thirty "relevant" chunks from several policy versions and jurisdictions invite the model to merge the 2024 and 2026 versions of a rule, or the California and Texas variants, into one rule that no single source states. The fix is to filter before scoring: restrict candidates by effective date, jurisdiction, product line, or plan type first, deduplicate near-identical chunks, and pass fewer, complete sections. A prior-authorization assistant, for example, filters by state and plan before any similarity search runs (the worked case in <a href="ep03_q1_enterprise_llm_trust.html#sec-3">Question 01</a> shows why the decision itself stays in code).</li>
+          <li><strong>Silent conflicts.</strong> When two retrieved sources disagree, the model tends to pick one without saying so. Precedence rules in code (signed contract over meeting notes, newer regulation over older guidance) decide which source wins, and unresolved conflicts go to the user or a reviewer; <a href="ep03_q5_domain_specific_agent.html">Question 05</a> builds this for a domain agent.</li>
+          <li><strong>Answering on weak evidence.</strong> A system that always answers will sometimes answer from passages that do not support the claim. Thresholds on retrieval relevance and on the grounding support score described above let the system say that it could not find a supported answer, or route the question to a person, in the spirit of <a href="https://arxiv.org/abs/2401.15884" target="_blank" rel="noopener">Corrective RAG's</a> evaluator. Citations are the surface users trust, and a clear "not found" protects that trust better than a confident answer with a weak citation.</li>
+          <li><strong>Long agent runs.</strong> As an agent's context fills with tool results, it tends to stop searching early, and summarizing earlier turns to save space can drop instructions that mattered. <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic recommends</a> keeping core instructions out of the summarized history, clearing stale tool outputs, and running exploratory searches in sub-agents that return only a short result. Keeping rules in the stable prefix has a second benefit: the prompt cache stays warm.</li>
+          <li><strong>Spending on every question.</strong> Deep agentic search on every question multiplies cost and latency for the majority of questions that one hybrid search would answer. Escalation fixes this: start with the cheapest path that can succeed (hybrid search and reranking), check whether the evidence is sufficient, and only then read full documents, add a hop, or start a sub-agent. Self-Route (Section 3) and Corrective RAG are two published versions of this pattern. In operational domains such as incident response, the same agent pairs a static index of runbooks and postmortems with live metrics and logs exposed as MCP tools, and escalates to live telemetry when the runbook does not resolve the incident.</li>
+        </ul>
+
+
+        <h2 id="sec-7">7. Choosing a Grounding Backend on Google Cloud</h2>
+        <p>
+          In <a href="ep03_q1_enterprise_llm_trust.html#layer-b">Question 01 (Layer B)</a>, grounding answers in verifiable customer sources with clickable citations is the primary defense against fabrication. Choosing the right Google Cloud backend comes down to four operational constraints: whether source documents stay in place inside an existing database, how much control the team needs over structural parsing and chunking, target query latency and QPS, and how caller-identity ACLs are enforced (<a href="ep01_securing_agent_to_database.html">Episode 01</a>). <em>Table 3</em> maps the main options across Google Cloud's Gemini Enterprise Agent Platform (Agent Platform) and data engines. Since April 2026, several services carry new names: Vertex AI Search is now <strong>Agent Search</strong>, Vector Search 2.0 is now <strong>Agent Retrieval</strong>, and Agent Engine is now <strong>Agent Runtime</strong> (see the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes" target="_blank" rel="noopener">name changes</a>).
         </p>
 
         <div class="nine-q-wrap">
-          <div class="nine-q-head">Table 2 · Choosing a Grounding and Multi-Store Backend on Google Cloud</div>
+          <div class="nine-q-head">Table 3 · Choosing a Grounding and Multi-Store Backend on Google Cloud</div>
           <div class="tbl-wrap">
             <table>
               <thead>
@@ -1109,7 +1426,7 @@
                 <tr>
                   <td><b><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview" target="_blank" rel="noopener">Agent Search</a></b><br>(Agent Platform)</td>
                   <td>Turnkey SaaS connectors (Drive, SharePoint, Jira, Confluence), layout parsing, hybrid search, &amp; grounded citations</td>
-                  <td>Managed source-ACL synchronization and regional data stores</td>
+                  <td>Document-level ACLs mapped from the identity provider (chosen at data store creation); regional data stores</td>
                   <td>Fastest path when enterprise knowledge lives across many SaaS repositories and standard document parsing suffices</td>
                 </tr>
                 <tr>
@@ -1119,14 +1436,14 @@
                   <td>Need custom chunking, contextual prefaces, or multi-corpus routing while keeping orchestration managed</td>
                 </tr>
                 <tr>
-                  <td><b><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview" target="_blank" rel="noopener">Agent Retrieval / Vector Search</a></b><br>(Agent Platform)</td>
-                  <td>High-QPS, low-latency hybrid dense + sparse ANN index with inline metadata pre-filtering at massive scale</td>
+                  <td><b><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview" target="_blank" rel="noopener">Agent Retrieval</a> / <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview" target="_blank" rel="noopener">Vector Search</a></b><br>(Agent Platform)</td>
+                  <td>High-QPS, low-latency hybrid dense + sparse ANN index with inline metadata pre-filtering at massive scale; Agent Retrieval adds managed collections with automatic embeddings</td>
                   <td>Inline namespace/ACL token filtering inside VPC-SC; custom hydration in worker code</td>
                   <td>Custom offline compiler (such as legal/policy parsing in Question 05), strict millisecond latency budgets, or billions of vectors</td>
                 </tr>
                 <tr>
                   <td><b>In-Place <a href="https://docs.cloud.google.com/bigquery/docs/vector-search-intro" target="_blank" rel="noopener">BigQuery</a> / <a href="https://docs.cloud.google.com/alloydb/docs/ai/work-with-embeddings" target="_blank" rel="noopener">AlloyDB</a> Vector Search</b></td>
-                  <td>Vector indexes (<code>IVF</code>/<code>TreeAH</code> in BigQuery; <code>ScaNN</code> in AlloyDB) directly beside governed SQL tables</td>
+                  <td>Vector indexes (<code>IVF</code>/<code>TreeAH</code> in BigQuery, plus the <a href="https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-search" target="_blank" rel="noopener"><code>AI.SEARCH</code></a> function; <code>ScaNN</code> in AlloyDB, which <a href="https://cloud.google.com/blog/products/databases/alloydb-scann-index-four-level-tree-improves-vector-search" target="_blank" rel="noopener">scales past 10 billion vectors</a> at ≤ 51 ms p95 latency and 95% recall in preview) directly beside governed SQL tables</td>
                   <td>Zero data duplication; native row-level security (RLS) &amp; column-level policies enforced in one query</td>
                   <td>Strict data residency or Pairing 1 (<code>RAG + SQL</code>) where semantic matches must join live transactional or warehouse rows</td>
                 </tr>
@@ -1136,18 +1453,106 @@
                   <td>Single transactional security boundary with IAM &amp; fine-grained access control</td>
                   <td>Pairing 2 (<code>RAG + Graph</code>) for genuine multi-hop entity networks (supply tiers, ownership trees, dependency maps)</td>
                 </tr>
+                <tr>
+                  <td><b>Vector search in the operational database already in use</b><br>(<a href="https://docs.cloud.google.com/spanner/docs/vector-search-overview" target="_blank" rel="noopener">Spanner</a>, <a href="https://docs.cloud.google.com/sql/docs/postgres/generate-manage-vector-embeddings" target="_blank" rel="noopener">Cloud SQL</a>, <a href="https://firebase.google.com/docs/firestore/vector-search" target="_blank" rel="noopener">Firestore</a>)</td>
+                  <td>Nearest-neighbor search on rows the application already stores: Spanner ANN at very large scale, Cloud SQL with <code>pgvector</code>, Firestore <code>find_nearest</code> for app data</td>
+                  <td>Same IAM and access rules as the application database</td>
+                  <td>Moderate corpora tied to one application, where a separate search service would add a second copy of the data</td>
+                </tr>
               </tbody>
             </table>
           </div>
         </div>
 
         <p>
-          In practice, many enterprise architectures combine two rows from <em>Table 2</em> behind the runtime query and identity router in <em>Figure 1</em>: for example, using <strong>AlloyDB</strong> or <strong>BigQuery</strong> in place for structured operational records and row-secured joins while running <strong>Agent Search</strong> or <strong>RAG Engine</strong> over corporate document repositories.
+          In practice, many enterprise architectures combine two rows from <em>Table 3</em> behind the runtime query and identity router in <em>Figure 4</em>: for example, using <strong>AlloyDB</strong> or <strong>BigQuery</strong> in place for structured operational records and row-secured joins while running <strong>Agent Search</strong> or <strong>RAG Engine</strong> over corporate document repositories.
         </p>
 
-        <div class="closes">
-          <span><b>Takeaway:</b> Modern RAG pairs structure-aware Contextual Retrieval, inline ACL pre-filtering, BM25 + dense RRF, and cross-encoder reranking with SQL tools, deterministic or entity graphs, prefix-cached whole-section hydration, and a grounding backend matched to data residency and chunking control.</span>
+
+        <h2 id="sec-8">8. Measuring a RAG System</h2>
+        <p>
+          When an answer is wrong, the first question is where it went wrong: did retrieval miss the right passage, did ranking bury it, or did the model ignore or contradict it? Each failure has a different fix, so the evaluation has to separate them (<em>Table 4</em>). The <a href="https://www.trulens.org/getting_started/core_concepts/rag_triad/" target="_blank" rel="noopener">RAG Triad</a> gives the basic split into context relevance (was the right material retrieved?), groundedness (is every claim supported by it?), and answer relevance (does the answer address the question?). Classic retrieval metrics such as recall@k, nDCG, and MRR measure the first half against a golden set of questions with labeled relevant passages.
+        </p>
+        <div class="nine-q-wrap">
+          <div class="nine-q-head">Table 4 · RAG Failure Symptoms, What to Measure, and Where to Fix</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr><th>Symptom</th><th>What to Measure</th><th>Where the Fix Usually Lives</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><b>Exact IDs, SKUs, or error codes are missed</b></td><td>Recall@k on identifier-style queries</td><td>Hybrid BM25 + dense search fused with RRF</td></tr>
+                <tr><td><b>The right passage was never retrieved</b></td><td>Recall@k, context relevance</td><td>Parsing and chunking, hybrid search, query rewriting, access filters that are too strict</td></tr>
+                <tr><td><b>The right passage was retrieved but ranked low</b></td><td>nDCG, MRR</td><td>Reranker, fusion weights, parent-section hydration</td></tr>
+                <tr><td><b>The answer contradicts or exceeds the passages</b></td><td>Groundedness, faithfulness, check grounding score</td><td>Prompt structure, citation checks in code, routing low-support answers to review</td></tr>
+                <tr><td><b>The answer is correct but off the question</b></td><td>Answer relevance</td><td>Query understanding, routing to the right store (<em>Figure 3</em>)</td></tr>
+                <tr><td><b>The answer blends rules from different versions or jurisdictions</b></td><td>Groundedness per claim, share of answers citing conflicting versions</td><td>Date and jurisdiction pre-filters, deduplication, fewer and complete sections</td></tr>
+                <tr><td><b>The answer was right last month</b></td><td>Index freshness lag, share of superseded sources cited</td><td>Change data capture, delete handling, supersession markers</td></tr>
+                <tr><td><b>Recall drops after a model or embedding update</b></td><td>Golden-set recall before and after the change</td><td>Versioned indexes and a gated cutover (Day-2 operations below)</td></tr>
+                <tr><td><b>The token bill grows faster than traffic</b></td><td>Input tokens per question, prompt cache hit rate</td><td>Stable content first in the prompt, semantic caching, pruning tool outputs, escalating to deep search only when evidence is insufficient</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
+        <p>
+          Automated judges make this affordable, and they need calibration. <a href="https://arxiv.org/abs/2309.15217" target="_blank" rel="noopener">RAGAS</a> computes reference-free metrics such as faithfulness, the share of an answer's claims supported by the retrieved context. <a href="https://arxiv.org/abs/2311.09476" target="_blank" rel="noopener">ARES</a> fine-tunes small judge models and uses prediction-powered inference with a few hundred human labels to put confidence intervals on the scores; it beat RAGAS by 59.3 percentage points on context relevance and 14.4 on answer relevance. LLM judges show <a href="https://arxiv.org/abs/2306.05685" target="_blank" rel="noopener">position, verbosity, and self-enhancement biases</a>, and grading criteria drift as reviewers see more outputs (<a href="https://arxiv.org/abs/2404.12272" target="_blank" rel="noopener">Shankar et al., 2024</a>), so we prefer binary pass/fail checks, swap answer order in pairwise comparisons, and measure each judge's agreement with experts before trusting it (<a href="https://applied-llms.org/" target="_blank" rel="noopener">Applied LLMs</a> collects the practical lessons). On Google Cloud, the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview" target="_blank" rel="noopener">Gen AI evaluation service</a> runs these evaluations, including <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-agents" target="_blank" rel="noopener">agent evaluation</a> over tool-call trajectories. Pinning models and gating changes on the golden set is <a href="ep03_q1_enterprise_llm_trust.html#layer-f">Question 01, Layer F</a>.
+        </p>
+
+
+        <h3>Day-2 Operations</h3>
+        <p>
+          Retrieval and generation are the visible part of a RAG system. Most of the engineering effort after launch goes into keeping the index current, the costs predictable, and the quality from drifting.
+        </p>
+        <ul>
+          <li><strong>Treat ingestion as a versioned data pipeline.</strong> Stale answers about prices, policies, or regulations do more damage than no answer, so the sync pipeline comes before the chat interface. Each stored vector records its source document version, chunking configuration, and embedding model version, which makes it possible to rebuild any part of the index and to explain where an answer came from.</li>
+          <li><strong>Plan embedding migrations.</strong> Vectors from different embedding models cannot be compared, so changing the model means re-embedding the corpus into a new index, comparing recall on the golden set, and switching traffic only when the new index passes. The <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions" target="_blank" rel="noopener">model lifecycle page</a> makes this a near-term task for many teams: <code>text-embedding-004</code>, <code>text-embedding-005</code>, <code>text-multilingual-embedding-002</code>, and <code>multimodalembedding@001</code> retire on April 1, 2027, with <code>gemini-embedding-2</code> (released April 22, 2026) and <code>gemini-embedding-001</code> as the replacements. A sensitive-data policy change deserves the same treatment: re-run ingestion so content indexed under the old policy is inspected under the new one.</li>
+          <li><strong>Cache at two levels.</strong> The prompt prefix cache from Section 3 discounts repeated instructions and reference text. A semantic cache in front of retrieval answers repeated questions without a model call: <a href="https://arxiv.org/abs/2411.05276" target="_blank" rel="noopener">GPT Semantic Cache</a> reduced API calls by up to 68.8% on repetitive customer-service queries. The cache key has to include the user's access scope and the index version, so one user never receives an answer built from documents only another user may read, and cached answers expire when sources change.</li>
+          <li><strong>Budget latency per stage.</strong> Query rewriting, retrieval, reranking, and generation each get a latency budget, and each runs as a span in a distributed trace. When the end-to-end target slips, the trace shows which stage to fix, and it gives the evaluation pipeline the exact passages each answer used.</li>
+          <li><strong>Gate every change on the golden set.</strong> Documents and user questions drift without anyone noticing, so a one-time benchmark goes stale. Every change to prompts, chunking, embeddings, rerankers, or models runs the golden set in CI and is blocked when recall or groundedness drops. Sampling real production traces into the golden set keeps it representative.</li>
+        </ul>
+
+        <h2 id="sec-9">9. Summary: Putting It Together</h2>
+        <p>
+          RAG grounds a model in private, current data by retrieving evidence at question time. It evolved from a research technique into a six-stage stack: structure-aware ingestion, contextual chunks, hybrid search with reranking, SQL and graph stores, agentic search loops, and long-context synthesis. Million-token windows changed where retrieval sits without removing it: small static corpora can go whole into a cached prompt, and everything larger, changing, or permission-controlled still needs retrieval to select the right material per user before the model reads it whole. Production quality then depends on freshness, filtering inside the index, screening retrieved text, residency, claim-level grounding checks, knowing when to retrieve less and when to decline to answer, and Day-2 discipline: versioned ingestion, planned embedding migrations, caching, and an evaluation that separates retrieval failures from generation failures and gates every change.
+        </p>
+        <div class="closes">
+          <span><b>Takeaway:</b> Modern RAG pairs structure-aware Contextual Retrieval, inline ACL pre-filtering, BM25 + dense RRF, and cross-encoder reranking with SQL tools, deterministic or entity graphs, prefix-cached whole-section hydration, and a grounding backend matched to data residency and chunking control. Retrieval narrows, long context reads, caching pays for the stable part.</span>
+        </div>
+
+        <h2 id="sec-followups">Likely Follow-Up Questions</h2>
+        <ul>
+          <li><strong>"If we have two million tokens, why not put everything in the prompt?"</strong> For a small, static corpus with one audience, we do, and caching keeps it cheap (<em>Table 1</em>). Enterprise corpora are larger than any window, change daily, and differ by user, so retrieval selects the material and long context reads it.</li>
+          <li><strong>"Is GraphRAG worth it for us?"</strong> Only when relationships are the subject of the question, such as supplier chains or ownership trees, or when users ask for themes across the whole corpus. For fact lookups, hybrid search with reranking matches it at a fraction of the indexing and token cost.</li>
+          <li><strong>"How do you stop a user from retrieving a document they cannot open?"</strong> The user's verified identity travels with the request, and the access filter runs inside the index query, so restricted documents never enter the candidate list. In Agent Search, access control is chosen when the data store is created.</li>
+          <li><strong>"What happens when a source document is deleted or replaced?"</strong> Change data capture carries the delete to the index, and replaced documents are marked as superseded so retrieval prefers the current version while history stays auditable.</li>
+          <li><strong>"Contextual retrieval or late chunking?"</strong> Contextual prefaces when keyword search matters, because the preface improves both indexes; late chunking when ingestion cost matters and dense retrieval carries the load.</li>
+          <li><strong>"Answers are wrong; should we retrieve more chunks?"</strong> Usually the opposite. Filter by date, jurisdiction, and product before scoring, deduplicate, pass fewer and complete sections, and let the system decline when the evidence is weak.</li>
+          <li><strong>"What happens when we change embedding models?"</strong> We build a new index with the new model, compare recall on the golden set, and switch traffic only when it passes; vectors from two models never share an index.</li>
+          <li><strong>"How do you know whether retrieval or the model is at fault?"</strong> We measure retrieval separately (recall@k against labeled passages) from generation (groundedness against the passages actually supplied), so each failure points at one component.</li>
+        </ul>
+        <p><strong>Common mistakes to avoid:</strong></p>
+        <ul>
+          <li>Treating single-needle recall as proof that long context replaces retrieval.</li>
+          <li>Putting a timestamp or request ID at the top of a cached prompt.</li>
+          <li>Filtering permissions after retrieval, where restricted documents have already displaced allowed ones.</li>
+          <li>Building a knowledge graph before hybrid search and reranking are tuned.</li>
+          <li>Handling inserts in the index pipeline and forgetting deletes.</li>
+          <li>Trusting an LLM judge without measuring its agreement with experts.</li>
+          <li>Fixing wrong answers by raising top-k, which blends conflicting sources.</li>
+          <li>Swapping the embedding model in place without re-embedding and a gated cutover.</li>
+          <li>Sharing a semantic cache across users with different access rights.</li>
+        </ul>
+        <p><em>Retrieval decides what the model may read; long context decides how much of it the model reads at once.</em></p>
+
+        <h3>How This Question Connects to Episodes 01, 02, and Questions 01, 02, and 05</h3>
+        <ul>
+          <li><a href="ep01_securing_agent_to_database.html">Episode 01</a> builds the identity path that the access filter in Section 6 depends on, the tool server that keeps SQL out of the model, and the screening of what goes into and comes out of the model.</li>
+          <li><a href="ep02_designing_agentic_systems.html">Episode 02</a> asks where the data lives and who may write it, which decides whether the index is a copy or reads data in place.</li>
+          <li><a href="ep03_q1_enterprise_llm_trust.html">Question 01</a> places grounding (Layer B) and evaluation with pinned models (Layer F) inside the wider trust design.</li>
+          <li><a href="ep03_q2_model_spectrum_economics.html">Question 02</a> covers model routing, where per-model caches change the cost of switching models mid-conversation.</li>
+          <li><a href="ep03_q5_domain_specific_agent.html">Question 05</a> applies compiled RAG, citation indexes, and precedence rules to a domain-specific agent.</li>
+        </ul>
+
       </div>
     </div>
   </section>
@@ -1162,11 +1567,73 @@
     </div>
     <div class="sheet-b">
       <div class="post-prose">
+        <h3>Foundations and history</h3>
+        <ol class="ref-list">
+          <li>Lewis et al. (Facebook AI Research), <a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</a> (arXiv:2005.11401), May 2020. Origin of the term RAG and the parametric / non-parametric memory framing.</li>
+          <li>Guu et al. (Google), <a href="https://arxiv.org/abs/2002.08909" target="_blank" rel="noopener">REALM: Retrieval-Augmented Language Model Pre-Training</a> (arXiv:2002.08909), February 2020. Retriever and language model trained together.</li>
+          <li>Karpukhin et al., <a href="https://arxiv.org/abs/2004.04906" target="_blank" rel="noopener">Dense Passage Retrieval for Open-Domain Question Answering</a> (arXiv:2004.04906), April 2020. Learned dense embeddings for passage retrieval.</li>
+          <li>Izacard &amp; Grave, <a href="https://arxiv.org/abs/2007.01282" target="_blank" rel="noopener">Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering</a> (arXiv:2007.01282), July 2020. Fusion-in-Decoder reads many passages at once.</li>
+          <li>Borgeaud et al. (DeepMind), <a href="https://arxiv.org/abs/2112.04426" target="_blank" rel="noopener">Improving Language Models by Retrieving from Trillions of Tokens</a> (arXiv:2112.04426), December 2021. RETRO.</li>
+          <li>Gao et al., <a href="https://arxiv.org/abs/2312.10997" target="_blank" rel="noopener">Retrieval-Augmented Generation for Large Language Models: A Survey</a> (arXiv:2312.10997), December 2023. Naive, Advanced, and Modular RAG.</li>
+          <li>Singh et al., <a href="https://arxiv.org/abs/2501.09136" target="_blank" rel="noopener">Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG</a> (arXiv:2501.09136), January 2025.</li>
+        </ol>
+        <h3>Long context, caching, and the RAG decision</h3>
         <ol class="ref-list">
           <li>Liu et al., <a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Lost in the Middle: How Language Models Use Long Contexts</a> (arXiv:2307.03172), July 6, 2023 (TACL 2024). Positional attention degradation when relevant facts sit buried inside long prompts.</li>
+          <li>Hsieh et al. (NVIDIA), <a href="https://arxiv.org/abs/2404.06654" target="_blank" rel="noopener">RULER: What&#39;s the Real Context Size of Your Long-Context Language Models?</a> (arXiv:2404.06654), April 2024. Multi-hop and aggregation tasks beyond single-needle tests.</li>
+          <li>Bai et al., <a href="https://arxiv.org/abs/2412.15204" target="_blank" rel="noopener">LongBench v2: Towards Deeper Understanding and Reasoning on Realistic Long-context Multitasks</a> (arXiv:2412.15204), December 2024 (ACL 2025).</li>
+          <li>Leng et al. (Databricks), <a href="https://arxiv.org/abs/2411.03538" target="_blank" rel="noopener">Long Context RAG Performance of Large Language Models</a> (arXiv:2411.03538), November 2024.</li>
+          <li>Hong, Troynikov &amp; Huber (Chroma), <a href="https://www.trychroma.com/research/context-rot" target="_blank" rel="noopener">Context Rot: How Increasing Input Tokens Impacts LLM Performance</a>, July 14, 2025.</li>
+          <li>Gemini Team (Google DeepMind), <a href="https://arxiv.org/abs/2403.05530" target="_blank" rel="noopener">Gemini 1.5: Unlocking Multimodal Understanding across Millions of Tokens of Context</a> (arXiv:2403.05530), March 2024. Historical baseline; the model is retired.</li>
+          <li>Li et al. (Google DeepMind), <a href="https://arxiv.org/abs/2407.16833" target="_blank" rel="noopener">Retrieval Augmented Generation or Long-Context LLMs? A Comprehensive Study and Hybrid Approach</a> (arXiv:2407.16833), July 2024. Self-Route.</li>
+          <li>Lee et al. (Google DeepMind), <a href="https://arxiv.org/abs/2406.13121" target="_blank" rel="noopener">Can Long-Context Language Models Subsume Retrieval, RAG, SQL, and More?</a> (arXiv:2406.13121), June 2024. LOFT benchmark.</li>
+          <li>Anthropic, <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Effective Context Engineering for AI Agents</a>, September 2025.</li>
+          <li>Google DeepMind, <a href="https://deepmind.google/models/model-cards/gemini-3-1-pro/" target="_blank" rel="noopener">Gemini 3.1 Pro Model Card</a>, 2026. MRCR v2 (8-needle) long-context results at 128K and 1M tokens.</li>
+          <li>Google Cloud, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview" target="_blank" rel="noopener">Context Caching Overview</a> and <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start/get-started-with-gemini-4" target="_blank" rel="noopener">Get Started with Gemini 4</a>, Gemini Enterprise Agent Platform, 2026.</li>
+          <li>Romin Irani (Google Cloud), <a href="https://medium.com/google-cloud/a-practical-guide-to-prompt-caching-in-gemini-4-6c9137118052" target="_blank" rel="noopener">A Practical Guide to Prompt Caching in Gemini 4</a>, November 24, 2026. Live caching experiments on Gemini 4 Carbon, Neon, and Hydrogen.</li>
+        </ol>
+        <h3>Ingestion, chunking, and hybrid retrieval</h3>
+        <ol class="ref-list">
           <li>Anthropic, <a href="https://www.anthropic.com/research/contextual-retrieval" target="_blank" rel="noopener">Introducing Contextual Retrieval</a>, September 19, 2024. Combining chunk-level context prefaces across dense embeddings and lexical BM25 with reranking to cut retrieval failures by 67%.</li>
+          <li>Günther et al. (Jina AI), <a href="https://arxiv.org/abs/2409.04701" target="_blank" rel="noopener">Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models</a> (arXiv:2409.04701), September 2024.</li>
+          <li>Faysse et al., <a href="https://arxiv.org/abs/2407.01449" target="_blank" rel="noopener">ColPali: Efficient Document Retrieval with Vision Language Models</a> (arXiv:2407.01449), July 2024.</li>
+          <li>Gao et al., <a href="https://arxiv.org/abs/2212.10496" target="_blank" rel="noopener">Precise Zero-Shot Dense Retrieval without Relevance Labels</a> (HyDE, arXiv:2212.10496), December 2022 (ACL 2023).</li>
+          <li>Cormack, Clarke &amp; Büttcher, <a href="https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf" target="_blank" rel="noopener">Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods</a>, SIGIR 2009.</li>
+          <li>Thakur et al., <a href="https://arxiv.org/abs/2104.08663" target="_blank" rel="noopener">BEIR: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models</a> (arXiv:2104.08663), April 2021 (NeurIPS 2021).</li>
+          <li>Formal et al., <a href="https://arxiv.org/abs/2109.10086" target="_blank" rel="noopener">SPLADE v2: Sparse Lexical and Expansion Model for Information Retrieval</a> (arXiv:2109.10086), September 2021.</li>
+          <li>LlamaIndex, <a href="https://developers.llamaindex.ai/python/framework/integrations/retrievers/auto_merging_retriever/" target="_blank" rel="noopener">Auto Merging Retriever</a>, documentation.</li>
+          <li>Google Cloud, <a href="https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk" target="_blank" rel="noopener">Document AI Layout Parser</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/about-hybrid-search" target="_blank" rel="noopener">Hybrid Search</a>, <a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/ranking" target="_blank" rel="noopener">Ranking API</a>, and <a href="https://aistudio.google.com/docs/embeddings" target="_blank" rel="noopener">Gemini Embeddings</a>, 2026.</li>
+        </ol>
+        <h3>Structured data, graphs, and agentic retrieval</h3>
+        <ol class="ref-list">
           <li>Edge et al. (Microsoft Research), <a href="https://arxiv.org/abs/2404.16130" target="_blank" rel="noopener">From Local to Global: A Graph RAG Approach to Query-Focused Summarization</a> (arXiv:2404.16130), April 24, 2024. Graph-indexed entity and community structures complementing vector search for multi-hop questions.</li>
+          <li>Guo et al., <a href="https://arxiv.org/abs/2410.05779" target="_blank" rel="noopener">LightRAG: Simple and Fast Retrieval-Augmented Generation</a> (arXiv:2410.05779), October 2024 (EMNLP 2025 Findings).</li>
+          <li><a href="https://arxiv.org/abs/2506.05690" target="_blank" rel="noopener">When to Use Graphs in RAG: A Comprehensive Analysis for Graph Retrieval-Augmented Generation</a> (GraphRAG-Bench, arXiv:2506.05690), June 2025 (ICLR 2026).</li>
+          <li>Lundberg, <a href="https://lup.lub.lu.se/luur/download?func=downloadFile&amp;recordOId=9239602&amp;fileOId=9239606" target="_blank" rel="noopener">When Does Graph RAG Pay Off?</a>, MSc thesis, Lund University, June 2026.</li>
+          <li><a href="https://arxiv.org/abs/2604.09666" target="_blank" rel="noopener">Do We Still Need GraphRAG? Benchmarking RAG and GraphRAG for Agentic Search Systems</a> (RAGSearch, arXiv:2604.09666), April 2026.</li>
+          <li>Lei et al., <a href="https://arxiv.org/abs/2411.07763" target="_blank" rel="noopener">Spider 2.0: Evaluating Language Models on Real-World Enterprise Text-to-SQL Workflows</a> (arXiv:2411.07763), November 2024 (ICLR 2025).</li>
+          <li>Asai et al., <a href="https://arxiv.org/abs/2310.11511" target="_blank" rel="noopener">Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection</a> (arXiv:2310.11511), October 2023 (ICLR 2024).</li>
+          <li>Yan et al., <a href="https://arxiv.org/abs/2401.15884" target="_blank" rel="noopener">Corrective Retrieval Augmented Generation</a> (arXiv:2401.15884), January 2024.</li>
+          <li>Anthropic, <a href="https://www.anthropic.com/news/model-context-protocol" target="_blank" rel="noopener">Introducing the Model Context Protocol</a>, November 2024; Google, <a href="https://github.com/google/adk-python/releases" target="_blank" rel="noopener">Agent Development Kit for Python releases</a>, 2026.</li>
+          <li>Google Cloud, <a href="https://docs.cloud.google.com/gemini/data-agents/conversational-analytics-api/overview" target="_blank" rel="noopener">Conversational Analytics API</a>, <a href="https://mcp-toolbox.dev/" target="_blank" rel="noopener">MCP Toolbox for Databases</a>, <a href="https://docs.cloud.google.com/spanner/docs/graph/overview" target="_blank" rel="noopener">Spanner Graph</a>, and <a href="https://docs.cloud.google.com/architecture/gen-ai-graphrag-spanner" target="_blank" rel="noopener">GraphRAG Infrastructure with Spanner Graph</a>, 2026.</li>
+        </ol>
+        <h3>Production controls and evaluation</h3>
+        <ol class="ref-list">
+          <li>Google Cloud, <a href="https://docs.cloud.google.com/datastream/docs/overview" target="_blank" rel="noopener">Datastream</a>, <a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/data-source-access-control" target="_blank" rel="noopener">Agent Search Data Source Access Control</a>, <a href="https://docs.cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data" target="_blank" rel="noopener">Sensitive Data Protection De-identification</a>, <a href="https://docs.cloud.google.com/gemini/enterprise/docs/protect-sensitive-data" target="_blank" rel="noopener">Gemini Enterprise: Protect Sensitive Data in Sources</a>, and <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/data-residency" target="_blank" rel="noopener">Agent Platform Data Residency</a>, 2026.</li>
+          <li>Google Cloud, <a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/check-grounding" target="_blank" rel="noopener">Check Grounding with RAG</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/grounding-with-vertex-ai-search" target="_blank" rel="noopener">Grounding with Agent Search</a>, and <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/grounding-with-google-search" target="_blank" rel="noopener">Grounding with Google Search</a>, 2026.</li>
+          <li>Regmi &amp; Pun, <a href="https://arxiv.org/abs/2411.05276" target="_blank" rel="noopener">GPT Semantic Cache: Reducing LLM Costs and Latency via Semantic Embedding Caching</a> (arXiv:2411.05276), November 2024.</li>
+          <li>Google Cloud, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions" target="_blank" rel="noopener">Model Versions and Lifecycle</a>, Gemini Enterprise Agent Platform, 2026. Embedding model retirement dates.</li>
+          <li>TruLens, <a href="https://www.trulens.org/getting_started/core_concepts/rag_triad/" target="_blank" rel="noopener">The RAG Triad</a>, documentation.</li>
+          <li>Es et al., <a href="https://arxiv.org/abs/2309.15217" target="_blank" rel="noopener">RAGAS: Automated Evaluation of Retrieval Augmented Generation</a> (arXiv:2309.15217), September 2023 (EACL 2024).</li>
+          <li>Saad-Falcon et al., <a href="https://arxiv.org/abs/2311.09476" target="_blank" rel="noopener">ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems</a> (arXiv:2311.09476), November 2023 (NAACL 2024).</li>
+          <li>Zheng et al., <a href="https://arxiv.org/abs/2306.05685" target="_blank" rel="noopener">Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena</a> (arXiv:2306.05685), June 2023.</li>
+          <li>Shankar et al., <a href="https://arxiv.org/abs/2404.12272" target="_blank" rel="noopener">Who Validates the Validators? Aligning LLM-Assisted Evaluation of LLM Outputs with Human Preferences</a> (arXiv:2404.12272), April 2024 (UIST 2024); Yan, Husain, Liu et al., <a href="https://applied-llms.org/" target="_blank" rel="noopener">What We Learned from a Year of Building with LLMs</a>, 2024.</li>
+          <li>Google Cloud, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview" target="_blank" rel="noopener">Gen AI Evaluation Service</a> and <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-agents" target="_blank" rel="noopener">Evaluate Gen AI Agents</a>, 2026.</li>
+        </ol>
+        <h3>Google Cloud backends</h3>
+        <ol class="ref-list">
           <li>Google Cloud, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview" target="_blank" rel="noopener">Gemini Enterprise Agent Platform Overview</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/rag-overview" target="_blank" rel="noopener">RAG Engine</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview" target="_blank" rel="noopener">Vector Search</a>, <a href="https://docs.cloud.google.com/bigquery/docs/vector-search-intro" target="_blank" rel="noopener">BigQuery Vector Search</a>, <a href="https://docs.cloud.google.com/alloydb/docs/ai/work-with-embeddings" target="_blank" rel="noopener">AlloyDB Embeddings &amp; ScaNN</a>, and <a href="https://docs.cloud.google.com/spanner/docs/graph/overview" target="_blank" rel="noopener">Spanner Graph</a>, 2026. Managed grounding, in-place SQL vector search, and property graph engines on Google Cloud.</li>
+          <li>Google Cloud, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes" target="_blank" rel="noopener">Gemini Enterprise Agent Platform Name Changes</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview" target="_blank" rel="noopener">Agent Retrieval</a>, <a href="https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-search" target="_blank" rel="noopener">BigQuery AI.SEARCH</a>, <a href="https://cloud.google.com/blog/products/databases/alloydb-scann-index-four-level-tree-improves-vector-search" target="_blank" rel="noopener">How AlloyDB ScaNN Scales Vector Search to 10 Billion Vectors</a> (August 20, 2026), <a href="https://docs.cloud.google.com/spanner/docs/vector-search-overview" target="_blank" rel="noopener">Spanner Vector Search</a>, <a href="https://docs.cloud.google.com/sql/docs/postgres/generate-manage-vector-embeddings" target="_blank" rel="noopener">Cloud SQL Vector Embeddings</a>, and <a href="https://firebase.google.com/docs/firestore/vector-search" target="_blank" rel="noopener">Firestore Vector Search</a>, 2026.</li>
         </ol>
         <div class="back-home">
           <a href="https://evekhm.github.io/all-about-agents/#interview-label">← All About Agents · AI System Design Interviews</a>
