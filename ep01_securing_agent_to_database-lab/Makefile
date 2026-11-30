@@ -1,7 +1,7 @@
 PYTHON ?= .venv/bin/python
 PYTEST ?= .venv/bin/pytest
 
-.PHONY: help test-unit test-snippet-sync deploy-track-a deploy-track-b test-attacks destroy
+.PHONY: codelab-images codelab-preview help test-unit test-snippet-sync deploy-track-a deploy-track-b test-attacks destroy
 
 help:
 	@echo "Targets:"
@@ -29,3 +29,9 @@ test-attacks:
 
 destroy:
 	@echo "Run terraform destroy in infra/terraform/*"
+
+codelab-images:
+	$(PYTHON) docs/render_step_images.py
+
+codelab-preview:
+	cd codelab && claat export codelab.md && claat serve

@@ -1,4 +1,4 @@
-> **Superseded by [LAB_GUIDE.md](LAB_GUIDE.md#step-2):** the foundation is now split into `00_projects` (step 0) and `02_governed_foundation` (step 2). The resource notes below still apply.
+> **Superseded by the [lab codelab](../codelab/codelab.md), step 2:** the foundation is now split into `00_projects` (step 0) and `02_governed_foundation` (step 2). The resource notes below still apply.
 
 # Phase 2: Google Cloud Foundation (`02_governed_foundation`)
 

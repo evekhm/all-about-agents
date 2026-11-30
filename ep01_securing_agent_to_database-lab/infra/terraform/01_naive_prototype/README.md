@@ -4,4 +4,4 @@ The "before" picture from Episode 01, Figure 1, in its own project outside the p
 
 Synthetic data only. The web services sit behind IAP, so only `lab_users` can reach them.
 
-Apply step 0 first. The services (naive agent and attacker sink) are deployed with `gcloud` after this module; see [docs/LAB_GUIDE.md](../../../docs/LAB_GUIDE.md#step-1).
+Apply step 0 first. The services (naive agent and attacker sink) are deployed with `gcloud` after this module; see [the lab codelab](../../../codelab/codelab.md), step 1.
