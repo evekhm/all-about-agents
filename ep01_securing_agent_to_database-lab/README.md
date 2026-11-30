@@ -24,7 +24,7 @@ Follow these steps in order so you build the mental model first, verify the Pyth
 3. **Step 2 (Google Cloud Organization, Folder & Project Setup):**
    - Follow [00 · GCP Organization, Folder & Project Setup](docs/00_GCP_ORG_AND_PROJECT_SETUP.md) to create your folder, link billing, enable APIs, review organization-policy notes, and save IDs in a local git-ignored `.env` (never commit real IDs).
 4. **Step 3 (Phase 2 · Google Cloud 5-Project Foundation):**
-   - Follow [03 · Phase 2 GCP Foundation](docs/03_PHASE2_GCP_FOUNDATION.md) and [infra/terraform/01_gcp_foundation/](infra/terraform/01_gcp_foundation/README.md) to provision the 5-project hierarchy, Shared VPC, `/26` PSC-I subnet, Cloud NAT, Cloud SQL, BigQuery, and Workforce Identity Federation.
+   - Follow [03 · Phase 2 GCP Foundation](docs/03_PHASE2_GCP_FOUNDATION.md) and [infra/terraform/01_gcp_foundation/](infra/terraform/01_gcp_foundation/README.md) to provision the 5-project hierarchy, Shared VPC, `/26` PSC-I subnet, no Cloud NAT or internet route, PSC endpoints for Google APIs and Cloud SQL, BigQuery, and Workforce Identity Federation.
 5. **Step 4 (Gateway-Side Token Injection Spike · Optional Deep Dive):**
    - Review or reproduce [01 · Gateway-Side Token Injection Spike](docs/01_GATEWAY_INJECTION_SPIKE.md) (`AgentGateway` + `REQUEST_AUTHZ` `AuthzExtension` + TLS `ext_proc`).
 

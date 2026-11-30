@@ -33,7 +33,7 @@ Google Cloud Folder: ep01-agentic-governance
 ├── 1. ep01-net-host        (Shared VPC Host — NetOps)
 │      • Custom VPC (10.10.0.0/16)
 │      • PSC-I Subnet: /26 (documented minimum /28; e.g. 10.10.1.0/26, purpose=PRIVATE, Private Google Access ON)
-│      • Proxy-Only Subnet (/26) for Internal ALB + Cloud NAT (ENDPOINT_TYPE_VM,ENDPOINT_TYPE_SWG)
+│      • Proxy-Only Subnet (/26) for Internal ALB · no Cloud NAT, no default internet route
 │      • Private Cloud DNS (*.run.app, *.googleapis.com, internal.corp)
 │
 ├── 2. ep01-gov-hub         (Central Governance Hub — SecOps)
@@ -63,7 +63,7 @@ Google Cloud Folder: ep01-agentic-governance
 
 ### 2.2 Critical Google Cloud Platform Design Invariants (Validated Upfront)
 1. **PSC-I Subnet Sizing:** The documented minimum for the PSC-I network attachment subnet is `/28`; `/26` or `/24` is recommended when several gateways share it. This lab allocates `/26` (`10.10.1.0/26`, `purpose=PRIVATE`).
-2. **Cloud NAT Endpoint Types:** The lab uses direct Cloud NAT on the PSC-I subnet with `--endpoint-types=ENDPOINT_TYPE_VM,ENDPOINT_TYPE_SWG`; confirm this setting against the Agent Gateway deployment guide during Phase 2. Secure Web Proxy is out of scope.
+2. **No internet egress (decided 2026-11-30, option A):** the governed network has no Cloud NAT and no default internet route. Google APIs and Cloud Run are reached through a PSC endpoint (`vpc-sc` bundle) and Cloud SQL through its own PSC endpoint, with no VPC peering. MCP Toolbox connects through a Cloud SQL Auth Proxy sidecar (`--psc --auto-iam-authn`) because its Cloud SQL source supports only `public` and `private` IP types. If the Agent Gateway is shown to need Cloud NAT, it is added on the PSC attachment subnet only. Secure Web Proxy is out of scope.
 3. **Single Core Codebase & How Controls Are Switched Off:**
    - The vulnerable prototype (`naive_agent.py` + `naive_db_role`) runs only in the fifth project (`ep01-naive`), outside the perimeter, so all eight attacks succeed there, including network exfiltration. It holds synthetic data, accepts calls only from the lab users group, and sends exfiltrated data to the lab's own attacker sink.
 
@@ -134,7 +134,7 @@ ep01_securing_agent_to_database-lab/
 │
 └── infra/
     ├── terraform/
-    │   ├── 01_gcp_foundation/         # Projects/APIs, Shared VPC Host, /26 PSC-I, Cloud NAT, Private DNS, Data/MCP Spoke
+    │   ├── 01_gcp_foundation/         # Projects/APIs, Shared VPC Host, /26 PSC-I, PSC endpoints, Private DNS, Data/MCP Spoke
     │   ├── 02_track_a_cloudrun_envoy/ # Cloud Run 3-container pod (agent+envoy+tokenx), Read/Write MCP, Model Armor, SDP
     │   ├── 03_track_b_enterprise/     # ACT (ALL_TRAFFIC), Agent Gateway, Agent Registry, IAM Unified Access Policies (V2) with CEL,
     │                                  # Agent Runtime (AGENT_IDENTITY SPIFFE), VPC-SC perimeter, BQ 400d sink & PAB
@@ -218,7 +218,7 @@ Every threat test runs in **two modes**:
    - Write the trace event format (`trace_schema.json`) before any UI work.
    - Pass `tests/unit` and `test_snippet_sync.py`. These are plain `pytest` runs with no containers and no deployed services.
 2. **Phase 2 — Google Cloud Foundation (`01_gcp_foundation` Terraform):**
-   - Bootstrap the 4 governed projects (`net-host`, `gov-hub`, `agent-runtime`, `data-mcp`) and the prototype project (`naive`, with the naive agent and the attacker sink), Shared VPC, `/26` PSC-I subnet + Network Attachment, Cloud NAT (`ENDPOINT_TYPE_VM,ENDPOINT_TYPE_SWG`), Cloud SQL (`sql.restrictPublicIp`, PSC), and BigQuery (`ROW ACCESS POLICY`, Policy Tags).
+   - Bootstrap the 4 governed projects (`net-host`, `gov-hub`, `agent-runtime`, `data-mcp`) and the prototype project (`naive`, with the naive agent and the attacker sink), Shared VPC, `/26` PSC-I subnet + Network Attachment, PSC endpoints for Google APIs and Cloud SQL (no Cloud NAT), Cloud SQL (`sql.restrictPublicIp`, PSC), and BigQuery (`ROW ACCESS POLICY`, Policy Tags).
 3. **Phase 3 — Google Cloud Track A (`02_track_a_cloudrun_envoy` Terraform + Live Verification):**
    - Deploy Cloud Run Read/Write MCP Toolbox services + 3-container `orders-agent` pod (`agent` + `envoy` + `tokenx`) + Model Armor + Cloud SDP.
    - Pass `tests/integration` and all `T1`–`T8` attack tests under both `mock_hijacked` and live Agent Platform `gemini-3.8-flash`.
@@ -226,7 +226,7 @@ Every threat test runs in **two modes**:
 4. **Phase 4 — Google Cloud Track B (`03_track_b_enterprise` Terraform + Live Verification):**
    - Run the gateway-side token injection test in the sandbox (`ExtensionBinding` + `ProducerExtension` Early Preview, `AuthzExtension` `CONTENT_AUTHZ` `ext_proc` header mutation, and `AuthProviderBinding` check).
    - Deploy `ALL_TRAFFIC` ACT, Agent Gateway (Class E range `240.0.0.0/4`), Agent Registry, IAM Unified Access Policies (V2) with CEL + Model Armor `CONTENT_AUTHZ`, Agent Runtime (`AGENT_IDENTITY` SPIFFE + gateway-side `ext_proc` token translation target, or in-agent RFC 8693 exchange fallback), Internal ALB + Private CA `TrustConfig`, VPC-SC perimeter, 400-day BigQuery Audit Sink, and IAM PAB kill-switch script.
-   - Run `verify_track_b.sh` + `kill_switch_demo.sh`, and sync any validated production nuances (such as `/26` PSC-I sizing and `ENDPOINT_TYPE_SWG`) back into [ep01_securing_agent_to_database.html](../ep01_securing_agent_to_database.html) and [ref/psc-and-vpc-sc.html](../ref/psc-and-vpc-sc.html).
+   - Run `verify_track_b.sh` + `kill_switch_demo.sh`, and sync any validated production nuances (such as `/26` PSC-I sizing and whether the gateway needs Cloud NAT) back into [ep01_securing_agent_to_database.html](../ep01_securing_agent_to_database.html) and [ref/psc-and-vpc-sc.html](../ref/psc-and-vpc-sc.html).
 
 ---
 

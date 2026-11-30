@@ -2,6 +2,9 @@ resource "google_compute_network" "shared_vpc" {
   project                 = google_project.tier["net_host"].project_id
   name                    = "ep01-shared-vpc"
   auto_create_subnetworks = false
+  # No route to the internet (Episode 01, Figure 4): Google APIs and Cloud Run are
+  # reached through the PSC endpoint below, so the default internet route is not needed.
+  delete_default_routes_on_create = true
   depends_on              = [google_project_service.common]
 }
 
@@ -46,22 +49,8 @@ resource "google_compute_subnetwork" "proxy_only" {
   role          = "ACTIVE"
 }
 
-resource "google_compute_router" "nat_router" {
-  project = google_project.tier["net_host"].project_id
-  name    = "ep01-nat-router"
-  region  = var.region
-  network = google_compute_network.shared_vpc.id
-}
-
-resource "google_compute_router_nat" "nat" {
-  project                            = google_project.tier["net_host"].project_id
-  name                               = "ep01-cloud-nat"
-  router                             = google_compute_router.nat_router.name
-  region                             = var.region
-  nat_ip_allocate_option             = "AUTO_ONLY"
-  source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
-  endpoint_types                     = ["ENDPOINT_TYPE_VM", "ENDPOINT_TYPE_SWG"]
-}
+# No Cloud NAT on the governed network (Episode 01, option A). If the Agent Gateway is
+# shown to need it, add it back on the PSC attachment subnet only.
 
 resource "google_compute_network_attachment" "psc_agw" {
   provider              = google-beta
@@ -99,4 +88,67 @@ resource "google_compute_firewall" "allow_internal_and_hc" {
   }
 
   source_ranges = ["10.10.0.0/16", "35.191.0.0/16", "130.211.0.0/22"]
+}
+
+# Door 2 (Episode 01, Figure 20): PSC endpoint for Google APIs and Cloud Run (vpc-sc bundle)
+resource "google_compute_global_address" "google_apis_psc" {
+  project      = google_project.tier["net_host"].project_id
+  name         = "ep01-google-apis-psc"
+  purpose      = "PRIVATE_SERVICE_CONNECT"
+  address_type = "INTERNAL"
+  address      = "10.255.0.10"
+  network      = google_compute_network.shared_vpc.id
+}
+
+resource "google_compute_global_forwarding_rule" "google_apis_psc" {
+  project               = google_project.tier["net_host"].project_id
+  name                  = "ep01apis" # PSC Google APIs endpoint names: 1-20 lowercase letters/digits
+  target                = "vpc-sc"
+  network               = google_compute_network.shared_vpc.id
+  ip_address            = google_compute_global_address.google_apis_psc.id
+  load_balancing_scheme = ""
+}
+
+locals {
+  psc_private_zones = {
+    googleapis = "googleapis.com."
+    run_app    = "run.app."
+  }
+}
+
+resource "google_dns_managed_zone" "psc_google" {
+  for_each    = local.psc_private_zones
+  project     = google_project.tier["net_host"].project_id
+  name        = "ep01-psc-${replace(each.key, "_", "-")}"
+  dns_name    = each.value
+  description = "Routes ${each.value} to the PSC endpoint for Google APIs"
+  visibility  = "private"
+
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.shared_vpc.id
+    }
+  }
+
+  depends_on = [google_project_service.net_host_dns]
+}
+
+resource "google_dns_record_set" "psc_google_wildcard" {
+  for_each     = local.psc_private_zones
+  project      = google_project.tier["net_host"].project_id
+  managed_zone = google_dns_managed_zone.psc_google[each.key].name
+  name         = "*.${each.value}"
+  type         = "A"
+  ttl          = 300
+  rrdatas      = [google_compute_global_address.google_apis_psc.address]
+}
+
+resource "google_dns_record_set" "psc_google_apex" {
+  for_each     = local.psc_private_zones
+  project      = google_project.tier["net_host"].project_id
+  managed_zone = google_dns_managed_zone.psc_google[each.key].name
+  name         = each.value
+  type         = "A"
+  ttl          = 300
+  rrdatas      = [google_compute_global_address.google_apis_psc.address]
 }

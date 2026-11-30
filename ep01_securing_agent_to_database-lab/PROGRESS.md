@@ -58,7 +58,9 @@ Found while proofreading Episode 01 against the lab. Each must be closed before 
 | Header provider forwards `Token_in` unchanged when no exchange function is set (token passthrough by default) | `services/agent/mcp_client.py` | open: should refuse instead |
 | Workflow has only `start -> planner`; no approval node and no writer node | `services/agent/workflow.py` | open |
 | Chain-of-custody query reads the trace ID from `callerSuppliedUserAgent`; the episode puts it in a SQL comment | `db/bigquery/03_chain_of_custody.sql` | open: fix against a real pgAudit log entry |
-| Terraform creates Cloud NAT for all subnets and connects Cloud SQL by Private Service Access peering; the episode says no NAT and no peering | `infra/terraform/01_gcp_foundation/{network,data}.tf` | open: decide before `terraform apply` |
+| Terraform created Cloud NAT for all subnets and connected Cloud SQL by Private Service Access peering; the episode says no NAT and no peering | `infra/terraform/01_gcp_foundation/{network,data}.tf` | fixed in code (option A): no NAT, no default route, PSC for Google APIs and Cloud SQL; not yet applied or validated |
+| MCP Toolbox Cloud SQL source supports only `ipType: public|private`, not PSC | Phase 3 Toolbox deployment | open: run the Cloud SQL Auth Proxy (`--psc --auto-iam-authn`) as a sidecar and point a `postgres` source at localhost |
+| Toolbox auth: `kind: google` will not validate Keycloak tokens; Toolbox has a `generic` OIDC auth service (checks `aud`, scopes; does not check `act`), and its config format has changed | `config/tools.*.yaml` | open: pin a Toolbox version and rewrite the auth service |
 
 ## Phase 2: Google Cloud foundation
 
