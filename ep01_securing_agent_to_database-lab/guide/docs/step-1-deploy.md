@@ -66,7 +66,15 @@ The password in an environment variable is on purpose: it's the "credential anyo
 
 ## Say hello
 
-Open the naive-app address, keep **alice** selected, and ask: *What is the status of my order ORD-104?*
+Print the agent's web address and open it in your browser:
+
+```bash
+gcloud run services describe naive-app --project "$PROJECT" --region "$REGION" --format 'value(status.url)'
+```
+
+IAP asks you to sign in with your Google account (the one in `LAB_USER`). You then see a red warning banner, an empty conversation, and at the bottom a **user picker** (Alice or Bob), a message box and a **Send** button.
+
+Keep **Alice** selected, type *What is the status of my order ORD-104?* and press **Send**.
 
 ## You should see
 

@@ -3,7 +3,7 @@
 
 [project]
 site_url = "https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database-lab/guide/site/"
-site_name = "Episode 01 lab: Break it, then fix it"
+site_name = "Episode 01 · Hands-on lab"
 site_description = "Build an AI agent on a customer database, break it eight ways, then add one control at a time."
 site_author = "Eva Khmelinskaya"
 repo_url = "https://github.com/evekhm/all-about-agents"

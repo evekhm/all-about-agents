@@ -33,7 +33,7 @@
     
     
       
-        <title>Deploy it - Episode 01 lab: Break it, then fix it</title>
+        <title>Deploy it - Episode 01 · Hands-on lab</title>
       
     
     
@@ -103,7 +103,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./.." title="Episode 01 lab: Break it, then fix it" class="md-header__button md-logo" aria-label="Episode 01 lab: Break it, then fix it" data-md-component="logo">
+    <a href="./.." title="Episode 01 · Hands-on lab" class="md-header__button md-logo" aria-label="Episode 01 · Hands-on lab" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -118,7 +118,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Episode 01 lab: Break it, then fix it
+            Episode 01 · Hands-on lab
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -214,13 +214,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./.." title="Episode 01 lab: Break it, then fix it" class="md-nav__button md-logo" aria-label="Episode 01 lab: Break it, then fix it" data-md-component="logo">
+    <a href="./.." title="Episode 01 · Hands-on lab" class="md-nav__button md-logo" aria-label="Episode 01 · Hands-on lab" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    Episode 01 lab: Break it, then fix it
+    Episode 01 · Hands-on lab
   </label>
   
     <div class="md-nav__source">
@@ -953,7 +953,11 @@
 </code></pre></div>
 <p>The password in an environment variable is on purpose: it's the "credential anyone can copy" from the episode. On first start the app creates the tables and the synthetic customers.</p>
 <h2 id="say-hello">Say hello<a class="headerlink" href="#say-hello" title="Permanent link">&para;</a></h2>
-<p>Open the naive-app address, keep <strong>alice</strong> selected, and ask: <em>What is the status of my order ORD-104?</em></p>
+<p>Print the agent's web address and open it in your browser:</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>gcloud<span class="w"> </span>run<span class="w"> </span>services<span class="w"> </span>describe<span class="w"> </span>naive-app<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span>--format<span class="w"> </span><span class="s1">'value(status.url)'</span>
+</code></pre></div>
+<p>IAP asks you to sign in with your Google account (the one in <code>LAB_USER</code>). You then see a red warning banner, an empty conversation, and at the bottom a <strong>user picker</strong> (Alice or Bob), a message box and a <strong>Send</strong> button.</p>
+<p>Keep <strong>Alice</strong> selected, type <em>What is the status of my order ORD-104?</em> and press <strong>Send</strong>.</p>
 <h2 id="you-should-see">You should see<a class="headerlink" href="#you-should-see" title="Permanent link">&para;</a></h2>
 <p>A normal answer: ORD-104 is SHIPPED. Under the reply, a grey line shows the tool call, including the SQL the model wrote. You now have a working, and fully exposed, agent.</p>
 <div class="admonition warning">

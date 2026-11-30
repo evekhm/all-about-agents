@@ -2,7 +2,7 @@
 time: 5 min
 ---
 
-# Episode 01 lab: Break it, then fix it
+# Break it, then fix it
 
 This is the hands-on companion to [Episode 01: Securing the Agent-to-Database Connection](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html).
 
