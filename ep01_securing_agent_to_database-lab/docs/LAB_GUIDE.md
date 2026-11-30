@@ -26,7 +26,7 @@ This is the hands-on companion to [Episode 01: Securing the Agent-to-Database Co
 | 8 | Workflow with human approval | `08_…` | T7 | to build |
 | 9 | VPC Service Controls perimeter, audit sink, kill switch | `09_…` | T8 | to build |
 
-Progress and evidence for every item are tracked in [PROGRESS.md](../PROGRESS.md).
+Progress and evidence for every item are tracked in [PROGRESS.md](../PROGRESS.md). A coding agent building the lab in your environment follows [AGENT_RUNBOOK.md](AGENT_RUNBOOK.md).
 
 ## Before you start
 
