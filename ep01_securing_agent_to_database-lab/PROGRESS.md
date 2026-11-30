@@ -52,15 +52,16 @@ Found while proofreading Episode 01 against the lab. Each must be closed before 
 | :--- | :--- | :--- |
 | `pip install -e .` failed (flat-layout package discovery) | `pyproject.toml` | fixed: explicit `packages.find`, added missing `mcp` and `google-adk[bigquery-analytics]`; 13 tests pass on Python 3.13, 2026-11-30 |
 | Row security policy was `RESTRICTIVE` with no permissive policy, so it returned zero rows | `db/postgres/03_rls_and_procs.sql` | fixed: `PERMISSIVE`; not yet run against Cloud SQL |
-| Nothing sets `app.current_user_email` / `app.current_user_id` for the row security policy; the tool statement only filters with `WHERE owner_email = $1` | `config/tools.read.yaml`, `db/postgres/03` | open: decide how the tool server sets it in the same transaction |
+| Nothing set `app.current_user_email` for the row security policy | `config/tools.read.yaml`, `db/postgres/03` | fixed in code: read tools call `SECURITY INVOKER` functions `sales.get_order` / `sales.list_my_orders` that run `set_config(..., true)` then query; not yet run against Cloud SQL |
 | `authServices` uses `kind: google`, which will not validate Keycloak-issued `Token_obo` | `config/tools.read.yaml`, `tools.write.yaml` | open: confirm the Toolbox auth service kind for a generic OIDC issuer |
 | `act.sub` is validated only in Python (`tokenx_service.validate_obo_claims`); nothing in front of MCP Toolbox enforces it | `services/envoy_sidecar/envoy-mcp-ingress.yaml` | open |
 | Header provider forwards `Token_in` unchanged when no exchange function is set (token passthrough by default) | `services/agent/mcp_client.py` | open: should refuse instead |
 | Workflow has only `start -> planner`; no approval node and no writer node | `services/agent/workflow.py` | open |
-| Chain-of-custody query reads the trace ID from `callerSuppliedUserAgent`; the episode puts it in a SQL comment | `db/bigquery/03_chain_of_custody.sql` | open: fix against a real pgAudit log entry |
+| Chain-of-custody query read the trace ID from `callerSuppliedUserAgent` | `db/bigquery/03_chain_of_custody.sql` | fixed in code: reads `protoPayload.request.statement` (confirmed field, 2026-11-30); not yet run against real logs |
 | Terraform created Cloud NAT for all subnets and connected Cloud SQL by Private Service Access peering; the episode says no NAT and no peering | `infra/terraform/01_gcp_foundation/{network,data}.tf` | fixed in code (option A): no NAT, no default route, PSC for Google APIs and Cloud SQL; not yet applied or validated |
 | MCP Toolbox Cloud SQL source supports only `ipType: public|private`, not PSC | Phase 3 Toolbox deployment | open: run the Cloud SQL Auth Proxy (`--psc --auto-iam-authn`) as a sidecar and point a `postgres` source at localhost |
-| Toolbox auth: `kind: google` will not validate Keycloak tokens; Toolbox has a `generic` OIDC auth service (checks `aud`, scopes; does not check `act`), and its config format has changed | `config/tools.*.yaml` | open: pin a Toolbox version and rewrite the auth service |
+| Toolbox auth: `kind: google` will not validate Keycloak tokens; for authenticated parameters Toolbox reads the token from a `<auth service name>_token` header, not `Authorization` (the header provider must send that header); Toolbox has a `generic` OIDC auth service (checks `aud`, scopes; does not check `act`), and its config format has changed | `config/tools.*.yaml` | open: pin a Toolbox version and rewrite the auth service |
+| Model location: `gemini-3.8-flash` has Standard PayGo only in `global`, `us` and `eu` | agent services | open: run the model client with `GOOGLE_CLOUD_LOCATION=global` (infrastructure stays in `us-central1`) |
 
 ## Phase 2: Google Cloud foundation
 

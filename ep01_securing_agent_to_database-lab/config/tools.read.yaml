@@ -31,10 +31,8 @@ tools:
         type: string
         description: Order identifier (e.g., ORD-101).
     statement: |
-      SELECT order_id, user_id, owner_email, status, total, phone_masked, delivery_notes, updated_at
-      FROM sales.agent_orders_v
-      WHERE owner_email = $1 AND order_id = $2
-      LIMIT 1;
+      -- Row security does the filtering: the function sets app.current_user_email from $1
+      SELECT * FROM sales.get_order($1, $2);
 
   list_my_orders:
     kind: postgres-sql
@@ -50,11 +48,7 @@ tools:
           - name: orders_obo_jwt
             field: email
     statement: |
-      SELECT order_id, status, total, updated_at
-      FROM sales.agent_orders_v
-      WHERE owner_email = $1
-      ORDER BY updated_at DESC
-      LIMIT 50;
+      SELECT * FROM sales.list_my_orders($1);
 
 toolsets:
   orders_read_toolset:
