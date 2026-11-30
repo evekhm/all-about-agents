@@ -494,7 +494,7 @@
             </tr>
             <tr>
               <td><b>3. Transaction-Local PostgreSQL <code>set_config</code> + <code>FORCE ROW LEVEL SECURITY</code></b></td>
-              <td>Inside each transaction on the shared pool (<code>BEGIN ... COMMIT</code>), the tool server stamps the verified user ID via <code>SELECT set_config('app.current_user_id', $1, true)</code> (<code>is_local = true</code> / <code>SET LOCAL</code>). A <code>RESTRICTIVE</code> policy with <code>FORCE ROW LEVEL SECURITY</code> filters every query against <code>current_setting('app.current_user_id', true)</code>, and the setting automatically resets when the transaction ends before the socket returns to the pool.</td>
+              <td>Inside each transaction on the shared pool (<code>BEGIN ... COMMIT</code>), the tool server stamps the verified user ID via <code>SELECT set_config('app.current_user_id', $1, true)</code> (<code>is_local = true</code> / <code>SET LOCAL</code>). A permissive policy with <code>FORCE ROW LEVEL SECURITY</code> filters every query against <code>current_setting('app.current_user_id', true)</code>, and the setting automatically resets when the transaction ends before the socket returns to the pool.</td>
               <td>Best as an engine-level defense-in-depth safety net in Cloud SQL / AlloyDB for PostgreSQL so even a newly added tool that forgets a <code>WHERE</code> clause cannot leak rows across tenants.</td>
             </tr>
           </tbody>
@@ -876,7 +876,7 @@ WORKFORCE_AUD = <span class="hl-s">"//iam.googleapis.com/locations/global/workfo
 <span class="hl-k">ALTER</span> <span class="hl-k">TABLE</span> sales.orders <span class="hl-k">FORCE</span> <span class="hl-k">ROW</span> <span class="hl-k">LEVEL</span> <span class="hl-k">SECURITY</span>;
 
 <span class="hl-k">CREATE</span> <span class="hl-k">POLICY</span> agent_user_isolation <span class="hl-k">ON</span> sales.orders
-  <span class="hl-k">AS</span> <span class="hl-k">RESTRICTIVE</span>
+  <span class="hl-k">AS</span> <span class="hl-k">PERMISSIVE</span>  <span class="hl-c">-- a RESTRICTIVE policy on its own returns zero rows</span>
   <span class="hl-k">FOR</span> <span class="hl-k">SELECT</span> <span class="hl-k">TO</span> <span class="hl-s">"toolbox-sa@app-prod.iam"</span>
   <span class="hl-k">USING</span> (
     status &lt;&gt; <span class="hl-s">'DELETED'</span>

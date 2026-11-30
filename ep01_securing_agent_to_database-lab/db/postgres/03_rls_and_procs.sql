@@ -4,7 +4,7 @@ ALTER TABLE sales.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sales.orders FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS agent_user_isolation ON sales.orders;
-CREATE POLICY agent_user_isolation ON sales.orders AS RESTRICTIVE
+CREATE POLICY agent_user_isolation ON sales.orders AS PERMISSIVE  -- a RESTRICTIVE policy on its own returns zero rows
     FOR SELECT TO toolbox_read_sa
     USING (
         owner_email = NULLIF(current_setting('app.current_user_email', true), '')

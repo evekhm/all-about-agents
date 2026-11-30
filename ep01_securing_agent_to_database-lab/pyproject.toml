@@ -28,6 +28,9 @@ dev = [
     "jsonschema>=4.23.0",
 ]
 
+[tool.setuptools.packages.find]
+include = ["services*", "attacks*"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

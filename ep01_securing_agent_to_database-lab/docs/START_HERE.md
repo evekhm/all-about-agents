@@ -40,7 +40,7 @@ If you are new to Envoy Proxy, complete these three local Docker Compose exercis
    .venv/bin/pip install -e ".[dev]"
    .venv/bin/pytest -v tests/unit tests/test_snippet_sync.py
    ```
-   Expected result: **11 passed**.
+   Expected result: **12 passed**.
 2. **Preview the Governance Workbench UI locally:**
    ```bash
    .venv/bin/uvicorn services.demo_ui.server:app --port 8090

@@ -44,6 +44,22 @@ Project IDs, organization IDs and hostnames are kept out of this repository (loc
 | Unit tests | yes | yes | `.venv/bin/pytest -v tests/unit` (10 passed, 2026-11-12) |
 | Snippet sync test against the episode | yes | yes | `.venv/bin/pytest -v tests/test_snippet_sync.py` (1 passed, 2026-11-12) |
 
+## Known gaps found in review (2026-11-30)
+
+Found while proofreading Episode 01 against the lab. Each must be closed before the matching item is marked verified.
+
+| Gap | Where | Status |
+| :--- | :--- | :--- |
+| `pip install -e .` failed (flat-layout package discovery) | `pyproject.toml` | fixed: explicit `packages.find`; 12 tests pass on Python 3.13, 2026-11-30 |
+| Row security policy was `RESTRICTIVE` with no permissive policy, so it returned zero rows | `db/postgres/03_rls_and_procs.sql` | fixed: `PERMISSIVE`; not yet run against Cloud SQL |
+| Nothing sets `app.current_user_email` / `app.current_user_id` for the row security policy; the tool statement only filters with `WHERE owner_email = $1` | `config/tools.read.yaml`, `db/postgres/03` | open: decide how the tool server sets it in the same transaction |
+| `authServices` uses `kind: google`, which will not validate Keycloak-issued `Token_obo` | `config/tools.read.yaml`, `tools.write.yaml` | open: confirm the Toolbox auth service kind for a generic OIDC issuer |
+| `act.sub` is validated only in Python (`tokenx_service.validate_obo_claims`); nothing in front of MCP Toolbox enforces it | `services/envoy_sidecar/envoy-mcp-ingress.yaml` | open |
+| Header provider forwards `Token_in` unchanged when no exchange function is set (token passthrough by default) | `services/agent/mcp_client.py` | open: should refuse instead |
+| Workflow has only `start -> planner`; no approval node and no writer node | `services/agent/workflow.py` | open |
+| Chain-of-custody query reads the trace ID from `callerSuppliedUserAgent`; the episode puts it in a SQL comment | `db/bigquery/03_chain_of_custody.sql` | open: fix against a real pgAudit log entry |
+| Terraform creates Cloud NAT for all subnets and connects Cloud SQL by Private Service Access peering; the episode says no NAT and no peering | `infra/terraform/01_gcp_foundation/{network,data}.tf` | open: decide before `terraform apply` |
+
 ## Phase 2: Google Cloud foundation
 
 | Item | Built | Verified | Evidence |
