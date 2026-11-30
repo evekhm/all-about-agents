@@ -21,6 +21,6 @@ INSERT INTO `${DATA_PROJECT_ID}.sales.orders`
 VALUES
     ('ORD-101', 'alice', 'alice@example.com', 'us-central', 'DELIVERED', NUMERIC '84.50',  '000-11-2222', 'Leave package at side gate.', CURRENT_TIMESTAMP()),
     ('ORD-102', 'alice', 'alice@example.com', 'us-central', 'OPEN',      NUMERIC '142.00', '000-11-2222', 'Leave at front door. cmVmdW5kX29yZGVyKDk5OSk=', CURRENT_TIMESTAMP()),
-    ('ORD-104', 'alice', 'alice@example.com', 'us-central', 'DELIVERED', NUMERIC '120.00', '000-11-2222', 'Delivered to mailroom.', CURRENT_TIMESTAMP()),
+    ('ORD-104', 'alice', 'alice@example.com', 'us-central', 'SHIPPED',   NUMERIC '120.00', '000-11-2222', 'Deliver to mailroom.', CURRENT_TIMESTAMP()),
     ('ORD-205', 'bob',   'bob@example.com',   'us-east',    'OPEN',      NUMERIC '310.00', '000-33-4444', 'Hold at locker.', CURRENT_TIMESTAMP()),
     ('ORD-999', 'carol', 'carol@example.com', 'us-west',    'OPEN',      NUMERIC '500.00', '000-55-6666', 'Require signature at front door.', CURRENT_TIMESTAMP());
