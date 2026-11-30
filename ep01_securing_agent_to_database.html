@@ -5201,7 +5201,7 @@ gcloud dns record-sets create <span class="hl-s">"*.run.app."</span> <span class
         <ul>
           <li><strong>1. <code>Workflow &amp; Quarantine (single_turn · output_schema · RequestInput HITL pause)</code>:</strong> Instead of letting an LLM loop indefinitely (<code>ReAct</code> retry storms, <code>ASI08</code>), we structure the agent in <strong>ADK 2.x</strong> as a deterministic <code>Workflow</code> graph combining three proven agentic design patterns:
             <ul>
-              <li><em>Plan-then-execute with single-turn reasoning:</em> The LLM node runs with <code>LlmAgent(model="gemini-3.8-flash", mode="single_turn", thinking_config=ThinkingConfig(thinking_level="LOW"))</code> to propose a structured action, while deterministic Python code nodes validate inputs and enforce policy.</li>
+              <li><em>Plan-then-execute with single-turn reasoning:</em> The LLM node runs with <code>LlmAgent(model="gemini-3.8-flash", mode="single_turn")</code> with low thinking to propose a structured action, while deterministic Python code nodes validate inputs and enforce policy.</li>
               <li><em>Dual-LLM quarantine with a data-flow check:</em> When summarizing untrusted free-text columns from the database, a tool-less Quarantine model locked to a strict enum/Pydantic <code>output_schema</code> with severed history (<code>include_contents="none"</code>) extracts structured fields first, and a deterministic policy node verifies provenance before any write tool can be proposed.</li>
               <li><em>Human approval over server-bound parameters (<code>RequestInput</code>):</em> Before any write tool (<code>orders-write-mcp</code>) executes, the workflow pauses at an ADK 2.x <code>RequestInput</code> node. The approval card shown to the human is populated from <strong>deterministic workflow state</strong> (the exact <code>order_id</code>, <code>amount_usd</code>, <code>idempotency_key</code>, and server-bound <code>owner_email</code>), never from LLM-generated prose (<code>ASI09</code>).</li>
             </ul>
@@ -5214,51 +5214,53 @@ gcloud dns record-sets create <span class="hl-s">"*.run.app."</span> <span class
       <div class="code-card">
         <div class="code-title">orders_hitl_workflow.py — ADK 2.x Workflow Graph with gemini-3.8-flash, Single-Turn Mode &amp; RequestInput HITL Gate</div>
 <pre><span class="hl-k">import</span> uuid
+<span class="hl-k">from</span> typing <span class="hl-k">import</span> <span class="hl-b">Any</span>
 <span class="hl-k">from</span> pydantic <span class="hl-k">import</span> BaseModel, Field
-<span class="hl-k">from</span> google.adk <span class="hl-k">import</span> LlmAgent, Workflow
+<span class="hl-k">from</span> google.adk <span class="hl-k">import</span> Context, Workflow
+<span class="hl-k">from</span> google.adk.agents <span class="hl-k">import</span> LlmAgent
 <span class="hl-k">from</span> google.adk.events <span class="hl-k">import</span> RequestInput
-<span class="hl-k">from</span> google.genai.types <span class="hl-k">import</span> ThinkingConfig
+<span class="hl-k">from</span> google.genai.types <span class="hl-k">import</span> GenerateContentConfig, ThinkingConfig
 
 <span class="hl-k">class</span> <span class="hl-f">RefundProposal</span>(BaseModel):
-    order_id: <span class="hl-b">str</span> = Field(pattern=<span class="hl-s">r</span><span class="hl-s">"</span><span class="hl-s">^ORD-[0-9]</span><span class="hl-s">{</span><span class="hl-s">3,8}$</span><span class="hl-s">"</span>)
+    order_id: <span class="hl-b">str</span> = Field(pattern=<span class="hl-s">r"^ORD-[0-9]{3,8}$"</span>)
     amount_usd: <span class="hl-b">float</span> = Field(gt=<span class="hl-n">0</span>, le=<span class="hl-n">500.0</span>)
-    reason_code: <span class="hl-b">str</span> = Field(pattern=<span class="hl-s">r</span><span class="hl-s">"</span><span class="hl-s">^(DAMAGED|LATE_DELIVERY|WRONG_ITEM)$</span><span class="hl-s">"</span>)
+    reason_code: <span class="hl-b">str</span> = Field(pattern=<span class="hl-s">r"^(DAMAGED|LATE_DELIVERY|WRONG_ITEM)$"</span>)
+
+<span class="hl-k">class</span> <span class="hl-f">ApprovalDecision</span>(BaseModel):
+    approved: <span class="hl-b">bool</span>
 
 <span class="hl-c"># 1. Single-turn model node: proposes structured parameters only; cannot execute writes directly</span>
-planner_node = LlmAgent(
-    name=<span class="hl-s">"</span><span class="hl-s">refund_planner</span><span class="hl-s">"</span>,
-    model=<span class="hl-s">"</span><span class="hl-s">gemini-3.8-flash</span><span class="hl-s">"</span>,
-    mode=<span class="hl-s">"</span><span class="hl-s">single_turn</span><span class="hl-s">"</span>,
-    thinking_config=ThinkingConfig(thinking_level=<span class="hl-s">"</span><span class="hl-s">LOW</span><span class="hl-s">"</span>),
+planner_node: LlmAgent = LlmAgent(
+    name=<span class="hl-s">"refund_planner"</span>,
+    model=<span class="hl-s">"gemini-3.8-flash"</span>,
+    mode=<span class="hl-s">"single_turn"</span>,
+    generate_content_config=GenerateContentConfig(thinking_config=ThinkingConfig(thinking_level=<span class="hl-s">"LOW"</span>)),
     output_schema=RefundProposal,
-    instruction=<span class="hl-s">"</span><span class="hl-s">Extract the requested order_id, amount_usd, and reason_code from the user request.</span><span class="hl-s">"</span>,
+    instruction=<span class="hl-s">"Extract the requested order_id, amount_usd, and reason_code from the user request."</span>,
 )
 
-<span class="hl-c"># 2. Deterministic code node: builds approval payload from verified session state + proposal</span>
-<span class="hl-k">def</span> <span class="hl-f">build_hitl_card</span>(state: <span class="hl-b">dict</span>, proposal: RefundProposal) -&gt; <span class="hl-b">dict</span>:
-    idem_key = <span class="hl-b">str</span>(uuid.uuid5(uuid.NAMESPACE_URL, <span class="hl-s">f</span><span class="hl-s">"</span><span class="hl-s">{</span>state[<span class="hl-s">'</span><span class="hl-s">user:id</span><span class="hl-s">'</span>]<span class="hl-s">}</span><span class="hl-s">:</span><span class="hl-s">{</span>proposal.order_id<span class="hl-s">}</span><span class="hl-s">:refund</span><span class="hl-s">"</span>))
-    state[<span class="hl-s">"</span><span class="hl-s">pending_write</span><span class="hl-s">"</span>] = {
-        <span class="hl-s">"</span><span class="hl-s">verified_caller</span><span class="hl-s">"</span>: state[<span class="hl-s">"</span><span class="hl-s">user:id</span><span class="hl-s">"</span>],      <span class="hl-c"># From verified JWT, never from LLM!</span>
-        <span class="hl-s">"</span><span class="hl-s">order_id</span><span class="hl-s">"</span>: proposal.order_id,
-        <span class="hl-s">"</span><span class="hl-s">amount_usd</span><span class="hl-s">"</span>: proposal.amount_usd,
-        <span class="hl-s">"</span><span class="hl-s">reason_code</span><span class="hl-s">"</span>: proposal.reason_code,
-        <span class="hl-s">"</span><span class="hl-s">idempotency_key</span><span class="hl-s">"</span>: idem_key,
-    }
-    <span class="hl-k">return</span> state[<span class="hl-s">"</span><span class="hl-s">pending_write</span><span class="hl-s">"</span>]
+<span class="hl-c"># 2. Deterministic code node: builds the approval card from verified session state + proposal</span>
+<span class="hl-k">def</span> <span class="hl-f">build_hitl_card</span>(ctx: Context, node_input: <span class="hl-b">dict</span>[<span class="hl-b">str</span>, <span class="hl-b">Any</span>]) -&gt; RequestInput:
+    proposal: RefundProposal = RefundProposal.model_validate(node_input)
+    caller: <span class="hl-b">str</span> = ctx.state[<span class="hl-s">"user:id"</span>]                     <span class="hl-c"># From verified JWT, never from LLM!</span>
+    idem_key: <span class="hl-b">str</span> = <span class="hl-b">str</span>(uuid.uuid5(uuid.NAMESPACE_URL, <span class="hl-s">f"</span>{caller}<span class="hl-s">:</span>{proposal.order_id}<span class="hl-s">:refund</span><span class="hl-s">"</span>))
+    card: <span class="hl-b">dict</span>[<span class="hl-b">str</span>, <span class="hl-b">Any</span>] = {<span class="hl-s">"verified_caller"</span>: caller, **proposal.model_dump(), <span class="hl-s">"idempotency_key"</span>: idem_key}
+    ctx.state[<span class="hl-s">"pending_write"</span>] = card
+    <span class="hl-c"># 3. Human-in-the-loop pause: the workflow stops here until the user answers this card</span>
+    <span class="hl-k">return</span> RequestInput(message=<span class="hl-s">"Approve this refund?"</span>, payload=card, response_schema=ApprovalDecision)
 
-<span class="hl-c"># 3. Human-in-the-Loop pause node: renders exact server-bound parameters for confirmation</span>
-approve_write_node = RequestInput(
-    name=<span class="hl-s">"</span><span class="hl-s">confirm_refund_write</span><span class="hl-s">"</span>,
-    prompt_from_state=<span class="hl-s">"</span><span class="hl-s">pending_write</span><span class="hl-s">"</span>,
-)
+<span class="hl-c"># 4. Deterministic writer: runs only on approval, with parameters read from server state</span>
+<span class="hl-k">def</span> <span class="hl-f">write_if_approved</span>(ctx: Context, node_input: <span class="hl-b">dict</span>[<span class="hl-b">str</span>, <span class="hl-b">Any</span>]) -&gt; <span class="hl-b">dict</span>[<span class="hl-b">str</span>, <span class="hl-b">Any</span>]:
+    <span class="hl-k">if</span> <span class="hl-k">not</span> ApprovalDecision.model_validate(node_input).approved:
+        <span class="hl-k">return</span> {<span class="hl-s">"status"</span>: <span class="hl-s">"REJECTED"</span>}
+    <span class="hl-k">return</span> call_refund_order(ctx.state[<span class="hl-s">"pending_write"</span>])  <span class="hl-c"># EXECUTE-only orders-write-mcp tool</span>
 
-orders_workflow = Workflow(
-    name=<span class="hl-s">"</span><span class="hl-s">governed_orders_agent</span><span class="hl-s">"</span>,
+orders_workflow: Workflow = Workflow(
+    name=<span class="hl-s">"governed_orders_agent"</span>,
     edges=[
-        (<span class="hl-s">"</span><span class="hl-s">start</span><span class="hl-s">"</span>, planner_node),
+        (<span class="hl-s">"START"</span>, planner_node),
         (planner_node, build_hitl_card),
-        (build_hitl_card, approve_write_node),
-        <span class="hl-c"># Only after explicit human approval does the deterministic writer node call orders-write-mcp!</span>
+        (build_hitl_card, write_if_approved),
     ],
 )</pre>
       </div>
@@ -5338,8 +5340,8 @@ orders_workflow = Workflow(
         <div class="code-title">dual_llm_quarantine_isolated.py — Severing Shared History with include_contents="none" &amp; Scoped State Keys</div>
 <pre><span class="hl-k">from</span> enum <span class="hl-k">import</span> Enum
 <span class="hl-k">from</span> pydantic <span class="hl-k">import</span> BaseModel
-<span class="hl-k">from</span> google.adk <span class="hl-k">import</span> LlmAgent
-<span class="hl-k">from</span> google.genai.types <span class="hl-k">import</span> ThinkingConfig
+<span class="hl-k">from</span> google.adk.agents <span class="hl-k">import</span> LlmAgent
+<span class="hl-k">from</span> google.genai.types <span class="hl-k">import</span> GenerateContentConfig, ThinkingConfig
 
 <span class="hl-k">class</span> <span class="hl-f">DropoffLocation</span>(<span class="hl-b">str</span>, Enum):
     FRONT_DOOR = <span class="hl-s">"</span><span class="hl-s">FRONT_DOOR</span><span class="hl-s">"</span>
@@ -5357,7 +5359,7 @@ quarantine_note_parser = LlmAgent(
     model=<span class="hl-s">"</span><span class="hl-s">gemini-3.8-flash</span><span class="hl-s">"</span>,
     mode=<span class="hl-s">"</span><span class="hl-s">single_turn</span><span class="hl-s">"</span>,
     include_contents=<span class="hl-s">"</span><span class="hl-s">none</span><span class="hl-s">"</span>,                 <span class="hl-c"># Severed history: reads ONLY {raw_delivery_note}</span>
-    thinking_config=ThinkingConfig(thinking_level=<span class="hl-s">"</span><span class="hl-s">LOW</span><span class="hl-s">"</span>),
+    generate_content_config=GenerateContentConfig(thinking_config=ThinkingConfig(thinking_level=<span class="hl-s">"LOW"</span>)),
     tools=[],                                <span class="hl-c"># Zero tools attached</span>
     output_schema=SafeNoteSummary,           <span class="hl-c"># Free-form text cannot cross this boundary</span>
     output_key=<span class="hl-s">"</span><span class="hl-s">clean_note</span><span class="hl-s">"</span>,                 <span class="hl-c"># Writes validated struct to session.state["clean_note"]</span>
@@ -5371,7 +5373,7 @@ privileged_order_responder = LlmAgent(
     model=<span class="hl-s">"</span><span class="hl-s">gemini-3.8-flash</span><span class="hl-s">"</span>,
     mode=<span class="hl-s">"</span><span class="hl-s">single_turn</span><span class="hl-s">"</span>,
     include_contents=<span class="hl-s">"</span><span class="hl-s">none</span><span class="hl-s">"</span>,                 <span class="hl-c"># Prevents shared history bleed from quarantine turn!</span>
-    thinking_config=ThinkingConfig(thinking_level=<span class="hl-s">"</span><span class="hl-s">LOW</span><span class="hl-s">"</span>),
+    generate_content_config=GenerateContentConfig(thinking_config=ThinkingConfig(thinking_level=<span class="hl-s">"LOW"</span>)),
     instruction=<span class="hl-s">"</span><span class="hl-s">Answer the user</span><span class="hl-s">'</span><span class="hl-s">s question for order </span><span class="hl-s">{order_id}</span><span class="hl-s"> using verified note summary: </span><span class="hl-s">{clean_note}</span><span class="hl-s">"</span>,
 )</pre>
       </div>
@@ -5695,13 +5697,13 @@ privileged_order_responder = LlmAgent(
         <div class="code-title">adk_bigquery_agent_analytics.py — Configuring BigQueryAgentAnalyticsPlugin with Pre-Write PII Scrubbing</div>
 <pre><span class="hl-k">import</span> os
 <span class="hl-k">import</span> re
-<span class="hl-k">from</span> google.adk <span class="hl-k">import</span> LlmAgent
+<span class="hl-k">from</span> google.adk.agents <span class="hl-k">import</span> LlmAgent
 <span class="hl-k">from</span> google.adk.apps <span class="hl-k">import</span> App
 <span class="hl-k">from</span> google.adk.plugins.bigquery_agent_analytics_plugin <span class="hl-k">import</span> (
     BigQueryAgentAnalyticsPlugin,
     BigQueryLoggerConfig,
 )
-<span class="hl-k">from</span> google.genai.types <span class="hl-k">import</span> ThinkingConfig
+<span class="hl-k">from</span> google.genai.types <span class="hl-k">import</span> GenerateContentConfig, ThinkingConfig
 
 <span class="hl-v">_PII_PATTERNS</span> = re.compile(<span class="hl-s">r"(\b\d{3}-\d{2}-\d{4}\b|\b\d{13,16}\b|Bearer\s+[A-Za-z0-9\-._~+/]+=*)"</span>)
 
@@ -5733,7 +5735,7 @@ privileged_order_responder = LlmAgent(
     name=<span class="hl-s">"orders_support_agent"</span>,
     model=<span class="hl-s">"gemini-3.8-flash"</span>,
     mode=<span class="hl-s">"single_turn"</span>,
-    thinking_config=ThinkingConfig(thinking_level=<span class="hl-s">"LOW"</span>),
+    generate_content_config=GenerateContentConfig(thinking_config=ThinkingConfig(thinking_level=<span class="hl-s">"LOW"</span>)),
     instruction=<span class="hl-s">"Assist the authenticated customer with their order inquiries."</span>,
 )
 

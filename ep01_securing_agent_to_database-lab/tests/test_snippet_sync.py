@@ -36,3 +36,35 @@ def test_episode_html_snippets_match_lab_symbols() -> None:
     coc = (LAB_ROOT / "db" / "bigquery" / "03_chain_of_custody.sql").read_text(encoding="utf-8")
     assert "agent_tool_turns" in coc and "db_data_access" in coc
     assert "agent_tool_turns" in html and "db_data_access" in html
+
+
+ADK_SNIPPETS: tuple[str, ...] = (
+    "orders_hitl_workflow.py",
+    "dual_llm_quarantine_isolated.py",
+    "adk_bigquery_agent_analytics.py",
+    "oob_session_and_tool_context.py",
+)
+
+
+def _extract_snippet(page: str, title: str) -> str:
+    import html as html_lib
+    import re
+
+    start: int = page.index(f"{title} —")
+    begin: int = page.index("<pre>", start) + len("<pre>")
+    end: int = page.index("</pre>", begin)
+    return html_lib.unescape(re.sub(r"<[^>]+>", "", page[begin:end]))
+
+
+def test_episode_adk_snippets_build_against_installed_adk(monkeypatch) -> None:
+    """Each ADK snippet in the episode must import and build its objects (no model calls)."""
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "snippet-check")
+    page: str = EPISODE_HTML.read_text(encoding="utf-8")
+    stubs: dict[str, object] = {
+        "call_refund_order": None,
+        "exchange_token_obo": lambda **_: "token",
+        "db_fetch_sensitive_tax_row": None,
+    }
+    for title in ADK_SNIPPETS:
+        source: str = _extract_snippet(page, title)
+        exec(compile(source, title, "exec"), dict(stubs))  # noqa: S102 - trusted repo content

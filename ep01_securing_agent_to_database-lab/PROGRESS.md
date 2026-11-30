@@ -50,7 +50,7 @@ Found while proofreading Episode 01 against the lab. Each must be closed before 
 
 | Gap | Where | Status |
 | :--- | :--- | :--- |
-| `pip install -e .` failed (flat-layout package discovery) | `pyproject.toml` | fixed: explicit `packages.find`; 12 tests pass on Python 3.13, 2026-11-30 |
+| `pip install -e .` failed (flat-layout package discovery) | `pyproject.toml` | fixed: explicit `packages.find`, added missing `mcp` and `google-adk[bigquery-analytics]`; 13 tests pass on Python 3.13, 2026-11-30 |
 | Row security policy was `RESTRICTIVE` with no permissive policy, so it returned zero rows | `db/postgres/03_rls_and_procs.sql` | fixed: `PERMISSIVE`; not yet run against Cloud SQL |
 | Nothing sets `app.current_user_email` / `app.current_user_id` for the row security policy; the tool statement only filters with `WHERE owner_email = $1` | `config/tools.read.yaml`, `db/postgres/03` | open: decide how the tool server sets it in the same transaction |
 | `authServices` uses `kind: google`, which will not validate Keycloak-issued `Token_obo` | `config/tools.read.yaml`, `tools.write.yaml` | open: confirm the Toolbox auth service kind for a generic OIDC issuer |

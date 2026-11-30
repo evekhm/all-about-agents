@@ -3,11 +3,12 @@ Name: ep01-securing-agent-to-database-lab
 Version: 0.1.0
 Summary: Reference lab for Episode 01: Securing the Agent-to-Database Connection
 Requires-Python: >=3.12
-Requires-Dist: google-adk>=2.11.0
+Requires-Dist: google-adk[bigquery-analytics]>=2.11.0
 Requires-Dist: google-cloud-aiplatform>=2.1.0
 Requires-Dist: google-cloud-modelarmor>=0.2.0
 Requires-Dist: google-cloud-dlp>=3.25.0
 Requires-Dist: google-cloud-bigquery>=3.25.0
+Requires-Dist: mcp>=1.9.0
 Requires-Dist: fastapi>=0.115.0
 Requires-Dist: uvicorn>=0.34.0
 Requires-Dist: httpx>=0.28.0

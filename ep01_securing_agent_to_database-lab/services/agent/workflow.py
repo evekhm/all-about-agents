@@ -51,5 +51,5 @@ def build_orders_workflow(model: object = "gemini-3.8-flash") -> Workflow:
     planner_node = build_refund_planner(model=model)
     return Workflow(
         name="governed_orders_agent",
-        edges=[("start", planner_node)],
+        edges=[("START", planner_node)],
     )

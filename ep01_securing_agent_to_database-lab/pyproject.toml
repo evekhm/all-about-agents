@@ -4,11 +4,12 @@ version = "0.1.0"
 description = "Reference lab for Episode 01: Securing the Agent-to-Database Connection"
 requires-python = ">=3.12"
 dependencies = [
-    "google-adk>=2.11.0",
+    "google-adk[bigquery-analytics]>=2.11.0",
     "google-cloud-aiplatform>=2.1.0",
     "google-cloud-modelarmor>=0.2.0",
     "google-cloud-dlp>=3.25.0",
     "google-cloud-bigquery>=3.25.0",
+    "mcp>=1.9.0",
     "fastapi>=0.115.0",
     "uvicorn>=0.34.0",
     "httpx>=0.28.0",
