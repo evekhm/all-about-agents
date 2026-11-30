@@ -1,7 +1,8 @@
 # Episode 01 lab guide (moved)
 
-The lab guide is now a codelab:
+The lab guide is now one Markdown page per step in [`guide/docs/`](../guide/docs/), built into two forms:
 
-- **Read it:** <https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database-lab/codelab/ep01-agent-db-lab/>
-- **Source:** [codelab/codelab.md](../codelab/codelab.md) (plain Markdown; a coding agent reads this file)
-- **How it's built and previewed:** [codelab/README.md](../codelab/README.md)
+- a docs site: `guide/site/` (Zensical)
+- a single page: [`index.html`](../index.html)
+
+See the [lab README](../README.md#lab-guide-start-here) for links and how to rebuild.

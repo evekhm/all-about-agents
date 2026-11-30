@@ -1,8 +1,8 @@
-"""Renders the codelab's architecture images: the whole lab, then one image per step with that step highlighted.
+"""Renders the lab guide's architecture images: the whole lab, then one image per step with that step highlighted.
 
 Run from the lab root (needs Google Chrome or Chromium):
     .venv/bin/python docs/render_step_images.py
-Writes codelab/img/architecture.png and codelab/img/step-0.png … step-9.png.
+Writes guide/docs/img/architecture.png and step-0.png … step-9.png.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab_diagram  # noqa: E402
 
 LAB_ROOT: Path = Path(__file__).resolve().parents[1]
-OUT_DIR: Path = LAB_ROOT / "codelab" / "img"
+OUT_DIR: Path = LAB_ROOT / "guide" / "docs" / "img"
 WIDTH: int = 1280
 HEIGHT: int = 724
 STEPS: list[int | None] = [None, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
@@ -72,7 +72,7 @@ def main() -> None:
         name: str = "architecture.png" if step is None else f"step-{step}.png"
         render(chrome, step, OUT_DIR / name)
         shrink(OUT_DIR / name)
-        print(f"wrote codelab/img/{name}")
+        print(f"wrote guide/docs/img/{name}")
 
 
 if __name__ == "__main__":

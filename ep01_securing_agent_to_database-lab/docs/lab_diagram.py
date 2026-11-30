@@ -1,6 +1,6 @@
 """Episode 01 lab architecture diagram: box and arrow data, SVG rendering, per-step highlight.
 
-Used by render_step_images.py to produce the codelab's step images.
+Used by render_step_images.py to produce the lab guide's step images (guide/docs/img).
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # Start Here: Step-by-Step Lab & Episode 01 Guide
 
-> For building the lab in Google Cloud, follow the **[lab codelab](../codelab/codelab.md)**. This page is a reading path that pairs Episode 01's stages with the lab's code.
+> For building the lab in Google Cloud, follow the **[lab guide](../guide/docs/index.md)**. This page is a reading path that pairs Episode 01's stages with the lab's code.
 
 Use this document as your single linear path through **Episode 01** and the **Reference Lab**. Every step tells you **what to read in Episode 01**, **what to run in the lab**, and **what to verify** before moving on.
 
