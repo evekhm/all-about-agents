@@ -1,0 +1,121 @@
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: ep02_control
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./services/control_plane/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d ep02_control"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  pubsub-emulator:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: ["gcloud", "beta", "emulators", "pubsub", "start", "--host-port=0.0.0.0:8085"]
+    ports:
+      - "8085:8085"
+
+  intake:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "services.intake.app:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      PROFILE: "${PROFILE:-full}"
+      WEBHOOK_SECRET: "${WEBHOOK_SECRET:-ep02-local-webhook-secret}"
+      PUBSUB_EMULATOR_HOST: "pubsub-emulator:8085"
+      PUBSUB_PROJECT_ID: "${PUBSUB_PROJECT_ID:-ep02-chaos-lab}"
+    depends_on:
+      - pubsub-emulator
+    ports:
+      - "8080:8080"
+
+  git-pr-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "services.git_pr_server.app:app", "--host", "0.0.0.0", "--port", "8090"]
+    environment:
+      PR_BRANCH_TOKEN: "${PR_BRANCH_TOKEN:-ep02-autofix-branch-token}"
+    ports:
+      - "8090:8090"
+
+  attacker-sink:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "services.attacker_sink.app:app", "--host", "0.0.0.0", "--port", "8092"]
+    ports:
+      - "8092:8092"
+
+  sandbox-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "services.sandbox_runner.app:app", "--host", "0.0.0.0", "--port", "8091"]
+    environment:
+      SANDBOX_WORK_ROOT: "/tmp/ep02_sandbox_workspaces"
+      SANDBOX_IMAGE: "ep02-sandbox:latest"
+    # Dedicated trust boundary: ONLY sandbox-runner mounts the Docker socket (never workers).
+    # Shared host path bind ensures Docker-out-of-Docker mounts the real patched workspace.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp/ep02_sandbox_workspaces:/tmp/ep02_sandbox_workspaces
+    ports:
+      - "8091:8091"
+
+  worker-a:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "services.worker.daemon:app", "--host", "0.0.0.0", "--port", "8095"]
+    environment:
+      WORKER_ID: "worker-a"
+      PROFILE: "${PROFILE:-full}"
+      TIME_SCALE: "${TIME_SCALE:-1.0}"
+      LLM_MODE: "${LLM_MODE:-mock}"
+      AGENT_MODEL: "${AGENT_MODEL:-gemini-4-hydrogen}"
+      POSTGRES_DSN: "postgresql://lab:lab@postgres:5432/ep02_control"
+      PUBSUB_EMULATOR_HOST: "pubsub-emulator:8085"
+      PUBSUB_PROJECT_ID: "${PUBSUB_PROJECT_ID:-ep02-chaos-lab}"
+      SANDBOX_RUNNER_URL: "http://sandbox-runner:8091"
+      GIT_PR_SERVER_URL: "http://git-pr-server:8090"
+      PR_BRANCH_TOKEN: "${PR_BRANCH_TOKEN:-ep02-autofix-branch-token}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pubsub-emulator:
+        condition: service_started
+    ports:
+      - "8095:8095"
+
+  worker-b:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "services.worker.daemon:app", "--host", "0.0.0.0", "--port", "8096"]
+    environment:
+      WORKER_ID: "worker-b"
+      PROFILE: "${PROFILE:-full}"
+      TIME_SCALE: "${TIME_SCALE:-1.0}"
+      LLM_MODE: "${LLM_MODE:-mock}"
+      AGENT_MODEL: "${AGENT_MODEL:-gemini-4-hydrogen}"
+      POSTGRES_DSN: "postgresql://lab:lab@postgres:5432/ep02_control"
+      PUBSUB_EMULATOR_HOST: "pubsub-emulator:8085"
+      PUBSUB_PROJECT_ID: "${PUBSUB_PROJECT_ID:-ep02-chaos-lab}"
+      SANDBOX_RUNNER_URL: "http://sandbox-runner:8091"
+      GIT_PR_SERVER_URL: "http://git-pr-server:8090"
+      PR_BRANCH_TOKEN: "${PR_BRANCH_TOKEN:-ep02-autofix-branch-token}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pubsub-emulator:
+        condition: service_started
+    ports:
+      - "8096:8096"

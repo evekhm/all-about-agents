@@ -1,0 +1,39 @@
+name: Episode 02 Chaos Lab CI
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "ep02_designing_agentic_systems-lab/**"
+      - "ep02_designing_agentic_systems.html"
+      - ".github/workflows/ep02-chaos.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "ep02_designing_agentic_systems-lab/**"
+      - "ep02_designing_agentic_systems.html"
+      - ".github/workflows/ep02-chaos.yml"
+  workflow_dispatch:
+
+jobs:
+  unit-snippet-guide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build pre-baked sandbox image
+        working-directory: ep02_designing_agentic_systems-lab
+        run: docker build -t ep02-sandbox:latest -f services/sandbox_runner/Dockerfile.sandbox .
+      - name: Install Episode 02 lab dependencies
+        working-directory: ep02_designing_agentic_systems-lab
+        run: pip install --upgrade pip && pip install -e ".[dev]"
+      - name: Build Zensical guide and single-page index.html
+        working-directory: ep02_designing_agentic_systems-lab
+        run: |
+          (cd guide && zensical build)
+          python docs/build_lab_page.py
+      - name: Run unit, snippet-sync, and guide tests
+        working-directory: ep02_designing_agentic_systems-lab
+        run: pytest -v tests/unit tests/test_snippet_sync.py tests/test_guide.py

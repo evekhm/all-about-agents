@@ -1,0 +1,6 @@
+# Pre-baked Sandbox 1 / Sandbox 2 image: zero network needed at test time (B7 / M8).
+FROM python:3.13-slim
+
+RUN pip install --no-cache-dir pytest==8.3.5
+USER nobody
+ENV PYTHONDONTWRITEBYTECODE=1

@@ -1,0 +1,30 @@
+[project]
+name = "ep03-q3-retail-demand-forecasting-lab"
+version = "0.1.0"
+description = "Colab forecasting lab for Episode 03 Q3: Stockout censoring, 7-day Newsvendor quantiles, 3-regime model showdown, and gated LLM promo extraction"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.26.0",
+    "pandas>=2.2.0",
+    "scikit-learn>=1.5.0",
+    "lightgbm>=4.5.0",
+    "matplotlib>=3.9.0",
+    "pydantic>=2.10.0",
+    "nbformat>=5.10.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+]
+colab = [
+    "timesfm>=1.2.0",
+    "google-genai>=1.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
