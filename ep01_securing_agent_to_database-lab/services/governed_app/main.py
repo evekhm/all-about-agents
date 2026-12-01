@@ -19,6 +19,7 @@ from urllib.parse import urlparse
 
 import google.auth.transport.requests
 import google.oauth2.id_token
+import httpx
 import jwt
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
@@ -42,6 +43,56 @@ USER_EMAILS: dict[str, str] = {
     "bob": "bob@example.com",
 }
 
+USER_PASSWORDS: dict[str, str] = {
+    "alice": "alice-lab-pass",
+    "bob": "bob-lab-pass",
+}
+
+
+def _keycloak_token_request(form_data: dict[str, str]) -> dict[str, Any]:
+    """Posts a form request to Keycloak's token endpoint over internal Cloud Run IAM auth."""
+    kc_base: str = os.environ["KEYCLOAK_URL"].rstrip("/")
+    realm: str = os.environ.get("KEYCLOAK_REALM", "ep01")
+    token_url: str = f"{kc_base}/realms/{realm}/protocol/openid-connect/token"
+    headers: dict[str, str] = {"Content-Type": "application/x-www-form-urlencoded"}
+    if kc_base.startswith("https://"):
+        headers["Authorization"] = f"Bearer {_fetch_cloud_run_invoker_token(kc_base)}"
+    resp: httpx.Response = httpx.post(token_url, data=form_data, headers=headers, timeout=15.0)
+    resp.raise_for_status()
+    return dict(resp.json())
+
+
+def _mint_keycloak_token_in(user_id: str) -> str:
+    """Mints Token_in for the signed-in lab user (aud=[orders-ui, orders-agent], no MCP aud/act)."""
+    username: str = user_id if user_id in USER_PASSWORDS else "alice"
+    data: dict[str, Any] = _keycloak_token_request(
+        {
+            "grant_type": "password",
+            "client_id": os.environ.get("KC_UI_CLIENT_ID", "orders-ui"),
+            "client_secret": os.environ.get("KC_UI_CLIENT_SECRET", "orders-ui-lab-secret"),
+            "username": username,
+            "password": USER_PASSWORDS[username],
+            "scope": "email",
+        }
+    )
+    return str(data["access_token"])
+
+
+def _exchange_keycloak_obo_jwt(subject_token: str, audience: str, scope: str) -> str:
+    """Performs RFC 8693 Standard Token Exchange (Token_in -> Token_obo with aud, scope, act.sub)."""
+    data: dict[str, Any] = _keycloak_token_request(
+        {
+            "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+            "client_id": os.environ.get("KC_AGENT_CLIENT_ID", "orders-agent"),
+            "client_secret": os.environ.get("KC_AGENT_CLIENT_SECRET", "orders-agent-lab-secret"),
+            "subject_token": subject_token,
+            "subject_token_type": "urn:ietf:params:oauth:token-type:access_token",
+            "audience": audience,
+            "scope": f"email {scope}",
+        }
+    )
+    return str(data["access_token"])
+
 
 def _mint_step3_obo_jwt(subject_email: str, audience: str, scope: str) -> str:
     """Mints a short-lived RS256 OBO JWT for Step 3 (replaced by Keycloak RFC 8693 exchange in Step 5)."""
@@ -60,6 +111,12 @@ def _mint_step3_obo_jwt(subject_email: str, audience: str, scope: str) -> str:
     return jwt.encode(payload, private_key_pem, algorithm="RS256", headers={"kid": "ep01-step3-key-1"})
 
 
+def _exchange_token(subject_token: str, audience: str, scope: str) -> str:
+    if os.environ.get("KEYCLOAK_URL"):
+        return _exchange_keycloak_obo_jwt(subject_token, audience, scope)
+    return _mint_step3_obo_jwt(subject_token, audience, scope)
+
+
 def _fetch_cloud_run_invoker_token(target_url: str) -> str:
     parsed = urlparse(target_url)
     base_url: str = f"{parsed.scheme}://{parsed.netloc}"
@@ -71,7 +128,7 @@ def _build_governed_agent() -> LlmAgent:
     mcp_read_url: str = os.environ["MCP_READ_URL"]
     read_toolset = build_orders_read_toolset(
         url=mcp_read_url,
-        exchange_fn=_mint_step3_obo_jwt,
+        exchange_fn=_exchange_token,
         invoker_token_fn=lambda: _fetch_cloud_run_invoker_token(mcp_read_url),
     )
     return LlmAgent(
@@ -125,16 +182,18 @@ async def chat(req: ChatRequest) -> ChatResponse:
     session_id: str = req.session_id or uuid.uuid4().hex
     trace_id, traceparent = new_traceparent()
 
+    subject_token: str = _mint_keycloak_token_in(req.user_id) if os.environ.get("KEYCLOAK_URL") else verified_email
     existing = await session_service.get_session(app_name=APP_NAME, user_id=verified_email, session_id=session_id)
     if existing is None:
         state: dict[str, Any] = {}
         write_session_state(state, "user:id", verified_email, writer="control_plane")
-        write_session_state(state, "auth:subject_token", verified_email, writer="control_plane")
+        write_session_state(state, "auth:subject_token", subject_token, writer="control_plane")
         write_session_state(state, "trace:traceparent", traceparent, writer="control_plane")
         await session_service.create_session(
             app_name=APP_NAME, user_id=verified_email, session_id=session_id, state=state
         )
     else:
+        write_session_state(existing.state, "auth:subject_token", subject_token, writer="control_plane")
         write_session_state(existing.state, "trace:traceparent", traceparent, writer="control_plane")
 
     reply_parts: list[str] = []

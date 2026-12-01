@@ -1,0 +1,3 @@
+FROM envoyproxy/envoy:v1.31-latest
+COPY services/envoy_sidecar/envoy-mcp-ingress.yaml /etc/envoy/envoy.yaml
+CMD ["-c", "/etc/envoy/envoy.yaml", "--log-level", "info"]

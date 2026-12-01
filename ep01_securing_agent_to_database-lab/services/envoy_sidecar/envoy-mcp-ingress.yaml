@@ -1,4 +1,5 @@
-# Optional DPoP / cnf.jkt verifier Envoy sidecar in front of MCP Toolbox (Track A)
+# Envoy ingress sidecar in front of MCP Toolbox (Track A, Step 5):
+# Enforces Token_obo RS256 signature, aud, scope, act.sub, and 300s TTL via fail-closed ext_authz before forwarding to Toolbox.
 static_resources:
   listeners:
     - name: mcp_ingress
@@ -19,6 +20,21 @@ static_resources:
                         - match: { prefix: "/" }
                           route: { cluster: mcp_toolbox_local }
                 http_filters:
+                  - name: envoy.filters.http.ext_authz
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthz
+                      transport_api_version: V3
+                      failure_mode_allow: false
+                      http_service:
+                        server_uri:
+                          uri: http://127.0.0.1:9001
+                          cluster: mcp_ingress_guard
+                          timeout: 5s
+                        authorization_request:
+                          allowed_headers:
+                            patterns:
+                              - exact: orders_obo_jwt_token
+                              - exact: traceparent
                   - name: envoy.filters.http.router
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
@@ -30,3 +46,10 @@ static_resources:
         cluster_name: mcp_toolbox_local
         endpoints:
           - lb_endpoints: [{ endpoint: { address: { socket_address: { address: 127.0.0.1, port_value: 5000 } } } }]
+    - name: mcp_ingress_guard
+      type: STATIC
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: mcp_ingress_guard
+        endpoints:
+          - lb_endpoints: [{ endpoint: { address: { socket_address: { address: 127.0.0.1, port_value: 9001 } } } }]

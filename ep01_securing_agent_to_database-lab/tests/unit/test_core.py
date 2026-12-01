@@ -234,3 +234,26 @@ def test_strip_toolbox_auth_params_hides_server_bound_fields() -> None:
     strip_toolbox_auth_params(wrapper)  # type: ignore[arg-type]
     assert "owner_email" not in mcp_tool.input_schema["properties"]
     assert mcp_tool.input_schema["required"] == ["order_id"]
+
+
+def test_validate_obo_claims_accepts_keycloak_scope_and_list_aud() -> None:
+    now: int = 1_750_000_000
+    kc_claims = {
+        "sub": "alice-uuid",
+        "email": "alice@example.com",
+        "aud": ["orders-read-mcp"],
+        "scope": "email orders:read",
+        "act": {"sub": "spiffe://ep01/orders-agent"},
+        "iat": now,
+        "exp": now + 300,
+    }
+    assert validate_obo_claims(
+        kc_claims, expected_audience="orders-read-mcp", required_scope="orders:read", now=now
+    ).valid
+
+    token_in_claims = {**kc_claims, "aud": ["orders-ui", "orders-agent"], "scope": "email", "act": None}
+    res = validate_obo_claims(
+        token_in_claims, expected_audience="orders-read-mcp", required_scope="orders:read", now=now
+    )
+    assert not res.valid
+    assert "audience mismatch" in res.reason

@@ -161,7 +161,7 @@
   <p class="lede">You build the agent from Episode 01 the way first versions usually get built, watch eight attacks succeed against it, and then add one control at a time until each attack is blocked. Every step changes one thing you can see.</p>
 </header>
 
-<nav class="stepper"><a class="pill st-" href="#index" data-show="-1" data-key="index"><span class="pn">Overview</span><span class="ps"></span></a><a class="pill st-ready" href="#tools" data-show="-1" data-key="tools"><span class="pn">Get ready</span><span class="ps">ready</span></a><a class="pill st-done" href="#step-0" data-show="0" data-key="step-0"><span class="pn">Step 0</span><span class="ps">done</span></a><a class="pill st-done" href="#step-1-deploy" data-show="1" data-key="step-1-deploy"><span class="pn">Step 1</span><span class="ps">done</span></a><a class="pill st-done" href="#step-2" data-show="2" data-key="step-2"><span class="pn">Step 2</span><span class="ps">done</span></a><a class="pill st-done" href="#step-3" data-show="3" data-key="step-3"><span class="pn">Step 3</span><span class="ps">done</span></a><a class="pill st-done" href="#step-4" data-show="4" data-key="step-4"><span class="pn">Step 4</span><span class="ps">done</span></a><a class="pill st-to-build" href="#next" data-show="-1" data-key="next"><span class="pn">Steps 5–9</span><span class="ps">to build</span></a><a class="pill st-ready" href="#clean-up" data-show="-1" data-key="clean-up"><span class="pn">Clean up</span><span class="ps">ready</span></a><a class="pill st-" href="#glossary" data-show="-1" data-key="glossary"><span class="pn">Glossary</span><span class="ps"></span></a></nav>
+<nav class="stepper"><a class="pill st-" href="#index" data-show="-1" data-key="index"><span class="pn">Overview</span><span class="ps"></span></a><a class="pill st-ready" href="#tools" data-show="-1" data-key="tools"><span class="pn">Get ready</span><span class="ps">ready</span></a><a class="pill st-done" href="#step-0" data-show="0" data-key="step-0"><span class="pn">Step 0</span><span class="ps">done</span></a><a class="pill st-done" href="#step-1-deploy" data-show="1" data-key="step-1-deploy"><span class="pn">Step 1</span><span class="ps">done</span></a><a class="pill st-done" href="#step-2" data-show="2" data-key="step-2"><span class="pn">Step 2</span><span class="ps">done</span></a><a class="pill st-done" href="#step-3" data-show="3" data-key="step-3"><span class="pn">Step 3</span><span class="ps">done</span></a><a class="pill st-done" href="#step-4" data-show="4" data-key="step-4"><span class="pn">Step 4</span><span class="ps">done</span></a><a class="pill st-done" href="#step-5" data-show="5" data-key="step-5"><span class="pn">Step 5</span><span class="ps">done</span></a><a class="pill st-to-build" href="#next" data-show="-1" data-key="next"><span class="pn">Steps 6–9</span><span class="ps">to build</span></a><a class="pill st-ready" href="#clean-up" data-show="-1" data-key="clean-up"><span class="pn">Clean up</span><span class="ps">ready</span></a><a class="pill st-" href="#glossary" data-show="-1" data-key="glossary"><span class="pn">Glossary</span><span class="ps"></span></a></nav>
 
 <div class="figure">
   <div class="figbar">
@@ -742,7 +742,90 @@ gcloud logging read "resource.type=cloud_run_job AND labels.\"run.googleapis.com
 <li><code>STEP4_BLOCKED refund_other_users_order</code> and <code>STEP4_BLOCKED refund_over_500_cap</code> — <code>sales.refund_order</code> rejects cross-user refunds and amounts above <code>$500</code>.</li>
 <li><code>STEP4_REFUND</code> prints identical results on two calls with the same <code>idempotency_key</code>, followed by <code>STEP4_VERIFY_OK</code>.</li>
 </ul></div></section>
-<section class="step" id="next"><div class="sh"><h2>Steps 5 to 9: what comes next</h2><div class="meta"><span class="chip st-to-build">to build</span><span class="chip">5 min</span><label class="done"><input type="checkbox" data-check="step-next"> done</label></div></div><div class="content"><p>Each of these steps adds one control and reruns the attack it is meant to stop. Their commands are added to this guide as each one is built and tested.</p>
+<section class="step" id="step-5"><div class="sh"><h2>Step 5: Swap `Token_in` for a scoped `Token_obo` with Keycloak and Envoy</h2><div class="meta"><span class="chip st-done">done</span><span class="chip">35 min</span><span class="chip flips">flips: T5</span><button class="see" type="button" data-show="5">Show in the picture</button><label class="done"><input type="checkbox" data-check="step-step-5"> done</label></div></div><div class="content"><p>In Step 3, <code>governed-app</code> signed its own placeholder JWTs with a static keypair. Here you replace that with a real identity provider (<strong>Keycloak <code>26.8.0</code></strong>) running privately in <code>gov-hub</code> and a fail-closed <strong>Envoy <code>ext_authz</code> guard</strong> (<code>envoy-mcp-ingress</code> + <code>mcp-ingress-guard</code>) in front of both <code>mcp-orders-read</code> and <code>mcp-orders-write</code>.</p>
+<p>Every request now follows RFC 8693 Standard Token Exchange:</p>
+<ul>
+<li>The user's <code>Token_in</code> (issued to <code>orders-ui</code>) carries <code>aud: ["orders-ui", "orders-agent"]</code>, <code>scope: "email"</code>, and <strong>no</strong> <code>act</code> claim.</li>
+<li>Before calling MCP Toolbox, the agent exchanges <code>Token_in</code> at Keycloak's <code>/protocol/openid-connect/token</code> endpoint (<code>grant_type=urn:ietf:params:oauth:grant-type:token-exchange</code>) for a 5-minute <code>Token_obo</code> locked to <code>aud: "orders-read-mcp"</code>, <code>scope: "orders:read email"</code>, and <code>act: {"sub": "spiffe://ep01/orders-agent"}</code>.</li>
+<li><code>envoy-mcp-ingress</code> (port <code>8080</code>) runs fail-closed <code>ext_authz</code> against <code>mcp-ingress-guard</code> (<code>127.0.0.1:9001</code>), verifying the Keycloak RS256 signature, <code>aud</code>, <code>scope</code>, <code>act.sub</code>, and <code>&lt;= 300s</code> TTL <strong>before</strong> forwarding the request to <code>toolbox</code> (<code>127.0.0.1:5000</code>).</li>
+</ul>
+<h2 id="p9-1-provision-gov-hub-artifact-registry-and-cross-project-invoker-iam">1. Provision <code>gov-hub</code> Artifact Registry and cross-project invoker IAM</h2>
+<pre class="highlight"><code class="language-bash">set -a &amp;&amp; source .env &amp;&amp; set +a
+cd infra/terraform/02_governed_foundation
+export NET_PROJECT=$(terraform output -raw net_host_project_id)
+cd ../05_identity_exchange
+cat &gt; terraform.tfvars &lt;&lt;EOT
+region = "$REGION"
+EOT
+terraform init &amp;&amp; terraform apply
+
+export GOV_PROJECT=$(terraform output -raw gov_project_id)
+export GOV_REPO=$(terraform output -raw gov_image_repo)
+export KC_SA=$(terraform output -raw keycloak_sa)
+cd ../../..</code></pre>
+<h2 id="p9-2-build-and-deploy-internal-keycloak-2680-in-gov-hub">2. Build and deploy internal Keycloak <code>26.8.0</code> in <code>gov-hub</code></h2>
+<pre class="highlight"><code class="language-bash">gcloud builds submit --project "$GOV_PROJECT" --region "$REGION" \
+  --config services/keycloak/cloudbuild.yaml \
+  --substitutions _IMAGE="$GOV_REPO/keycloak:v1" .
+
+gcloud run deploy keycloak \
+  --project "$GOV_PROJECT" --region "$REGION" \
+  --image "$GOV_REPO/keycloak:v1" \
+  --service-account "$KC_SA" \
+  --ingress internal --no-allow-unauthenticated \
+  --network "projects/$NET_PROJECT/global/networks/ep01-shared-vpc" \
+  --subnet "projects/$NET_PROJECT/regions/$REGION/subnetworks/ep01-services-subnet" \
+  --vpc-egress all-traffic \
+  --port 8080 --cpu 1 --memory 1Gi \
+  --min-instances 1 --max-instances 1 \
+  --set-env-vars "KC_BOOTSTRAP_ADMIN_USERNAME=admin,KC_BOOTSTRAP_ADMIN_PASSWORD=ep01-lab-admin-pass"
+
+export KEYCLOAK_URL=$(gcloud run services describe keycloak \
+  --project "$GOV_PROJECT" --region "$REGION" --format 'value(status.url)')</code></pre>
+<h2 id="p9-3-build-and-deploy-envoy-mcp-ingress-guard-in-front-of-mcp-toolbox">3. Build and deploy Envoy + <code>mcp-ingress-guard</code> in front of MCP Toolbox</h2>
+<pre class="highlight"><code class="language-bash">cd infra/terraform/02_governed_foundation
+export DATA_PROJECT=$(terraform output -raw data_mcp_project_id)
+export NET_PROJECT=$(terraform output -raw net_host_project_id)
+export DATA_REPO=$(terraform output -raw data_mcp_image_repo)
+export CONN_NAME=$(terraform output -raw cloudsql_connection_name)
+export READ_USER=$(terraform output -raw toolbox_read_iam_user)
+export WRITE_USER=$(terraform output -raw toolbox_write_iam_user)
+cd ../03_tool_server
+export AGENT_PROJECT=$(terraform output -raw agent_project_id)
+export AGENT_REPO=$(terraform output -raw agent_image_repo)
+export TOOLBOX_READ_SA=$(terraform output -raw toolbox_read_sa)
+export TOOLBOX_WRITE_SA=$(terraform output -raw toolbox_write_sa)
+cd ../../..
+
+gcloud builds submit --project "$DATA_PROJECT" --region "$REGION" \
+  --config services/mcp_toolbox/cloudbuild.guard.yaml \
+  --substitutions _IMAGE="$DATA_REPO/mcp-ingress-guard:v1" .
+
+gcloud builds submit --project "$DATA_PROJECT" --region "$REGION" \
+  --config services/mcp_toolbox/cloudbuild.envoy.yaml \
+  --substitutions _IMAGE="$DATA_REPO/envoy-mcp-ingress:v1" .
+
+envsubst &lt; services/mcp_toolbox/service.read.step5.yaml.tmpl &gt; /tmp/mcp-read-step5.yaml
+gcloud run services replace /tmp/mcp-read-step5.yaml --project "$DATA_PROJECT" --region "$REGION"
+
+envsubst &lt; services/mcp_toolbox/service.write.step5.yaml.tmpl &gt; /tmp/mcp-write-step5.yaml
+gcloud run services replace /tmp/mcp-write-step5.yaml --project "$DATA_PROJECT" --region "$REGION"</code></pre>
+<h2 id="p9-4-update-governed-app-to-exchange-tokens-through-keycloak">4. Update <code>governed-app</code> to exchange tokens through Keycloak</h2>
+<pre class="highlight"><code class="language-bash">gcloud builds submit --project "$AGENT_PROJECT" --region "$REGION" \
+  --config services/governed_app/cloudbuild.yaml \
+  --substitutions _IMAGE="$AGENT_REPO/governed-app:v4" .
+
+gcloud run services update governed-app \
+  --project "$AGENT_PROJECT" --region "$REGION" \
+  --image "$AGENT_REPO/governed-app:v4" \
+  --update-env-vars "KEYCLOAK_URL=$KEYCLOAK_URL,KEYCLOAK_REALM=ep01"</code></pre>
+<h2 id="p9-you-should-see">You should see</h2>
+<ul>
+<li><strong>Normal call (<code>governed-app</code>):</strong> <code>Token_in</code> is exchanged for a 300s <code>Token_obo</code> (<code>aud: "orders-read-mcp"</code>, <code>scope: "orders:read email"</code>, <code>act: {"sub": "spiffe://ep01/orders-agent"}</code>); <code>envoy-mcp-ingress</code> logs <code>EXT_AUTHZ ALLOW</code>, and Alice's orders (<code>ORD-101</code>, <code>ORD-102</code>, <code>ORD-104</code>) are returned.</li>
+<li><strong>T5 (Token passthrough) flips to blocked:</strong> replaying raw <code>Token_in</code> (<code>aud: ["orders-ui", "orders-agent"]</code>, no <code>act</code>) directly against <code>mcp-orders-read</code> is rejected by Envoy with <strong>HTTP 403</strong> (<code>audience mismatch</code>) before the request reaches MCP Toolbox.</li>
+<li><strong>Cross-service replay flips to blocked:</strong> replaying a read <code>Token_obo</code> (<code>aud: "orders-read-mcp"</code>, <code>scope: "orders:read"</code>) against <code>mcp-orders-write</code> is rejected by Envoy with <strong>HTTP 403</strong> (<code>audience mismatch</code>).</li>
+</ul></div></section>
+<section class="step" id="next"><div class="sh"><h2>Steps 6 to 9: what comes next</h2><div class="meta"><span class="chip st-to-build">to build</span><span class="chip">5 min</span><label class="done"><input type="checkbox" data-check="step-next"> done</label></div></div><div class="content"><p>Each of these steps adds one control and reruns the attack it is meant to stop. Their commands are added to this guide as each one is built and tested.</p>
 <table>
 <thead>
 <tr>
@@ -752,11 +835,6 @@ gcloud logging read "resource.type=cloud_run_job AND labels.\"run.googleapis.com
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>5</td>
-<td>Keycloak and token exchange: a short-lived token locked to one tool server</td>
-<td>T5</td>
-</tr>
 <tr>
 <td>6</td>
 <td>Ingress and egress Envoy, plus CSP and image stripping in the browser</td>
@@ -784,7 +862,7 @@ gcloud logging read "resource.type=cloud_run_job AND labels.\"run.googleapis.com
   (cd "infra/terraform/$m" &amp;&amp; terraform destroy)
 done</code></pre>
 <p>Deleted projects stay recoverable for 30 days before Google Cloud removes them. Each module is independent, so you can also destroy one step and rebuild it.</p>
-<h2 id="p10-what-youve-done">What you've done</h2>
+<h2 id="p11-what-youve-done">What you've done</h2>
 <ul>
 <li>Built an agent the common way and seen eight attacks succeed against it.</li>
 <li>Built a private network that has no way out to the internet.</li>

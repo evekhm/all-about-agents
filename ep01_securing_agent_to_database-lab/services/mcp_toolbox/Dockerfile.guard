@@ -1,0 +1,7 @@
+FROM python:3.13-slim
+WORKDIR /app
+RUN pip install --no-cache-dir PyJWT[crypto]==2.10.1 google-auth==2.38.0 requests==2.32.3
+COPY services/envoy_sidecar/tokenx_service.py /app/services/envoy_sidecar/tokenx_service.py
+COPY services/mcp_toolbox/mcp_ingress_guard.py /app/services/mcp_toolbox/mcp_ingress_guard.py
+ENV PYTHONPATH=/app
+ENTRYPOINT ["python3", "-u", "/app/services/mcp_toolbox/mcp_ingress_guard.py"]

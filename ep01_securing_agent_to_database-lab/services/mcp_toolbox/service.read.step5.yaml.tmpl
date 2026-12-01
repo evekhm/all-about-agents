@@ -1,0 +1,104 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: mcp-orders-read
+  annotations:
+    run.googleapis.com/ingress: internal
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "2"
+        run.googleapis.com/network-interfaces: '[{"network":"projects/${NET_PROJECT}/global/networks/ep01-shared-vpc","subnetwork":"projects/${NET_PROJECT}/regions/${REGION}/subnetworks/ep01-services-subnet"}]'
+        run.googleapis.com/vpc-access-egress: all-traffic
+        run.googleapis.com/container-dependencies: '{"envoy-mcp-ingress":["toolbox","mcp-ingress-guard"],"toolbox":["cloud-sql-proxy","mcp-ingress-guard"]}'
+    spec:
+      serviceAccountName: ${TOOLBOX_READ_SA}
+      containers:
+        - name: envoy-mcp-ingress
+          image: ${DATA_REPO}/envoy-mcp-ingress:v1
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi
+        - name: toolbox
+          image: ${DATA_REPO}/mcp-toolbox:v1
+          args:
+            - "--config"
+            - "/config/tools.read.yaml"
+            - "--address"
+            - "0.0.0.0"
+            - "--port"
+            - "5000"
+            - "--disable-reload"
+            - "--disable-version-check"
+            - "--sql-commenter"
+          env:
+            - name: CLOUDSQL_DB
+              value: orders
+            - name: TOOLBOX_READ_IAM_USER
+              value: ${READ_USER}
+            - name: OIDC_ISSUER_URL
+              value: http://127.0.0.1:9000
+            - name: MCP_READ_AUDIENCE
+              value: orders-read-mcp
+          startupProbe:
+            tcpSocket:
+              port: 5000
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 20
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+        - name: mcp-ingress-guard
+          image: ${DATA_REPO}/mcp-ingress-guard:v1
+          env:
+            - name: KEYCLOAK_URL
+              value: ${KEYCLOAK_URL}
+            - name: KEYCLOAK_REALM
+              value: ep01
+            - name: EXPECTED_AUDIENCE
+              value: orders-read-mcp
+            - name: REQUIRED_SCOPE
+              value: orders:read
+            - name: EXPECTED_ACTOR_PREFIX
+              value: "spiffe://"
+            - name: JWKS_PORT
+              value: "9000"
+            - name: AUTHZ_PORT
+              value: "9001"
+          startupProbe:
+            tcpSocket:
+              port: 9001
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 15
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi
+        - name: cloud-sql-proxy
+          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.3
+          args:
+            - "--psc"
+            - "--auto-iam-authn"
+            - "--address=0.0.0.0"
+            - "--port=5432"
+            - "${CONN_NAME}"
+          startupProbe:
+            tcpSocket:
+              port: 5432
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 15
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi

@@ -51,9 +51,12 @@ def validate_obo_claims(
 ) -> OboTokenValidationResult:
     """Rejects Token_in passthrough, cross-service replay, expired tokens, and missing act.sub."""
     current = now if now is not None else int(time.time())
-    if claims.get("aud") != expected_audience:
-        return OboTokenValidationResult(False, f"audience mismatch: {claims.get('aud')} != {expected_audience}")
-    scopes = set(str(claims.get("scp", "")).split())
+    raw_aud: Any = claims.get("aud")
+    aud_values: list[str] = [str(v) for v in raw_aud] if isinstance(raw_aud, list) else ([str(raw_aud)] if raw_aud else [])
+    if expected_audience not in aud_values:
+        return OboTokenValidationResult(False, f"audience mismatch: {raw_aud} != {expected_audience}")
+    raw_scope: Any = claims.get("scp") or claims.get("scope") or ""
+    scopes = set(str(raw_scope).split())
     if required_scope not in scopes:
         return OboTokenValidationResult(False, f"missing scope {required_scope}")
     act_sub = (claims.get("act") or {}).get("sub", "")
