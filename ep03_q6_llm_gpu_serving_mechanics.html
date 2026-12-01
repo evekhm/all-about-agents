@@ -914,7 +914,7 @@
           <ol style="margin:0 0 8px;padding-left:22px;">
             <li><strong>Compute happens only in tiny on-chip SRAM; HBM bandwidth is the straw.</strong> An H100 has <code>80 GB</code> of HBM3 storage feeding roughly <code>80 MB</code> of fast on-chip memory (<code>50 MB</code> L2 cache plus <code>~33 MB</code> of SM SRAM) and Tensor Cores. Moving weights across the <code>3.35 TB/s</code> bus dictates serving speed.</li>
             <li><strong>Tokens are row lookups into a giant coordinate matrix.</strong> The host CPU splits text into integer token IDs; the GPU looks up each ID in the VRAM embedding table and streams frozen weight matrices into Tensor Cores layer by layer.</li>
-            <li><strong>Numerical precision unlocks concurrency.</strong> Dropping weights from <code>BF16</code> (2 bytes) to <code>FP8</code> (1 byte) cuts HBM weight traffic <code>2x</code>, and <code>INT4</code> (~0.55 bytes) cuts it about <code>3.6x</code>. The freed VRAM becomes live KV-cache headroom: a 32B model on one H100 goes from <code>~4</code> concurrent users in <code>BF16</code> to <code>~35</code> in <code>FP8</code> (<code>~9x</code>) and <code>~49</code> in <code>INT4</code> (<code>~12x</code>).</li>
+            <li><strong>Numerical precision unlocks concurrency.</strong> Dropping weights from <code>BF16</code> (2 bytes) to <code>FP8</code> (1 byte) cuts HBM weight traffic <code>2x</code>, and <code>INT4</code> (~0.55 bytes) cuts it about <code>3.6x</code>. The freed VRAM becomes live KV-cache headroom: a 32B model on one H100 goes from <code>~4</code> concurrent users in <code>BF16</code> to <code>~35</code> in <code>FP8</code> (<code>~9x</code>) and <code>~50</code> in <code>INT4</code> (<code>~12x</code>).</li>
             <li><strong>Weights load once per server; per-user KV cache grows linearly with concurrency.</strong> Scaling from 1 user to 100 concurrent users keeps a single shared copy of the weights (whole on one GPU, or split into slices across a tensor-parallel group) while the KV cache explodes, requiring PagedAttention, continuous batching, and multi-GPU Tensor Parallelism.</li>
             <li><strong>Input is billed as compute; output is billed as memory bandwidth; context is billed as VRAM space.</strong> Prefill pushes 1,000 input tokens through one weight read and is limited by compute (<code>~0.14–0.18 ms</code> of H100 time per token for a 70B model), whereas autoregressive decode drags the full weights and unshareable per-user KV caches across HBM one token at a time (<code>~21 ms</code> per token at <code>B = 1</code> with FP8 weights). Batching closes most of that gap, but private KV reads keep batched decode at roughly <code>4x–7x</code> the GPU time of a prefill token, with Tensor Cores <code>~75%–85%</code> idle.</li>
           </ol>
@@ -1188,11 +1188,11 @@
         </div>
 
         <p>
-          <strong>Why precision multiplies concurrency:</strong> Consider serving a <strong>32B model at 4K context</strong> on a single <code>80 GB</code> H100 (reserving ~15% for runtime overhead, so <code>80 × 0.85 = 68 GB</code> is usable, and each 4K-context user needs about <code>1 GB</code> of KV cache). In <code>BF16</code>, weights consume <code>64 GB</code>, leaving only <code>68 − 64 = 4 GB</code> for KV cache—roughly <strong>4 concurrent users</strong>. <code>FP8</code> weights take <code>32 GB</code> and leave <code>36 GB</code>—roughly <strong>35 users</strong> (<code>~9x</code>). Quantizing to <code>INT4</code> shrinks weights to <code>~18 GB</code>, freeing <code>~50 GB</code> for KV cache—roughly <strong>49 concurrent users</strong>, a <strong><code>~12x</code> leap in user capacity</strong> on the exact same GPU.
+          <strong>Why precision multiplies concurrency:</strong> Consider serving a <strong>32B model at 4K context</strong> on a single <code>80 GB</code> H100 (reserving ~15% for runtime overhead, so <code>80 × 0.85 = 68 GB</code> is usable, and each 4K-context user needs about <code>1 GB</code> of KV cache). In <code>BF16</code>, weights consume <code>64 GB</code>, leaving only <code>68 − 64 = 4 GB</code> for KV cache—roughly <strong>4 concurrent users</strong>. <code>FP8</code> weights take <code>32 GB</code> and leave <code>36 GB</code>—roughly <strong>35 users</strong> (<code>~9x</code>). Quantizing to <code>INT4</code> shrinks weights to <code>~18 GB</code>, freeing <code>~50 GB</code> for KV cache—roughly <strong>50 concurrent users</strong>, a <strong><code>~12x</code> leap in user capacity</strong> on the exact same GPU.
         </p>
 
 <div class="diagram-frame" id="fig-precision">
-  <svg viewBox="0 0 920 318" role="img" aria-label="Bit-level precision layout comparing FP32, BF16, FP8, and INT4 alongside 32B model concurrency jump from 4 users in BF16 to 35 in FP8 and 49 in INT4 on one 80 GB H100">
+  <svg viewBox="0 0 920 318" role="img" aria-label="Bit-level precision layout comparing FP32, BF16, FP8, and INT4 alongside 32B model concurrency jump from 4 users in BF16 to 35 in FP8 and 50 in INT4 on one 80 GB H100">
     <rect x="12" y="12" width="896" height="294" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
 
     <!-- LEFT PANEL: BIT LAYOUT ANATOMY -->
@@ -1262,11 +1262,11 @@
     <rect x="814" y="176" width="46" height="30" rx="4" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.1"/>
 
     <!-- INT4 Bar -->
-    <text class="t-b" x="500" y="232" style="font-size:12px">INT4 (4-bit) → ~49 Concurrent Users (~12×)</text>
+    <text class="t-b" x="500" y="232" style="font-size:12px">INT4 (4-bit) → ~50 Concurrent Users (~12×)</text>
     <rect x="500" y="240" width="82" height="30" rx="5" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.4"/>
     <text class="t-mono" x="541" y="259" text-anchor="middle" style="fill:var(--good);font-size:10.5px;font-weight:700">18 GB</text>
     <rect x="584" y="240" width="228" height="30" rx="5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.5"/>
-    <text class="t-mono" x="698" y="259" text-anchor="middle" style="fill:var(--cyan);font-size:10.8px;font-weight:700">~50 GB KV Pool (~49 users)</text>
+    <text class="t-mono" x="698" y="259" text-anchor="middle" style="fill:var(--cyan);font-size:10.8px;font-weight:700">~50 GB KV Pool (~50 users)</text>
     <rect x="814" y="240" width="46" height="30" rx="4" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.1"/>
   </svg>
   <div class="diagram-cap">
@@ -1540,7 +1540,7 @@
                 <tr><td><code>B = 100</code></td><td><code>~14.6 ms</code></td><td><code>~0.6</code></td><td><code>~4x</code></td></tr>
               </tbody>
             </table></div>
-            Batching amortizes the weights, but the <strong>KV cache remains private per user</strong>: even with an unlimited batch, the KV term alone stays at <code>4 × 1.25 GB ÷ 13.4 TB/s ≈ 0.37</code> GPU-ms per token, more than twice the cost of a prefill token. At <code>B = 32–100</code>, batched decode costs <code>~4x–7x</code> the GPU time of a prefill token, the range that the <code>4x–8x</code> output-price multiplier reflects. Tensor Cores still sit mostly idle: at <code>B = 50–100</code> the cluster delivers about <code>18%–24%</code> of its <code>3,956 TFLOPS</code> BF16 ceiling, and less at real-world bandwidth efficiency.</li>
+            Batching amortizes the weights, but the <strong>KV cache remains private per user</strong>: even with an unlimited batch, the KV term alone stays at <code>4 × 1.25 GB ÷ 13.4 TB/s ≈ 0.37</code> GPU-ms per token, more than twice the cost of a prefill token. At <code>B = 32–100</code>, batched decode costs <code>~4x–7x</code> the GPU time of a prefill token, consistent with the <code>4x–8x</code> output-price multiplier. At the FP8 prefill rate (<code>~1,979 TFLOPS</code>), the raw gap grows to roughly <code>8x–15x</code>, so providers price output below the full hardware cost gap. Tensor Cores still sit mostly idle: at <code>B = 50–100</code> the cluster delivers about <code>18%–24%</code> of its <code>3,956 TFLOPS</code> BF16 ceiling, and less at real-world bandwidth efficiency.</li>
           <li><strong>Hidden Reasoning Tokens &amp; The Spend Paradox (billing effects):</strong> These two effects come from how tokens are billed. Reasoning models generate thousands of invisible chain-of-thought tokens that run through the exact same sequential decode loop and are billed at the <code>4x–8x</code> output rate. At the same time, multi-turn agents and heavy RAG pipelines often encounter the <strong>Spend Paradox</strong>: when <code>20K–50K</code> input tokens are re-sent on every turn while replies stay short, total monthly spend can still tilt toward input volume unless prefix caching is active.</li>
         </ol>
 
@@ -1566,7 +1566,7 @@
 
     <rect x="646" y="62" width="230" height="58" rx="8" style="fill:var(--panel);stroke:var(--good);stroke-width:1.4"/>
     <text class="t-b" x="761" y="83" text-anchor="middle" style="font-size:12.5px">1× Input Token Price</text>
-    <text class="t-s" x="761" y="104" text-anchor="middle" style="font-size:11px">Prefix cache cuts 75%–90%</text>
+    <text class="t-s" x="761" y="104" text-anchor="middle" style="font-size:11px">Cached input billed 75%–90% less</text>
 
     <!-- BOTTOM TRACK: DECODE -->
     <rect x="28" y="148" width="864" height="142" rx="10" style="fill:var(--bad-soft);stroke:var(--bad);stroke-width:1.6"/>
