@@ -318,11 +318,20 @@ TEMPLATE: str = r"""<!DOCTYPE html>
     dl.gloss { grid-template-columns: 1fr; }
     h1 { font-size: 30px; }
   }
+  .content img { max-width: 100%; height: auto; border-radius: 6px; cursor: zoom-in; transition: box-shadow 0.15s ease; }
+  .content img:hover { box-shadow: 0 4px 18px rgba(15, 23, 42, 0.18); }
+  #lab-lightbox { position: fixed; inset: 0; z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; background: rgba(9, 19, 28, 0.88); backdrop-filter: blur(3px); }
+  #lab-lightbox.is-open { display: flex; }
+  #lab-lightbox .lb-bar { width: min(96vw, 1500px); display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #e2e8f0; font-size: 13px; }
+  #lab-lightbox .lb-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  #lab-lightbox .lb-open { color: #7dd3fc; text-decoration: none; font-weight: 600; }
+  #lab-lightbox .lb-close { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 4px 10px; font-size: 14px; cursor: pointer; }
+  #lab-lightbox img { max-width: 96vw; max-height: 86vh; width: auto; height: auto; object-fit: contain; background: #fff; border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,0.55); cursor: zoom-out; }
 </style>
 </head>
 <body>
 <div class="wrap">
-<div class="topbar"><a href="../ep01_securing_agent_to_database.html">← Episode 01</a><button class="theme" id="theme" type="button">◑ Dark mode</button></div>
+<div class="topbar"><span><a href="../index.html">← All About Agents Home</a> · <a href="../ep01_securing_agent_to_database.html">Episode 01</a></span><button class="theme" id="theme" type="button">◑ Dark mode</button></div>
 <header class="hero">
   <div class="kicker">All About Agents · Episode 01 · Hands-on lab</div>
   <h1>Break it, then fix it</h1>
@@ -462,6 +471,44 @@ TEMPLATE: str = r"""<!DOCTYPE html>
   try { var t0 = localStorage.getItem("theme"); if (t0) setTheme(t0); } catch (e) {}
   themeBtn.addEventListener("click", function () {
     setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  // click-to-zoom lightbox on any diagram image
+  function ensureLightbox() {
+    var el = document.getElementById("lab-lightbox");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "lab-lightbox";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.innerHTML =
+      '<div class="lb-bar"><span class="lb-cap"></span><span class="lb-actions">' +
+      '<a class="lb-open" target="_blank" rel="noopener">Open full size ↗</a>' +
+      '<button type="button" class="lb-close" aria-label="Close">✕ Close (Esc)</button></span></div><img alt="">';
+    el.addEventListener("click", function (e) {
+      if (e.target === el || e.target.tagName === "IMG" || e.target.classList.contains("lb-close")) {
+        el.classList.remove("is-open");
+      }
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+  document.addEventListener("click", function (e) {
+    var img = e.target && e.target.closest ? e.target.closest(".content img") : null;
+    if (!img || img.closest("#lab-lightbox")) return;
+    var overlay = ensureLightbox();
+    var src = img.currentSrc || img.src;
+    overlay.querySelector("img").src = src;
+    overlay.querySelector("img").alt = img.alt || "";
+    overlay.querySelector(".lb-cap").textContent = img.alt || "Diagram";
+    overlay.querySelector(".lb-open").href = src;
+    overlay.classList.add("is-open");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      var overlay = document.getElementById("lab-lightbox");
+      if (overlay) overlay.classList.remove("is-open");
+    }
   });
 
   var m = /^#step-(\d+)$/.exec(location.hash);

@@ -1,0 +1,103 @@
+/* Click-to-zoom lightbox + top-bar Home link for Lab 01 (Zensical docs site). */
+
+.lab-home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  margin-right: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lab-home-link:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+article img {
+  cursor: zoom-in;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+  border-radius: 6px;
+}
+
+article img:hover {
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.18);
+}
+
+#lab-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  background: rgba(9, 19, 28, 0.88);
+  backdrop-filter: blur(3px);
+}
+
+#lab-lightbox.is-open {
+  display: flex;
+}
+
+#lab-lightbox .lb-bar {
+  width: min(96vw, 1500px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #e2e8f0;
+  font-size: 13px;
+}
+
+#lab-lightbox .lb-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+#lab-lightbox .lb-open {
+  color: #7dd3fc;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+#lab-lightbox .lb-open:hover {
+  text-decoration: underline;
+}
+
+#lab-lightbox .lb-close {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#lab-lightbox .lb-close:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+#lab-lightbox img {
+  max-width: 96vw;
+  max-height: 86vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  cursor: zoom-out;
+}

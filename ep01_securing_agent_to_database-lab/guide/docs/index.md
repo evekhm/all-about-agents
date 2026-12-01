@@ -4,7 +4,7 @@ time: 5 min
 
 # Break it, then fix it
 
-This is the hands-on companion to [Episode 01: Securing the Agent-to-Database Connection](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html).
+This is the hands-on companion to [Episode 01: Securing the Agent-to-Database Connection](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html) ([← All About Agents Home](https://evekhm.github.io/all-about-agents/)).
 
 You build the agent from the episode the way first versions usually get built: it writes its own SQL, connects with one admin password, can call any URL, and renders whatever Markdown it returns. You run it in deterministic `MODEL=hijacked` mode so all eight attacks from the episode succeed reliably (and you can also try a live Gemini model). Then, on a separate governed side, you add one control at a time. After each step you rerun the attack that the step is meant to stop, and watch it flip from "succeeds" to "blocked".
 

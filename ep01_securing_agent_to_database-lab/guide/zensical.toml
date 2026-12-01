@@ -8,6 +8,8 @@ site_description = "Build an AI agent on a customer database, break it eight way
 site_author = "Eva Khmelinskaya"
 repo_url = "https://github.com/evekhm/all-about-agents"
 repo_name = "evekhm/all-about-agents"
+extra_css = ["assets/lightbox.css"]
+extra_javascript = ["assets/lightbox.js"]
 
 nav = [
   { "Overview" = "index.md" },
