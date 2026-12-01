@@ -9,6 +9,10 @@ flips: T8 (partly closed)
 
 ![Step 9 adds a VPC Service Controls perimeter, a 400-day audit sink, and a kill switch.](img/step-9.png)
 
+
+!!! info "Why this step"
+
+    Episode 01 explains the design: [See every call and be able to stop it](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-13) and [the data perimeter](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-11). Full configuration: [audit and the kill switch](https://evekhm.github.io/all-about-agents/ref/audit-and-containment.html).
 In Step 1, `naive-app` left raw `execute_sql:` log lines with **0** Cloud SQL Data Access audit entries and no way to sever database access during an incident (**T8**). Here you turn on Cloud SQL Data Access audit logging (`ADMIN_READ`, `DATA_READ`, `DATA_WRITE`), route both database statements and `governed-app` audit events into a **400-day** BigQuery dataset (`security_telemetry`), and add a reversible emergency kill switch (`scripts/kill_switch.sh`).
 
 > **Honest status of T8 (partly closed):** Cloud SQL `pgAudit` logs the shared IAM database user (`toolbox_read_sa` / `toolbox_write_sa`), not the end user, and MCP Toolbox `1.18.0` starts its own sqlcommenter `traceparent` span unless full OpenTelemetry propagation is enabled on Toolbox. In this lab, agent turns (`user=alice@example.com`, `trace_id`) and Cloud SQL statements (`tool.name`, `executed_sql`) are correlated in BigQuery by **timestamp window + tool name** rather than a single shared `trace_id`.

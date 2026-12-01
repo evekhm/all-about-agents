@@ -9,6 +9,10 @@ flips: T1, T4
 
 ![Step 3 puts MCP Toolbox in front of Cloud SQL and deploys the governed agent. The model no longer writes SQL or names the user.](img/step-3.png)
 
+
+!!! info "Why this step"
+
+    Episode 01 explains the design: [Take the SQL away from the model](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-03) and [give the agent its own identity](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-04). Full configuration: [MCP tool server options](https://evekhm.github.io/all-about-agents/ref/mcp-tool-server-options.html).
 In Step 1 the model had an `execute_sql` tool and could name any user in the prompt. Here you replace that with two internal [MCP Toolbox for Databases](https://googleapis.github.io/genai-toolbox/) services (`mcp-orders-read` and `mcp-orders-write`) running inside the governed Shared VPC, and a governed agent (`governed-app`) that calls only parameterized read tools.
 
 Each Toolbox service runs three containers in one Cloud Run pod:

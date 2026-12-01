@@ -6,6 +6,10 @@ lab_status: done
 
 # Step 1: Break it, eight attacks
 
+!!! info "Why this step"
+
+    Episode 01 explains the design: [The eight threats and nine defense layers](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-02), and [what happened when we ran them](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#live-results). Full configuration: [OWASP mapping for every threat](https://evekhm.github.io/all-about-agents/ref/owasp-mapping.html).
+
 Now you attack the agent you just deployed. Each attack is a message you type into its chat page, the same way you asked about ORD-104.
 
 ## How to run an attack

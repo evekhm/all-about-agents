@@ -8,6 +8,10 @@ lab_status: done
 
 ![Step 1 adds the whole left side: the naive agent, its database, open internet egress, and the attacker sink.](img/step-1.png)
 
+
+!!! info "Why this step"
+
+    Episode 01 explains the design: [The prototype and why it is risky](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-01).
 You build the agent the way many first versions are built. It has a tool that runs any SQL, and a tool that calls any URL. It connects to the database with one admin password, and its chat page renders whatever Markdown it returns. A lab-owned "attacker sink" records whatever reaches it. Nothing here is governed, on purpose. This project stays up for the whole lab as the "before" picture.
 
 ## Create the infrastructure

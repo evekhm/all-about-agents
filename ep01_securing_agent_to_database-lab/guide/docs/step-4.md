@@ -9,6 +9,10 @@ flips: T1 (PII), T3
 
 ![Step 4 adds Row-Level Security and stored-procedure writes inside Cloud SQL.](img/step-4.png)
 
+
+!!! info "Why this step"
+
+    Episode 01 explains the design: [Let the database decide](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-05). Full configuration: [row and column security](https://evekhm.github.io/all-about-agents/ref/rls-cls.html).
 In Step 3, MCP Toolbox took SQL away from the model. Yet inside PostgreSQL, any query that forgets a `WHERE owner_email = ...` filter could still read every customer's orders. Here you move tenant isolation into the database engine itself: `FORCE ROW LEVEL SECURITY` ensures an unscoped query returns **0 rows**, `sales.customers` (SSNs and tax IDs) stays denied to the agent roles, and writes are allowed only through an idempotent, `$500`-capped `sales.refund_order` stored procedure.
 
 ## 1. Apply `03_rls_and_procs.sql` and verify RLS inside the VPC

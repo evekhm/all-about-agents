@@ -9,6 +9,10 @@ flips: T7
 
 ![Step 8 adds an ADK 2.x workflow with a quarantine LLM and human approval before writes.](img/step-8.png)
 
+
+!!! info "Why this step"
+
+    Episode 01 explains the design: [Keep a human in the loop](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-12).
 In Step 1, sending a refund prompt twice ran `UPDATE sales.orders` twice immediately with no human check and no duplicate protection (**T7**). Here you wire `governed-app` to `mcp-orders-write` through a 3-node **ADK 2.x `Workflow`** that separates proposing a refund from executing it:
 
 1. `refund_planner` (`tools=[]`) extracts structured parameters (`order_id`, `amount_usd`, `reason_code`) and cannot execute writes.
