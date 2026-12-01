@@ -283,11 +283,15 @@
         <article class="episode">
           <p class="ep-num">Episode 03</p>
           <h2><a id="ep03-title-link" href="ep03_q1_enterprise_llm_trust.html">Foundational Questions in Enterprise AI System Design</a></h2>
-          <p class="ep-meta">November 2026 · Question 01 live · more questions coming soon</p>
+          <p class="ep-meta">November 2026 · Questions 01–06 live</p>
 
           <p class="ep-summary">
-            This episode answers the foundational AI system-design questions that enterprise customers and interviewers keep asking—starting with making a language model trustworthy, with upcoming questions on model selection economics, demand forecasting, modern RAG, and building lean domain-specific agents.
+            This episode answers foundational AI system-design questions across six guides: making a language model trustworthy, choosing across the full model spectrum, retail demand forecasting, modern RAG and multi-store context engineering, building a lean domain-specific agent, and how an LLM runs on a GPU.
           </p>
+
+          <div class="actions" style="margin-bottom:0;">
+            <a class="btn secondary" id="ep03-cheat-btn" href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>
+          </div>
 
           <div class="sub-list">
             <div class="sub-card">
@@ -303,11 +307,72 @@
                 <a class="btn secondary" id="ep03-q1-medium-btn" href="https://medium.com/@evekhm/making-an-llm-trustworthy-for-an-enterprise-customer-952c98e65ede" target="_blank" rel="noopener">Read on Medium</a>
               </div>
             </div>
-          </div>
 
-          <p class="ep-note" style="margin-top:20px;">
-            Coming up next in Episode 03: Open-Weight vs. Proprietary Models, Retail Demand Forecasting, Modern RAG and Multi-Store Context Engineering, and Building a Lean Domain-Specific Agent.
-          </p>
+            <div class="sub-card">
+              <p class="ep-num">Question 02</p>
+              <h3><a id="ep03-q2-link" href="ep03_q2_model_spectrum_economics.html">Open-Weight vs. Proprietary Models Across the Full Model Spectrum</a></h3>
+              <p class="ep-meta">about 25 minutes</p>
+              <p class="ep-summary">
+                Evaluates models through three sequential gates—hard constraints first (privacy, frozen SHA-256 weight audits, latency, licensing), then GPU serving physics and utilization math, then empirical task evaluations—building a five-tier hybrid router spanning classical ML to frontier reasoning.
+              </p>
+              <div class="actions">
+                <a class="btn" href="ep03_q2_model_spectrum_economics.html">Read Question 02</a>
+                <a class="btn secondary" href="ep03_q2_model_spectrum_economics.pdf">Download PDF</a>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <p class="ep-num">Question 03</p>
+              <h3><a id="ep03-q3-link" href="ep03_q3_retail_demand_forecasting.html">Production Retail Demand Forecasting and Honest LLM Scoping</a></h3>
+              <p class="ep-meta">about 10 minutes</p>
+              <p class="ep-summary">
+                Explains why tabular GBDTs, time-series foundation models (TimesFM / BigQuery AI.FORECAST), and count models own reconciled demand quantiles after stockout uncensoring, while language models stay in three backtest-gated sidecars.
+              </p>
+              <div class="actions">
+                <a class="btn" href="ep03_q3_retail_demand_forecasting.html">Read Question 03</a>
+                <a class="btn secondary" href="ep03_q3_retail_demand_forecasting.pdf">Download PDF</a>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <p class="ep-num">Question 04</p>
+              <h3><a id="ep03-q4-link" href="ep03_q4_modern_rag_pairings.html">Modern RAG and Multi-Store Context Engineering</a></h3>
+              <p class="ep-meta">about 9 minutes</p>
+              <p class="ep-summary">
+                Covers the six shifts from naive 500-token vector chunks to modern retrieval (structural parsing, contextual prefaces, inline ACLs, hybrid BM25 + dense RRF, reranking, and section hydration) and five production pairings with SQL, graphs, memory, and prefix-cached long context.
+              </p>
+              <div class="actions">
+                <a class="btn" href="ep03_q4_modern_rag_pairings.html">Read Question 04</a>
+                <a class="btn secondary" href="ep03_q4_modern_rag_pairings.pdf">Download PDF</a>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <p class="ep-num">Question 05</p>
+              <h3><a id="ep03-q5-link" href="ep03_q5_domain_specific_agent.html">Building a Lean, Domain-Specific Agent</a></h3>
+              <p class="ep-meta">about 12 minutes</p>
+              <p class="ep-summary">
+                Equips one lean agent for domain terminology, cross-referenced rules, and conflicting policies via an offline policy compiler, auto-injected defined terms, parameterized DB lookups, deterministic precedence, and an ADK 2.x workflow traced on a prior-authorization example.
+              </p>
+              <div class="actions">
+                <a class="btn" href="ep03_q5_domain_specific_agent.html">Read Question 05</a>
+                <a class="btn secondary" href="ep03_q5_domain_specific_agent.pdf">Download PDF</a>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <p class="ep-num">Question 06</p>
+              <h3><a id="ep03-q6-link" href="ep03_q6_llm_gpu_serving_mechanics.html">How an LLM Actually Runs on a GPU</a></h3>
+              <p class="ep-meta">about 10 minutes · visual companion to Question 02</p>
+              <p class="ep-summary">
+                A visual walkthrough of tokens, VRAM, model weights, numerical precision (FP32 to INT4), KV cache capacity per 1 GB, scaling from 1 to 100 concurrent users across horizontal GPU replicas, and why output tokens cost 4x–8x more than input tokens.
+              </p>
+              <div class="actions">
+                <a class="btn" href="ep03_q6_llm_gpu_serving_mechanics.html">Read Question 06</a>
+                <a class="btn secondary" href="ep03_q6_llm_gpu_serving_mechanics.pdf">Download PDF</a>
+              </div>
+            </div>
+          </div>
         </article>
       </section>
     </main>
