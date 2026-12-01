@@ -20,17 +20,17 @@ class Node:
 
 
 NODES: dict[str, Node] = {n.key: n for n in [
-    Node("ep02", "Design the workflow", "Episode 02", "ep02_designing_agentic_systems.html"),
+    Node("ep02", "Design the workflow", "Episode 02", "ep02_designing_agentic_systems.html", True),
     Node("ep01", "Secure the data path", "Episode 01", "ep01_securing_agent_to_database.html", True),
     Node("lab", "Hands-on lab", "Builds Episode 01 step by step", "ep01_securing_agent_to_database-lab/guide/site/", True),
     Node("arch", "Full architecture view", "Episode 02 in one diagram", "ref/ep02-full-architecture.html"),
     Node("refs", "Reference deep dives", "One page per security stage", "ref/agnostic-architecture.html#other-deep-dives"),
     Node("cheat", "Master cheat sheet", "All questions on one page", "ref/ai-interview-cheat-sheet.html"),
-    Node("q1", "LLM trust", "Question 01", "ep03_q1_enterprise_llm_trust.html", True),
+    Node("q1", "LLM trust", "Question 01", "ep03_q1_enterprise_llm_trust.html"),
     Node("q2", "Model choice", "Question 02", "ep03_q2_model_spectrum_economics.html"),
     Node("q3", "Forecasting", "Question 03", "ep03_q3_retail_demand_forecasting.html"),
-    Node("q4", "Modern RAG", "Question 04", "ep03_q4_modern_rag_pairings.html", True),
-    Node("q5", "Domain agent", "Question 05", "ep03_q5_domain_specific_agent.html", True),
+    Node("q4", "Modern RAG", "Question 04", "ep03_q4_modern_rag_pairings.html"),
+    Node("q5", "Domain agent", "Question 05", "ep03_q5_domain_specific_agent.html"),
     Node("q6", "GPU serving", "Question 06", "ep03_q6_llm_gpu_serving_mechanics.html"),
 ]}
 
@@ -81,9 +81,6 @@ def svg(layout_id: str, width: int, height: int, boxes: dict[str, Box], edges: l
     parts.append(f'<text class="tm-h" x="{hx}" y="{hy}">INTERVIEW QUESTIONS · EPISODE 03</text>')
     for key, box in boxes.items():
         parts.append(node_svg(NODES[key], box, small))
-    lx, ly = legend
-    parts.append(f'<rect class="tm-key" x="{lx}" y="{ly - 9}" width="18" height="11" rx="3"/>'
-                 f'<text class="tm-l" x="{lx + 24}" y="{ly}">outlined = security path, or builds on it</text>')
     parts.append("</svg>")
     return "".join(parts)
 
@@ -100,7 +97,7 @@ def wide() -> str:
         boxes[k] = (20 + i * (qw + qg), 250, qw, 58)
     edges: list[Edge] = [("ep02", "ep01", "data seam"), ("ep01", "lab", "build it"),
                          ("ep02", "arch", ""), ("ep01", "refs", "")]
-    return svg("wide", 880, 350, boxes, edges, heading=(20, 236), legend=(20, 336), small=False)
+    return svg("wide", 880, 322, boxes, edges, heading=(20, 236), legend=(0, 0), small=False)
 
 
 def tall() -> str:
@@ -112,7 +109,7 @@ def tall() -> str:
     for i, k in enumerate(["q1", "q2", "q3", "q4", "q5", "q6"]):
         boxes[k] = (20 + (i % 2) * 166, 428 + (i // 2) * 64, 154, 54)
     edges: list[Edge] = [("ep02", "ep01", "data seam"), ("ep01", "lab", "build it")]
-    return svg("tall", 360, 640, boxes, edges, heading=(20, 416), legend=(20, 628), small=True)
+    return svg("tall", 360, 618, boxes, edges, heading=(20, 416), legend=(0, 0), small=True)
 
 
 def main() -> None:
