@@ -887,7 +887,7 @@
 <body>
 
 <header class="topbar">
-  <a class="brand" id="brand-home-link" href="index.html">All About Agents · Episode 03 · Q6</a>
+  <span class="brand"><a id="brand-home-link" href="index.html" style="color:inherit;text-decoration:none;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:none;">Episode 03</a> · Q6</span>
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
@@ -907,7 +907,7 @@
   <section class="hero" id="intro">
     <div class="hero-card">
       <div class="hero-top">
-        <span class="eyebrow">All About Agents · Episode 03 · Question 06</span>
+        <span class="eyebrow"><a href="index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03</a> · Question 06</span>
         <h1>How an LLM Actually Runs on a GPU</h1>
         <p>A visual walkthrough of data movement across the GPU memory hierarchy—tokens, HBM vs. SRAM, numerical precision, the 4 VRAM pools, Roofline physics, scaling from 1 to 100 concurrent users, and why output tokens cost 4x–8x more than input tokens.</p>
       </div>
@@ -945,6 +945,22 @@
   <section class="sheet" id="content">
     <div class="sheet-b">
       <div class="post-prose">
+
+        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+          <div class="nine-q-head">Quick Refresher · Core GPU Hardware &amp; LLM Serving Terms</div>
+          <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
+            <p style="margin:0 0 8px;">Every diagram and formula in this walkthrough anchors on seven hardware fundamentals (using the <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">NVIDIA H100 SXM5</a> as our reference GPU):</p>
+            <ul style="margin:0;padding-left:20px;">
+              <li><strong>HBM3 Warehouse vs. On-Chip SRAM:</strong> <code>80 GB</code> of high-capacity HBM3 memory (<code>3.35 TB/s</code>) stores weights and KV cache, feeding tiny ultra-fast on-chip SRAM (<code>~50 MB</code>) right next to the Tensor Cores.</li>
+              <li><strong>Ridge Point (<code>295 FLOPs/byte</code>):</strong> The ratio of peak compute (<code>989 TFLOPS</code>) to memory bandwidth (<code>3.35 TB/s</code>); kernels below this ratio wait on HBM bytes.</li>
+              <li><strong>Numerical Precision (<code>FP32</code> / <code>BF16</code> / <code>FP8</code> / <code>INT4</code>):</strong> Bytes per stored weight (<code>4 B</code>, <code>2 B</code>, <code>1 B</code>, <code>~0.55 B</code>); lower precision shrinks VRAM footprint and multiplies decode speed and concurrency.</li>
+              <li><strong>4 VRAM Pools &amp; KV Cache:</strong> GPU memory holds static model weights, dynamic per-user Key/Value attention cache, transient activation buffers, and CUDA/NCCL runtime context.</li>
+              <li><strong>FlashAttention (SRAM Tiling):</strong> Computes exact attention in small SRAM tiles with online softmax, keeping the full <code>O(N²)</code> attention matrix out of slow HBM.</li>
+              <li><strong>PagedAttention &amp; Continuous Batching:</strong> OS-style virtual memory pages for KV cache (cutting waste under <code>4%</code>) paired with iteration-level request scheduling.</li>
+              <li><strong>Prefill vs. Decode:</strong> Parallel prompt reading saturates Tensor Cores (compute-bound), whereas serial token generation streams weights per step (bandwidth-bound), driving <code>4x–8x</code> higher output token pricing.</li>
+            </ul>
+          </div>
+        </div>
 
         <h2 id="sec-1">1. The Two-Box GPU Mental Model &amp; Token-to-Tensor Pipeline</h2>
         <p>
@@ -1660,11 +1676,16 @@
   </section>
 
   <section class="sheet" id="references">
-    <div class="sheet-b">
-      <div class="post-prose">
+    <div class="sheet-h">
+      <div>
+        <span class="sec-badge">Sources</span>
         <h2>References</h2>
         <p>Primary hardware specifications, serving-physics guides, systems papers, live checkpoints, and interactive visualizers cited in this guide.</p>
-        <ul class="ref-list">
+      </div>
+    </div>
+    <div class="sheet-b">
+      <div class="post-prose">
+        <ol class="ref-list">
           <li><a href="https://horace.io/brrr_intro.html" target="_blank" rel="noopener">Making Deep Learning Go Brrrr (Horace He, 2022)</a> — Canonical systems breakdown of Compute, Memory Bandwidth, Overhead, and operator fusion.</li>
           <li><a href="https://jax-ml.github.io/scaling-book/inference/" target="_blank" rel="noopener">How to Scale Your Model — Part 7: Inference (Google DeepMind / JAX Scaling Book, 2025)</a> — Visual rooflines, memory hierarchies, KV-cache math, and multi-chip parallelism.</li>
           <li><a href="https://kipp.ly/transformer-inference-arithmetic/" target="_blank" rel="noopener">Transformer Inference Arithmetic (kipply, 2022)</a> — Step-by-step arithmetic for weight bytes, KV-cache bytes per token, and memory-bandwidth ceilings.</li>
@@ -1684,19 +1705,19 @@
           <li><a href="https://huggingface.co/Qwen/Qwen3-8B/tree/main" target="_blank" rel="noopener">Qwen3-8B Live Checkpoint Files (Hugging Face)</a> — Real-world sharded <code>.safetensors</code> weights and configuration files.</li>
           <li><a href="https://bbycroft.net/llm" target="_blank" rel="noopener">LLM Visualization (Brendan Bycroft)</a> — Interactive 3D walkthrough of every matrix multiply inside a transformer.</li>
           <li><a href="https://www.3blue1brown.com/lessons/gpt" target="_blank" rel="noopener">But what is a GPT? Visual Intro to Transformers (3Blue1Brown)</a> — Visual intuition for embeddings, weights, and attention.</li>
-        </ul>
+        </ol>
+        <div class="back-home">
+          <a href="ep03_foundational_questions.html">← Episode 03 · Foundational Questions</a>
+          &nbsp;·&nbsp;
+          <a href="index.html">All About Agents Home</a>
+          &nbsp;·&nbsp;
+          <a href="ep03_q2_model_spectrum_economics.html">Back to Question 02</a>
+          &nbsp;·&nbsp;
+          <a href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>
+        </div>
       </div>
     </div>
   </section>
-
-  <footer class="foot">
-    <div class="foot-links">
-      <a href="https://evekhm.github.io/all-about-agents/#interview-label">← All About Agents · AI System Design Interviews</a>
-      <a href="ep03_q2_model_spectrum_economics.html">Back to Question 02 · Model Spectrum &amp; Economics</a>
-      <a href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>
-    </div>
-    <p>All About Agents · Episode 03 · Question 06 — GPU Serving Mechanics</p>
-  </footer>
 
 </main>
 

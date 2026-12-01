@@ -696,6 +696,22 @@
           <li><strong>Optional exercise (Envoy prerequisites, ~35 min):</strong> if you are new to Envoy Proxy, run the three local Docker Compose exercises in <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/docs/envoy_lessons/README.md" target="_blank" rel="noopener">Envoy Prerequisites for Episode 01</a> and read <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/docs/02_ENVOY_AND_AGENT_GATEWAY_MECHANICS.md" target="_blank" rel="noopener">Envoy &amp; Agent Gateway Mechanics</a> before diving into the sidecar and gateway stages.</li>
         </ul>
 
+        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+          <div class="nine-q-head">Quick Refresher · Core Agent-to-Database Security Concepts</div>
+          <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
+            <p style="margin:0 0 8px;">This episode builds around seven security primitives that separate an AI agent from direct database access:</p>
+            <ul style="margin:0;padding-left:20px;">
+              <li><strong>Workload Identity &amp; SPIFFE:</strong> Cryptographic, short-lived certificates proving which service is calling, eliminating static API keys and database passwords.</li>
+              <li><strong>On-Behalf-Of (OBO) Token Exchange:</strong> Short-lived OAuth 2.0 tokens carrying both the human caller's identity and the agent's workload identity down to the database boundary.</li>
+              <li><strong>Parameterized Tool Server (MCP):</strong> A deterministic API boundary exposing vetted, typed operations (such as <code>get_order_status</code>) so the model calls approved tools with validated arguments.</li>
+              <li><strong>Row- &amp; Column-Level Security (RLS / CLS):</strong> Database-enforced access rules that filter rows by the authenticated caller's tenant or user ID and mask restricted columns automatically.</li>
+              <li><strong>Ingress &amp; Egress Gateways (Model Armor / DLP):</strong> Inline inspection layers that block prompt-injection payloads on the way in and redact sensitive PII on the way out.</li>
+              <li><strong>Private Service Connect (PSC) &amp; VPC-SC:</strong> Private network routing and data-perimeter controls that keep database traffic off the public internet and stop exfiltration across project boundaries.</li>
+              <li><strong>Idempotent Writes &amp; Audit Trace:</strong> Request keys and tamper-evident logs that prevent duplicate mutations on retries and link every database query back to a human request.</li>
+            </ul>
+          </div>
+        </div>
+
         <div class="scenario-callout">
           <strong>The Scenario:</strong> Imagine we have an internal customer database (<code>customers</code> and <code>orders</code>) and we want an AI agent to assist users by answering questions from that data—for example, a customer asking: <em>"What is the current status of my order ORD-104?"</em>
         </div>
@@ -6249,8 +6265,8 @@ Authorization: Bearer &lt;Token_obo_or_KMS_Context_JWT&gt;
   <section class="sheet" id="references">
     <div class="sheet-h">
       <div>
-        <span class="sec-badge">Bibliography &amp; Standards Index · Primary Sources</span>
-        <h2>References, Security Taxonomies &amp; Open Standards</h2>
+        <span class="sec-badge">Sources</span>
+        <h2>References</h2>
         <p>Complete list of industry taxonomies, IETF/CNCF/W3C specifications, research papers, and Google Cloud documentation cited across this episode.</p>
       </div>
     </div>

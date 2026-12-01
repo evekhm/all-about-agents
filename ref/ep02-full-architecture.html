@@ -1197,7 +1197,7 @@
             As the entry node of the single worker process, the Guard executes three transactional checks against the <strong>Coordination store</strong> before any model runs:
             (1) reads the operator <strong>kill switch</strong> flag—if tripped for that repo or globally, marks the case <code>PARKED</code> and sends <code>ack</code> so work pauses cleanly and resumes when cleared;
             (2) counts distinct repositories failing over a <strong>5-minute sliding window</strong>—if 5 or more fail together, trips the <strong>storm breaker</strong>, pauses automated PRs for 15 minutes, and pages on-call once;
-            (3) atomically claims the <code>(repo, failure_fingerprint)</code> row as <code>IN_PROGRESS</code> with a <strong>120-second expiring lease</strong> (renewed every 30 seconds by worker heartbeats) and increments a monotonic <strong>fencing token</strong>. Duplicate or already-finished rows record <code>SKIPPED</code> and send <code>ack</code>.
+            (3) atomically claims the <code>(repo, failure_fingerprint)</code> row as <code>IN_PROGRESS</code> with a <strong>120-second expiring lease</strong> (renewed every 30 seconds by worker heartbeats) and increments a monotonic <strong>fencing token</strong>. Duplicate or already-finished rows record <code>SKIPPED</code> and send <code>ack</code>. A sweeper re-enqueues rows whose lease expired before a terminal exit, so a case whose worker crashed is reclaimed even when the queue redelivered its event while the old lease was still live (update, December 1, 2026).
           </p>
         </div>
       </div>

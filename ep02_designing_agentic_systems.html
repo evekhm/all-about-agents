@@ -908,6 +908,9 @@
       </div>
     </div>
     <div class="sheet-b">
+      <div class="update-note" id="update-note" style="margin:0 0 20px;padding:12px 16px;border:1px solid var(--line-2);border-left:4px solid var(--amber);border-radius:8px;background:var(--amber-soft);font-size:14.5px;line-height:1.55;">
+        <b>Update note · December 1, 2026.</b> Clarified how a crashed worker's case is recovered (<a href="#q6"><em>Question 6</em></a> and <a href="#tbl-4"><em>Table 4</em></a>). When a worker crashes, the queue can redeliver its event while the 120-second lease is still live; the Guard treats that redelivery as a duplicate and acks it, so the case would wait forever once the lease expires. The sweeper that re-enqueues <code>PARKED</code> rows now also re-enqueues rows whose lease expired before a terminal exit, so another worker reclaims the case with a new fencing token.
+      </div>
       <div class="diagram-frame" id="fig-hero-banner" style="margin-bottom:20px;">
         <img src="ref/ep02-hero-banner.png" alt="From a black-box agent sequence to the 4-block hybrid architecture" style="width:100%;height:auto;display:block;border-radius:8px;">
         <div class="fig-caption"><span>Overview — Moving from an initial black-box agent sequence to the 4-block hybrid architecture.</span></div>
@@ -922,6 +925,22 @@
         <p>
           We will walk through one example of such a system, starting from the simplest whiteboard sketch.
         </p>
+        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+          <div class="nine-q-head">Quick Refresher · Core Event-Driven Agent Concepts</div>
+          <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
+            <p style="margin:0 0 8px;">This episode builds around seven distributed-systems primitives for reliable asynchronous agent workflows:</p>
+            <ul style="margin:0;padding-left:20px;">
+              <li><strong>Pointer Events &amp; Terminal Ack:</strong> Queue messages carry only a case ID and commit SHA (pulling heavy logs from storage on demand) and acknowledge completion only after durable state is committed.</li>
+              <li><strong>Transactional Locks &amp; Fencing Tokens:</strong> Per-repository leases with monotonically increasing epoch numbers so a stalled worker waking up late can never overwrite a newer worker's state.</li>
+              <li><strong>Storm Breakers &amp; Kill Switch:</strong> Automated blast-radius circuits that pause agent runs when failure rates spike across multiple repositories, paired with an operator kill switch.</li>
+              <li><strong>Dual-LLM Separation:</strong> Splitting untrusted log reading (Quarantined LLM with zero write tools) from validated planning and execution (Privileged LLM behind deterministic gates).</li>
+              <li><strong>Typed Context Contracts:</strong> Structured JSON handoffs between stages with explicit schemas and token budgets, keeping every agent step auditable and bounded.</li>
+              <li><strong>Credential-Free Sandbox:</strong> Isolated ephemeral containers with read-only repo snapshots and zero GitHub or cloud credentials where proposed patches compile and run tests.</li>
+              <li><strong>Replay Evals:</strong> Deterministic regression harnesses that re-run recorded production failure traces against prompt, model, or harness changes before rollout.</li>
+            </ul>
+          </div>
+        </div>
+
         <div class="scenario-callout">
           <strong>Scenario:</strong> Design a self-healing code repository system with three agents: an agent that detects issues, an agent that suggests a fix, and an agent that opens a pull request with the fix. It handles <code>10,000</code> deployments a day across <code>20</code> to <code>30</code> repositories, where <code>1%</code> of deployments fail.
         </div>
@@ -1195,7 +1214,7 @@
         <div class="q3">
           <div class="a"><span class="lab">Skip it and…</span><ul><li><code>ack</code> on receipt: in-flight work vanishes when a worker crashes.</li><li>Permanent lock without expiry: the case stays stuck in <code>IN_PROGRESS</code> forever.</li></ul></div>
           <div class="b"><span class="lab">Decide</span><ul><li>Send <code>ack</code> only at a terminal exit after state is recorded.</li><li>Claim the row with an expiring <strong>lease</strong> renewed on a heartbeat, and verify its monotonic <strong>fencing token</strong> right before any external write.</li></ul></div>
-          <div class="c"><span class="lab">In the self-healing repo</span><ul><li>120-second lease renewed every 30 seconds; after an unacknowledged failure the queue redelivers the event.</li><li>Fencing token checked right before opening the draft PR.</li></ul></div>
+          <div class="c"><span class="lab">In the self-healing repo</span><ul><li>120-second lease renewed every 30 seconds; after an unacknowledged failure the queue redelivers the event.</li><li>A sweeper re-enqueues rows whose lease expired before a terminal exit, which recovers the case when the redelivery arrived while the crashed worker's lease was still live (see the <a href="#update-note">update note</a>).</li><li>Fencing token checked right before opening the draft PR.</li></ul></div>
         </div>
       </div>
       <div class="post-prose" style="margin-top:18px;">
@@ -1697,7 +1716,7 @@
               <tr><td><b>Triggers</b></td><td>External</td><td>Signals arrive from separate systems in incompatible formats.</td><td>Emits raw webhook, alert, or user events whenever an upstream condition fires.</td><td>CI failure, canary rollout alert, or monitoring alarm across 20–30 repositories.</td></tr>
               <tr><td><b>Receiver</b></td><td>Plain code</td><td>Senders time out on slow runs, and open endpoints accept spoofed noise.</td><td>Authenticates sender, drops noise, hashes duplicate key, enqueues pointer event, replies <code>200</code>.</td><td>Webhook receiver verifies HMAC/OIDC, hashes <code>failure_<wbr>fingerprint</code>, publishes <code>FailureEvent</code>.</td></tr>
               <tr><td><b>Queue</b></td><td>Queue</td><td>Bursts drop events, and crashes lose work if items are deleted on receipt.</td><td>Buffers items, retries with backoff + DLQ, and deletes an item only on terminal or <code>PARKED</code> <code>ack</code>.</td><td>Holds <code>FailureEvent</code> until a terminal exit (<code>COMPLETED</code>, <code>SKIPPED</code>, <code>ESCALATED</code>) or <code>PARKED</code>; DLQ after 5 failed deliveries.</td></tr>
-              <tr><td><b>Guard</b></td><td>Plain code</td><td>Duplicate events spawn duplicate runs; shared outages flood every target.</td><td>Checks kill switch and short-window storm count, then atomically claims a case lease.</td><td>Pauses if 5+ repos fail in 5 min; if a case is already leased, a duplicate is acked and dropped without altering the live row (duplicates of finished cases are acked as <code>SKIPPED</code>; the row is unchanged); claims a 120-second lease in the coordination database.</td></tr>
+              <tr><td><b>Guard</b></td><td>Plain code</td><td>Duplicate events spawn duplicate runs; shared outages flood every target.</td><td>Checks kill switch and short-window storm count, then atomically claims a case lease.</td><td>Pauses if 5+ repos fail in 5 min; if a case is already leased, a duplicate is acked and dropped without altering the live row (duplicates of finished cases are acked as <code>SKIPPED</code>; the row is unchanged); claims a 120-second lease in the coordination database. A sweeper re-enqueues cases whose lease expired before a terminal exit.</td></tr>
               <tr><td><b>Quarantined LLM</b></td><td>LLM (1 call, 0 tools)</td><td>Untrusted external text can carry prompt injections aimed at tools.</td><td>Single toolless call (no shared conversation history) emitting a strict schema; raw text stops here.</td><td><strong>Agent 1 · Detect:</strong> ≤100 screened log lines → <code>IncidentReport</code> (or <code>flaky</code> / <code>unknown</code> → escalate).</td></tr>
               <tr><td><b>Privileged LLM + Sandbox 1</b></td><td>LLM loop + sandbox</td><td>Open-ended investigation requires iterative exploration, yet untrusted code risks credential theft.</td><td>Step/time-capped loop whose tools run in a container with zero network and zero credentials.</td><td><strong>Agent 2 · Suggest fix:</strong> search, read, patch, and local test in Sandbox 1 → <code>ProposedPatch</code>.</td></tr>
               <tr><td><b>Verifier + Sandbox 2</b></td><td>Plain code + sandbox</td><td>Models misgrade their own work and can game checks by deleting tests.</td><td>Re-verifies candidate output in a fresh sandbox against domain &amp; policy rules; caps total attempts.</td><td>Fresh Sandbox 2 confirms pre-patch failure, re-runs full pytest, blocks protected paths/deleted tests, caps total attempts at <code>3</code> (up to 2 retries).</td></tr>
@@ -2371,7 +2390,7 @@ agentic_workflow = Workflow(
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <ul>
+        <ol class="ref-list">
           <li>Cemri et al., <a href="https://arxiv.org/abs/2503.13657" target="_blank" rel="noopener">Why Do Multi-Agent LLM Systems Fail?</a> (arXiv:2503.13657), March 17, 2025. A taxonomy of specification, coordination, and verification failures across multi-agent traces.</li>
           <li>Anthropic, <a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Building Effective Agents</a>, December 19, 2024. Distinguishing deterministic workflows from open-ended agents, evaluator-optimizer loops, and tool interface design.</li>
           <li>Anthropic, <a href="https://www.anthropic.com/research/multi-agent-research-system" target="_blank" rel="noopener">How We Built Our Multi-Agent Research System</a>, June 13, 2025. Effort scaling, context isolation across subagents, and production reliability lessons.</li>
@@ -2383,7 +2402,7 @@ agentic_workflow = Workflow(
           <li>Debenedetti et al., <a href="https://arxiv.org/abs/2503.18813" target="_blank" rel="noopener">Defeating Prompt Injections by Design (CaMeL)</a> (arXiv:2503.18813), March 24, 2025. Capability-tracked control and data flow between a Quarantined LLM and a Privileged LLM inside a deterministic interpreter.</li>
           <li>Chen et al., <a href="https://arxiv.org/abs/2107.03374" target="_blank" rel="noopener">Evaluating Large Language Models Trained on Code</a> (arXiv:2107.03374), July 7, 2021. Defines the functional <code>pass@k</code> benchmark metric across <code>k</code> candidate code-generation attempts.</li>
           <li><a href="ep01_securing_agent_to_database.html">Episode 01 — Securing the Agent-to-Database Connection</a> (including <a href="ep01_securing_agent_to_database.html#dual-llm-history-bleed">Dual-LLM shared-history isolation with <code>include_contents="none"</code></a>). The nine defense layers securing the enterprise tool and database wire inside this blueprint.</li>
-        </ul>
+        </ol>
       </div>
     </div>
   </section>

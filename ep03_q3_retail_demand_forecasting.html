@@ -867,7 +867,7 @@
 <body>
 
 <header class="topbar">
-  <a class="brand" id="brand-home-link" href="index.html">All About Agents · Episode 03 · Q3</a>
+  <span class="brand"><a id="brand-home-link" href="index.html" style="color:inherit;text-decoration:none;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:none;">Episode 03</a> · Q3</span>
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
@@ -886,7 +886,7 @@
   <section class="hero" id="intro">
     <div class="hero-card">
       <div class="hero-top">
-        <span class="eyebrow">All About Agents · Episode 03 · Question 03</span>
+        <span class="eyebrow"><a href="index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03</a> · Question 03</span>
         <h1>Production Retail Demand Forecasting and Honest LLM Scoping</h1>
         <p>A retail stakeholder asks if a language model can forecast store-level SKU demand; we cover how retail forecasting works from the ground up and place each model family where it excels.</p>
       </div>
@@ -916,6 +916,22 @@
         <p>
           Retail demand forecasting predicts future unit demand across a massive three-dimensional panel (<code>Store × SKU × Day</code> or Week) spanning tens of thousands of products across hundreds or thousands of locations. Every downstream physical decision depends on those numbers: automated vendor purchase orders, distribution-center pallet allocation, store labor scheduling, and perishable markdowns. Four domain mechanics explain why specialized tabular and time-series models own the numerical core.
         </p>
+
+        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+          <div class="nine-q-head">Quick Refresher · Core Retail Forecasting Concepts</div>
+          <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
+            <p style="margin:0 0 8px;">This guide builds around seven core forecasting concepts that govern store-level SKU demand systems:</p>
+            <ul style="margin:0;padding-left:20px;">
+              <li><strong>Stockout Uncensoring:</strong> Separating true customer demand from zero-sales days caused by empty shelves, so models avoid training on artificially depressed numbers.</li>
+              <li><strong>Quantile Forecasts (<code>P50</code> / <code>P90</code> / <code>P95</code>) &amp; Pinball Loss:</strong> Predicting demand distributions calibrated to asymmetric stockout vs. overstock costs.</li>
+              <li><strong>Hierarchical Reconciliation:</strong> Keeping SKU, store, region, and category forecasts mathematically coherent so sub-level sums match top-level totals.</li>
+              <li><strong>Tabular GBDTs (<code>LightGBM</code> / <code>XGBoost</code>):</strong> Gradient-boosted decision trees that excel on dense structured covariates like prices, promotions, holidays, and weather.</li>
+              <li><strong>Time-Series Foundation Models (<code>TimesFM</code> / <code>BigQuery AI.FORECAST</code>):</strong> Pretrained univariate and covariate-aware forecasting models for rapid cold-start baselines across new SKUs or stores.</li>
+              <li><strong>Count Models (Tweedie / Negative Binomial):</strong> Statistical loss families suited to intermittent, zero-heavy slow-moving SKUs.</li>
+              <li><strong>Backtest-Gated LLM Sidecars:</strong> Scoped language-model workflows that extract structured event signals from unstructured text or explain forecast variances, promoted only when rolling backtests improve accuracy.</li>
+            </ul>
+          </div>
+        </div>
 
         <h2 id="sec-1">1. The Four Mechanics That Define Retail Demand</h2>
         <ul>
@@ -1219,9 +1235,11 @@
           <li>Tan et al., <a href="https://arxiv.org/abs/2406.16964" target="_blank" rel="noopener">Are Language Models Actually Useful for Time Series Forecasting?</a> (arXiv:2406.16964), June 22, 2024 (NeurIPS 2024). Ablation benchmarks showing text-LLM backbones add compute overhead without outperforming lightweight time-series architectures.</li>
         </ol>
         <div class="back-home">
-          <a href="https://evekhm.github.io/all-about-agents/#interview-label">← All About Agents · AI System Design Interviews</a>
+          <a href="ep03_foundational_questions.html">← Episode 03 · Foundational Questions</a>
           &nbsp;·&nbsp;
-          <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>
+          <a href="index.html">All About Agents Home</a>
+          &nbsp;·&nbsp;
+          <a href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>
         </div>
       </div>
     </div>

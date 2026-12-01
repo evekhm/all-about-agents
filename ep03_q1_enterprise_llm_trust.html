@@ -895,7 +895,7 @@
 <body>
 
 <header class="topbar">
-  <a class="brand" id="brand-home-link" href="index.html">All About Agents · Episode 03 · Q1</a>
+  <span class="brand"><a id="brand-home-link" href="index.html" style="color:inherit;text-decoration:none;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:none;">Episode 03</a> · Q1</span>
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
@@ -914,7 +914,7 @@
   <section class="hero" id="intro">
     <div class="hero-card">
       <div class="hero-top">
-        <span class="eyebrow">All About Agents · Episode 03 · Question 01</span>
+        <span class="eyebrow"><a href="index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03</a> · Question 01</span>
         <h1>Making an LLM Trustworthy for an Enterprise Customer</h1>
         <p>How far we can see into a model's reasoning traces, what "black box" means to a customer beyond latent activations, and the system layers that make an LLM solution transparent.</p>
       </div>
@@ -940,6 +940,21 @@
   <section class="sheet" id="content">
     <div class="sheet-b">
       <div class="post-prose">
+
+        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+          <div class="nine-q-head">Quick Refresher · Core Enterprise LLM Trust Concepts</div>
+          <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
+            <p style="margin:0 0 8px;">This guide builds around six concepts that separate model introspection from production enterprise governance:</p>
+            <ul style="margin:0;padding-left:20px;">
+              <li><strong>Thought Summaries vs. Raw Thinking Tokens:</strong> User-facing reasoning summaries produced by models during inference; helpful for debugging, yet still post-hoc text that requires independent verification.</li>
+              <li><strong>Circuit Tracing (Mechanistic Interpretability):</strong> Offline research tooling that maps internal feature activations across transformer layers to study model behavior in the lab.</li>
+              <li><strong>Zero Data Retention (ZDR) &amp; CMEK:</strong> Contractual and cryptographic guarantees ensuring customer prompts and outputs stay out of vendor training sets and remain encrypted with customer-managed keys.</li>
+              <li><strong>Grounded Attribution &amp; Faithfulness:</strong> Linking every generated claim to retrieved source spans and verifying that the output stays consistent with the cited evidence.</li>
+              <li><strong>Deterministic Policy Engine ("Model Reads, Code Decides"):</strong> Placing hard eligibility rules, numeric thresholds, and approval gates in versioned code while the model extracts structured signals from unstructured text.</li>
+              <li><strong><code>pass^k</code> Reliability &amp; Golden Sets:</strong> Measuring the probability that an agent succeeds across <code>k</code> repeated runs on a curated domain benchmark before shipping changes.</li>
+            </ul>
+          </div>
+        </div>
 
         <h2 id="sec-1">1. Tracing a Model's Reasoning: What You Can and Cannot See</h2>
         <p>
@@ -1812,7 +1827,11 @@
           <li>Deloitte, <a href="https://deloitte.com/us/en/industries/life-sciences-health-care/blogs/health-care/ai-could-help-health-plans-simplify-prior-auth-comply-with-regs.html" target="_blank" rel="noopener">AI Could Help Health Plans Simplify Prior Auth, Comply With Regs</a>, January 15, 2026. Covers federal prior-authorization turnaround rules and Medicare's WISeR pilot reserving denials for clinicians.</li>
         </ol>
         <div class="back-home">
-          <a href="https://evekhm.github.io/all-about-agents/#interview-label">← All About Agents · AI System Design Interviews</a>
+          <a href="ep03_foundational_questions.html">← Episode 03 · Foundational Questions</a>
+          &nbsp;·&nbsp;
+          <a href="index.html">All About Agents Home</a>
+          &nbsp;·&nbsp;
+          <a href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>
         </div>
       </div>
     </div>

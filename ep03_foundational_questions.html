@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PJLS85V2"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+<meta charset="UTF-8">
+<meta name="author" content="Eva Khmelinskaya">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Episode 03 · Foundational Questions in Enterprise AI System Design — All About Agents</title>
+<meta name="description" content="Foundational enterprise AI system-design guides covering LLM trust, model spectrum economics, retail demand forecasting, modern RAG, lean domain-specific agents, and GPU serving mechanics.">
+<meta property="og:title" content="Episode 03 · Foundational Questions in Enterprise AI System Design">
+<meta property="og:description" content="Six foundational guides on enterprise AI system design, architecture trade-offs, and GPU serving mechanics.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://evekhm.github.io/all-about-agents/ep03_foundational_questions.html">
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --panel: #ffffff;
+    --panel-2: #f1f5f9;
+    --ink: #0f172a;
+    --muted: #475569;
+    --dim: #64748b;
+    --line: #cbd5e1;
+    --line-2: #e2e8f0;
+    --accent: #0369a1;
+    --accent-ink: #ffffff;
+    --accent-hover: #075985;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 28px rgba(15, 23, 42, 0.06);
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09131c;
+      --panel: #0e1c2a;
+      --panel-2: #132536;
+      --ink: #ecf3fb;
+      --muted: #b5c9de;
+      --dim: #7f9ab5;
+      --line: #21405c;
+      --line-2: #183149;
+      --accent: #5fd4ff;
+      --accent-ink: #06202e;
+      --accent-hover: #8be0ff;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:hover { color: var(--accent-hover); }
+  a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+  .crumb {
+    padding: 28px 0 0;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .crumb a { text-decoration: none; font-weight: 600; }
+
+  .masthead { padding: 28px 0 32px; }
+  .ep-num { margin: 0 0 8px; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); }
+  .masthead h1 {
+    margin: 0 0 12px;
+    font-size: clamp(30px, 5vw, 42px);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+  .ep-meta { margin: 0 0 18px; font-family: var(--mono); font-size: 13px; color: var(--dim); }
+  .lede {
+    margin: 0 0 22px;
+    max-width: 720px;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 22px; }
+  .btn {
+    display: inline-block;
+    padding: 12px 20px;
+    border: 1.5px solid var(--accent);
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 15.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  }
+  .btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-ink); transform: translateY(-1px); }
+  .btn.secondary { background: transparent; color: var(--accent); }
+  .btn.secondary:hover { background: var(--panel-2); color: var(--accent-hover); }
+
+  .sub-list { display: flex; flex-direction: column; gap: 16px; }
+  .sub-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px 28px;
+    box-shadow: var(--shadow);
+  }
+  .sub-card .ep-num { margin: 0 0 4px; font-size: 12px; }
+  .sub-card h2 { margin: 0 0 4px; font-size: 21px; line-height: 1.3; letter-spacing: -0.01em; }
+  .sub-card h2 a { color: var(--ink); text-decoration: none; }
+  .sub-card h2 a:hover { color: var(--accent); }
+  .sub-card .ep-meta { margin: 0 0 10px; font-size: 12.5px; }
+  .sub-card .ep-summary { margin: 0 0 16px; font-size: 15.5px; line-height: 1.6; color: var(--muted); }
+  .sub-card .actions { margin: 0; }
+  .sub-card .btn { padding: 8px 14px; font-size: 14px; }
+
+  footer {
+    margin-top: 56px;
+    padding: 24px 0 56px;
+    border-top: 1px solid var(--line-2);
+    font-size: 14px;
+    color: var(--dim);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+  }
+
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .sub-card { padding: 20px 18px; }
+    .btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="index.html">← All About Agents</a>
+    </nav>
+
+    <header class="masthead">
+      <p class="ep-num">Episode 03 · Topic: AI System Design Interviews</p>
+      <h1>Foundational Questions in Enterprise AI System Design</h1>
+      <p class="ep-meta">November 2026 · Questions 01–06 live · By Eva Khmelinskaya</p>
+      <p class="lede">
+        This episode answers foundational AI system-design questions across six guides: making a language model trustworthy, choosing across the full model spectrum, retail demand forecasting, modern RAG and multi-store context engineering, building a lean domain-specific agent, and how an LLM runs on a GPU.
+      </p>
+      <div class="actions" style="margin-bottom:0;">
+        <a class="btn secondary" id="ep03-cheat-btn" href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="sub-list">
+        <article class="sub-card">
+          <p class="ep-num">Question 01</p>
+          <h2><a id="ep03-q1-link" href="ep03_q1_enterprise_llm_trust.html">Making an LLM Trustworthy for an Enterprise Customer</a></h2>
+          <p class="ep-meta">about 25 minutes</p>
+          <p class="ep-summary">
+            Starts inside the model—what thought summaries, raw thinking tokens, and activation-level circuit tracing can and cannot prove—then maps the nine stakeholder concerns to seven checkable system layers on Google Cloud and walks through a regulated prior-authorization workflow where the model reads, code decides, and a clinician owns every denial.
+          </p>
+          <div class="actions">
+            <a class="btn" href="ep03_q1_enterprise_llm_trust.html">Read Question 01</a>
+            <a class="btn secondary" href="ep03_q1_enterprise_llm_trust.pdf">Download PDF</a>
+            <a class="btn secondary" id="ep03-q1-medium-btn" href="https://medium.com/@evekhm/making-an-llm-trustworthy-for-an-enterprise-customer-952c98e65ede" target="_blank" rel="noopener">Read on Medium</a>
+          </div>
+        </article>
+
+        <article class="sub-card">
+          <p class="ep-num">Question 02</p>
+          <h2><a id="ep03-q2-link" href="ep03_q2_model_spectrum_economics.html">Open-Weight vs. Proprietary Models Across the Full Model Spectrum</a></h2>
+          <p class="ep-meta">about 30 minutes</p>
+          <p class="ep-summary">
+            Evaluates models through three sequential gates—hard constraints first (privacy, frozen SHA-256 weight audits, latency, licensing), then GPU serving physics and utilization math, then empirical task evaluations—building a five-tier hybrid router spanning classical ML to frontier reasoning.
+          </p>
+          <div class="actions">
+            <a class="btn" href="ep03_q2_model_spectrum_economics.html">Read Question 02</a>
+            <a class="btn secondary" href="ep03_q2_model_spectrum_economics.pdf">Download PDF</a>
+          </div>
+        </article>
+
+        <article class="sub-card">
+          <p class="ep-num">Question 03</p>
+          <h2><a id="ep03-q3-link" href="ep03_q3_retail_demand_forecasting.html">Production Retail Demand Forecasting and Honest LLM Scoping</a></h2>
+          <p class="ep-meta">about 12 minutes</p>
+          <p class="ep-summary">
+            Explains why tabular GBDTs, time-series foundation models (TimesFM / BigQuery AI.FORECAST), and count models own reconciled demand quantiles after stockout uncensoring, while language models stay in three backtest-gated sidecars.
+          </p>
+          <div class="actions">
+            <a class="btn" href="ep03_q3_retail_demand_forecasting.html">Read Question 03</a>
+            <a class="btn secondary" href="ep03_q3_retail_demand_forecasting.pdf">Download PDF</a>
+          </div>
+        </article>
+
+        <article class="sub-card">
+          <p class="ep-num">Question 04</p>
+          <h2><a id="ep03-q4-link" href="ep03_q4_modern_rag_pairings.html">Modern RAG and Multi-Store Context Engineering</a></h2>
+          <p class="ep-meta">about 40 minutes</p>
+          <p class="ep-summary">
+            Covers the six shifts from naive 500-token vector chunks to modern retrieval (structural parsing, contextual prefaces, inline ACLs, hybrid BM25 + dense RRF, reranking, and section hydration) and five production pairings with SQL, graphs, memory, and prefix-cached long context.
+          </p>
+          <div class="actions">
+            <a class="btn" href="ep03_q4_modern_rag_pairings.html">Read Question 04</a>
+            <a class="btn secondary" href="ep03_q4_modern_rag_pairings.pdf">Download PDF</a>
+          </div>
+        </article>
+
+        <article class="sub-card">
+          <p class="ep-num">Question 05</p>
+          <h2><a id="ep03-q5-link" href="ep03_q5_domain_specific_agent.html">Building a Lean, Domain-Specific Agent</a></h2>
+          <p class="ep-meta">about 20 minutes</p>
+          <p class="ep-summary">
+            Equips one lean agent for domain terminology, cross-referenced rules, and conflicting policies via an offline policy compiler, auto-injected defined terms, parameterized DB lookups, deterministic precedence, and an ADK 2.x workflow traced on a prior-authorization example.
+          </p>
+          <div class="actions">
+            <a class="btn" href="ep03_q5_domain_specific_agent.html">Read Question 05</a>
+            <a class="btn secondary" href="ep03_q5_domain_specific_agent.pdf">Download PDF</a>
+          </div>
+        </article>
+
+        <article class="sub-card">
+          <p class="ep-num">Question 06</p>
+          <h2><a id="ep03-q6-link" href="ep03_q6_llm_gpu_serving_mechanics.html">How an LLM Actually Runs on a GPU</a></h2>
+          <p class="ep-meta">about 20 minutes · visual companion to Question 02</p>
+          <p class="ep-summary">
+            A visual walkthrough of data movement across the GPU memory hierarchy—tokens, HBM vs. SRAM, numerical precision (FP32 to INT4), the 4 VRAM pools, FlashAttention, Roofline physics, scaling from 1 to 100 concurrent users, and why output tokens cost 4x–8x more than input tokens.
+          </p>
+          <div class="actions">
+            <a class="btn" href="ep03_q6_llm_gpu_serving_mechanics.html">Read Question 06</a>
+            <a class="btn secondary" href="ep03_q6_llm_gpu_serving_mechanics.pdf">Download PDF</a>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <footer>
+      <span>© 2026 Eva Khmelinskaya</span>
+      <span><a href="index.html">All About Agents</a> · <a id="repo-link" href="https://github.com/evekhm/all-about-agents">Source on GitHub</a></span>
+    </footer>
+  </div>
+</body>
+</html>
