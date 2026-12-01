@@ -935,6 +935,9 @@
           A language model can answer from two places. The first is what it learned during training, stored in its weights. Researchers call this <strong>parametric memory</strong>: it is fixed at a training cutoff, it keeps no record of where a fact came from, and it holds nothing from a company's private documents. The second is an external index that the system searches when a question arrives, called <strong>non-parametric memory</strong>. Retrieval-Augmented Generation combines the two: the system first finds the passages most likely to contain the answer, places them in the prompt, and asks the model to answer from that evidence.
         </p>
         <p>
+          Placing passages in the prompt works because of <strong>in-context learning</strong>. With GPT-3, <a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">Brown et al. (2020)</a> showed that a large model can pick up a task from instructions and examples written in the prompt, with no gradient updates or fine-tuning. RAG uses the same ability for facts: the model reads the retrieved passages at question time, and its weights stay unchanged. Fine-tuning works the other way, by changing the weights through more training. The two solve different problems. Fine-tuning teaches stable behavior, such as a domain's shorthand or a strict output format. Retrieval supplies facts that change, that need a citation, or that only some users may see. Many production systems use both (<em>Table 2</em>, Pairing 4).
+        </p>
+        <p>
           The term comes from <a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Lewis et al. (2020)</a> at Facebook AI Research, who paired a dense passage retriever with a sequence-to-sequence generator and improved factual accuracy on knowledge-intensive tasks. In the same year, Google's <a href="https://arxiv.org/abs/2002.08909" target="_blank" rel="noopener">REALM</a> trained the retriever and the language model together, and <a href="https://arxiv.org/abs/2004.04906" target="_blank" rel="noopener">Dense Passage Retrieval (DPR)</a> showed that learned embeddings could find answer passages more reliably than BM25 keyword search on open-domain questions.
         </p>
         <p>Every RAG system has two halves (<em>Figure 1</em>):</p>
@@ -1006,6 +1009,28 @@
   </div>
 </div>
 
+        <p>
+          The prompt itself is plain text. A typical grounded prompt puts the instructions first, the retrieved passages next, and the question last. This order also suits the prompt cache and the context-rot findings in Section 3, because the stable part comes first and the question sits at the end.
+        </p>
+        <div class="code-card">
+          <div class="code-title">A Minimal Grounded Prompt</div>
+<pre><span class="hl-k">INSTRUCTIONS</span>
+You answer HR questions for Cymbal employees.
+Use only the passages below, and cite the passage ID after each claim, for example [P2].
+If the passages do not contain the answer, reply: <span class="hl-s">"I can't find this in the HR documents."</span>
+
+<span class="hl-k">PASSAGES</span>
+<span class="hl-c">[P1] HR Policy 4.2 · updated 2026-09-01</span>
+Employees accrue 1.5 vacation days per month of service.
+<span class="hl-c">[P2] HR Policy 4.3 · updated 2026-09-01</span>
+Up to 10 unused vacation days carry over into the next calendar year.
+
+<span class="hl-k">QUESTION</span>
+How many vacation days can I carry into next year?</pre>
+        </div>
+        <p>
+          An instruction such as "use only the passages" is a request, and models follow it unevenly when the passages disagree with what they learned in training. <a href="https://arxiv.org/abs/2305.13300" target="_blank" rel="noopener">Xie et al. (2023)</a> found that models readily accept external evidence that contradicts what they learned in training when that evidence is coherent and convincing, yet lean toward whichever passages agree with the training data when the evidence is mixed. <a href="https://arxiv.org/abs/2404.10198" target="_blank" rel="noopener">ClashEval</a> (Wu, Wu and Zou, April 2024) tested six models, including GPT-4o, on more than 1,200 questions with deliberately altered passages. The models adopted the wrong retrieved content over a correct answer they already knew more than 60% of the time, and they did so less often when the change was implausible or when the model was confident in the answer it already had. Two design rules follow. Retrieval quality matters more than prompt wording, because the model usually trusts what it is given. And a grounding check on the finished answer (Section 6) catches the cases where the model drifts from the passages.
+        </p>
         <p>
           This design gives an enterprise four things a model alone cannot provide: answers from private and current data without retraining, citations a reviewer can check (the trust layer in <a href="ep03_q1_enterprise_llm_trust.html#layer-b">Question 01, Layer B</a>), access control applied per user at retrieval time, and a bounded cost per question because only the retrieved passages are billed as input.
         </p>
@@ -1617,6 +1642,9 @@
         <h3>Foundations and history</h3>
         <ol class="ref-list">
           <li>Lewis et al. (Facebook AI Research), <a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</a> (arXiv:2005.11401), May 2020. Origin of the term RAG and the parametric / non-parametric memory framing.</li>
+          <li>Brown et al. (OpenAI), <a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">Language Models are Few-Shot Learners</a> (arXiv:2005.14165), May 2020. In-context learning without gradient updates.</li>
+          <li>Xie et al., <a href="https://arxiv.org/abs/2305.13300" target="_blank" rel="noopener">Adaptive Chameleon or Stubborn Sloth: Revealing the Behavior of Large Language Models in Knowledge Conflicts</a> (arXiv:2305.13300), May 2023.</li>
+          <li>Wu, Wu &amp; Zou, <a href="https://arxiv.org/abs/2404.10198" target="_blank" rel="noopener">ClashEval: Quantifying the Tug-of-War between an LLM's Internal Prior and External Evidence</a> (arXiv:2404.10198), April 2024.</li>
           <li>Guu et al. (Google), <a href="https://arxiv.org/abs/2002.08909" target="_blank" rel="noopener">REALM: Retrieval-Augmented Language Model Pre-Training</a> (arXiv:2002.08909), February 2020. Retriever and language model trained together.</li>
           <li>Karpukhin et al., <a href="https://arxiv.org/abs/2004.04906" target="_blank" rel="noopener">Dense Passage Retrieval for Open-Domain Question Answering</a> (arXiv:2004.04906), April 2020. Learned dense embeddings for passage retrieval.</li>
           <li>Izacard &amp; Grave, <a href="https://arxiv.org/abs/2007.01282" target="_blank" rel="noopener">Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering</a> (arXiv:2007.01282), July 2020. Fusion-in-Decoder reads many passages at once.</li>
