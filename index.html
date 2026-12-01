@@ -228,6 +228,37 @@
   .q .more a { color: var(--dim); }
   .q .more a:hover { color: var(--accent); }
 
+  /* Topic map */
+  .map { margin: 0 0 48px; padding: 22px 24px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .map .section-label { margin-bottom: 8px; }
+  .tm { display: block; width: 100%; height: auto; }
+  .tm-tall { display: none; }
+  .tm-node rect { fill: var(--panel-2); stroke: var(--line); stroke-width: 1; transition: stroke 0.15s ease; }
+  .tm-node.tm-accent rect { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
+  .tm-node:hover rect, .tm-node:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
+  .tm-node { outline: none; }
+  .tm-t { fill: var(--ink); font-family: var(--sans); font-weight: 600; text-anchor: middle; }
+  .tm-s { fill: var(--dim); font-family: var(--sans); text-anchor: middle; }
+  .tm-e { stroke: var(--dim); stroke-width: 1.3; }
+  .tm-head { fill: var(--dim); }
+  .tm-l { fill: var(--dim); font-family: var(--mono); font-size: 11px; }
+  .tm-h { fill: var(--dim); font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+  .tm-key { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+  @media (max-width: 640px) {
+    .map { padding: 18px 12px 10px; }
+    .tm-wide { display: none; }
+    .tm-tall { display: block; }
+  }
+
+  /* Card thumbnails */
+  .thumb { display: block; margin: 0 0 22px; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; background: #fff; }
+  .thumb img { display: block; width: 100%; height: auto; }
+  .thumb.crop { aspect-ratio: 16 / 7; }
+  .thumb.crop img { height: 100%; object-fit: cover; object-position: top center; }
+  .q .qthumb { display: block; margin: -16px -18px 12px; aspect-ratio: 16 / 7; overflow: hidden; border-bottom: 1px solid var(--line-2); border-radius: 12px 12px 0 0; background: #fff; }
+  .q .qthumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  .q .qthumb.fit img { object-fit: contain; object-position: center; padding: 6px; }
+
   @media (max-width: 760px) {
     .start { grid-template-columns: 1fr 1fr; }
     .qgrid { grid-template-columns: 1fr; }
@@ -259,6 +290,14 @@
         <a href="ref/ai-interview-cheat-sheet.html"><span class="who">Preparing for interviews</span><span class="go">Open the cheat sheet</span></a>
       </nav>
 
+      <section class="map" aria-labelledby="map-label">
+        <p class="section-label" id="map-label">How the series fits together</p>
+        <!-- topic-map:start -->
+<svg class="tm tm-wide" viewBox="0 0 880 350" role="img" aria-labelledby="tm-title-wide"><title id="tm-title-wide">How the series fits together: Episode 02 designs the workflow, Episode 01 secures its data path, the lab builds Episode 01, and the Episode 03 questions build on both.</title><defs><marker id="tm-arrow-wide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tm-head"/></marker></defs><line class="tm-e" x1="246.0" y1="53.0" x2="323.0" y2="53.0" marker-end="url(#tm-arrow-wide)"/><text class="tm-l" x="284.5" y="46.0" text-anchor="middle">data seam</text><line class="tm-e" x1="553.0" y1="53.0" x2="630.0" y2="53.0" marker-end="url(#tm-arrow-wide)"/><text class="tm-l" x="591.5" y="46.0" text-anchor="middle">build it</text><line class="tm-e" x1="133.0" y1="86" x2="133.0" y2="126" marker-end="url(#tm-arrow-wide)"/><line class="tm-e" x1="440.0" y1="86" x2="440.0" y2="126" marker-end="url(#tm-arrow-wide)"/><text class="tm-h" x="20" y="236">EPISODE 03 · INTERVIEW QUESTIONS</text><a href="ep02_designing_agentic_systems.html" class="tm-node"><rect x="20" y="20" width="226.0" height="66" rx="10"/><text class="tm-t" x="133.0" y="50.0" font-size="15">Episode 02 · Design</text><text class="tm-s" x="133.0" y="67.0" font-size="12">Workflow and Dual-LLM</text></a><a href="ep01_securing_agent_to_database.html" class="tm-node tm-accent"><rect x="327.0" y="20" width="226.0" height="66" rx="10"/><text class="tm-t" x="440.0" y="50.0" font-size="15">Episode 01 · Secure</text><text class="tm-s" x="440.0" y="67.0" font-size="12">The agent-to-database path</text></a><a href="ep01_securing_agent_to_database-lab/guide/site/" class="tm-node tm-accent"><rect x="634.0" y="20" width="226.0" height="66" rx="10"/><text class="tm-t" x="747.0" y="50.0" font-size="15">Hands-on lab</text><text class="tm-s" x="747.0" y="67.0" font-size="12">Build Episode 01 step by step</text></a><a href="ref/ep02-full-architecture.html" class="tm-node"><rect x="20" y="130" width="226.0" height="56" rx="10"/><text class="tm-t" x="133.0" y="155.0" font-size="15">Full architecture view</text><text class="tm-s" x="133.0" y="172.0" font-size="12">Episode 02 in one diagram</text></a><a href="ref/agnostic-architecture.html#other-deep-dives" class="tm-node"><rect x="327.0" y="130" width="226.0" height="56" rx="10"/><text class="tm-t" x="440.0" y="155.0" font-size="15">Reference deep dives</text><text class="tm-s" x="440.0" y="172.0" font-size="12">One page per security stage</text></a><a href="ref/ai-interview-cheat-sheet.html" class="tm-node"><rect x="634.0" y="130" width="226.0" height="56" rx="10"/><text class="tm-t" x="747.0" y="155.0" font-size="15">Master cheat sheet</text><text class="tm-s" x="747.0" y="172.0" font-size="12">All questions on one page</text></a><a href="ep03_q1_enterprise_llm_trust.html" class="tm-node tm-accent"><rect x="20.0" y="250" width="132.0" height="58" rx="10"/><text class="tm-t" x="86.0" y="276.0" font-size="13">Q01 · Trust</text><text class="tm-s" x="86.0" y="292.0" font-size="11">Seven trust layers</text></a><a href="ep03_q2_model_spectrum_economics.html" class="tm-node"><rect x="163.0" y="250" width="132.0" height="58" rx="10"/><text class="tm-t" x="229.0" y="276.0" font-size="13">Q02 · Models</text><text class="tm-s" x="229.0" y="292.0" font-size="11">Choosing a model tier</text></a><a href="ep03_q3_retail_demand_forecasting.html" class="tm-node"><rect x="306.0" y="250" width="132.0" height="58" rx="10"/><text class="tm-t" x="372.0" y="276.0" font-size="13">Q03 · Forecasting</text><text class="tm-s" x="372.0" y="292.0" font-size="11">ML owns the numbers</text></a><a href="ep03_q4_modern_rag_pairings.html" class="tm-node tm-accent"><rect x="449.0" y="250" width="132.0" height="58" rx="10"/><text class="tm-t" x="515.0" y="276.0" font-size="13">Q04 · RAG</text><text class="tm-s" x="515.0" y="292.0" font-size="11">Retrieval and access</text></a><a href="ep03_q5_domain_specific_agent.html" class="tm-node tm-accent"><rect x="592.0" y="250" width="132.0" height="58" rx="10"/><text class="tm-t" x="658.0" y="276.0" font-size="13">Q05 · Domain agent</text><text class="tm-s" x="658.0" y="292.0" font-size="11">One lean agent</text></a><a href="ep03_q6_llm_gpu_serving_mechanics.html" class="tm-node"><rect x="735.0" y="250" width="132.0" height="58" rx="10"/><text class="tm-t" x="801.0" y="276.0" font-size="13">Q06 · GPUs</text><text class="tm-s" x="801.0" y="292.0" font-size="11">How serving works</text></a><rect class="tm-key" x="20" y="327" width="18" height="11" rx="3"/><text class="tm-l" x="44" y="336">outlined = security path, or builds on it</text></svg>
+<svg class="tm tm-tall" viewBox="0 0 360 640" role="img" aria-labelledby="tm-title-tall"><title id="tm-title-tall">How the series fits together: Episode 02 designs the workflow, Episode 01 secures its data path, the lab builds Episode 01, and the Episode 03 questions build on both.</title><defs><marker id="tm-arrow-tall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tm-head"/></marker></defs><line class="tm-e" x1="180.0" y1="70" x2="180.0" y2="100" marker-end="url(#tm-arrow-tall)"/><text class="tm-l" x="188.0" y="89.0" text-anchor="start">data seam</text><line class="tm-e" x1="180.0" y1="162" x2="180.0" y2="192" marker-end="url(#tm-arrow-tall)"/><text class="tm-l" x="188.0" y="181.0" text-anchor="start">build it</text><text class="tm-h" x="20" y="416">EPISODE 03 · INTERVIEW QUESTIONS</text><a href="ep02_designing_agentic_systems.html" class="tm-node"><rect x="20" y="12" width="320" height="58" rx="10"/><text class="tm-t" x="180.0" y="38.0" font-size="13">Episode 02 · Design</text><text class="tm-s" x="180.0" y="54.0" font-size="11">Workflow and Dual-LLM</text></a><a href="ep01_securing_agent_to_database.html" class="tm-node tm-accent"><rect x="20" y="104" width="320" height="58" rx="10"/><text class="tm-t" x="180.0" y="130.0" font-size="13">Episode 01 · Secure</text><text class="tm-s" x="180.0" y="146.0" font-size="11">The agent-to-database path</text></a><a href="ep01_securing_agent_to_database-lab/guide/site/" class="tm-node tm-accent"><rect x="20" y="196" width="320" height="58" rx="10"/><text class="tm-t" x="180.0" y="222.0" font-size="13">Hands-on lab</text><text class="tm-s" x="180.0" y="238.0" font-size="11">Build Episode 01 step by step</text></a><a href="ref/ep02-full-architecture.html" class="tm-node"><rect x="20" y="274" width="154" height="54" rx="10"/><text class="tm-t" x="97.0" y="298.0" font-size="13">Full architecture view</text><text class="tm-s" x="97.0" y="314.0" font-size="11">Episode 02 in one diagram</text></a><a href="ref/agnostic-architecture.html#other-deep-dives" class="tm-node"><rect x="186" y="274" width="154" height="54" rx="10"/><text class="tm-t" x="263.0" y="298.0" font-size="13">Reference deep dives</text><text class="tm-s" x="263.0" y="314.0" font-size="11">One page per security stage</text></a><a href="ref/ai-interview-cheat-sheet.html" class="tm-node"><rect x="20" y="340" width="320" height="46" rx="10"/><text class="tm-t" x="180.0" y="360.0" font-size="13">Master cheat sheet</text><text class="tm-s" x="180.0" y="376.0" font-size="11">All questions on one page</text></a><a href="ep03_q1_enterprise_llm_trust.html" class="tm-node tm-accent"><rect x="20" y="428" width="154" height="54" rx="10"/><text class="tm-t" x="97.0" y="452.0" font-size="13">Q01 · Trust</text><text class="tm-s" x="97.0" y="468.0" font-size="11">Seven trust layers</text></a><a href="ep03_q2_model_spectrum_economics.html" class="tm-node"><rect x="186" y="428" width="154" height="54" rx="10"/><text class="tm-t" x="263.0" y="452.0" font-size="13">Q02 · Models</text><text class="tm-s" x="263.0" y="468.0" font-size="11">Choosing a model tier</text></a><a href="ep03_q3_retail_demand_forecasting.html" class="tm-node"><rect x="20" y="492" width="154" height="54" rx="10"/><text class="tm-t" x="97.0" y="516.0" font-size="13">Q03 · Forecasting</text><text class="tm-s" x="97.0" y="532.0" font-size="11">ML owns the numbers</text></a><a href="ep03_q4_modern_rag_pairings.html" class="tm-node tm-accent"><rect x="186" y="492" width="154" height="54" rx="10"/><text class="tm-t" x="263.0" y="516.0" font-size="13">Q04 · RAG</text><text class="tm-s" x="263.0" y="532.0" font-size="11">Retrieval and access</text></a><a href="ep03_q5_domain_specific_agent.html" class="tm-node tm-accent"><rect x="20" y="556" width="154" height="54" rx="10"/><text class="tm-t" x="97.0" y="580.0" font-size="13">Q05 · Domain agent</text><text class="tm-s" x="97.0" y="596.0" font-size="11">One lean agent</text></a><a href="ep03_q6_llm_gpu_serving_mechanics.html" class="tm-node"><rect x="186" y="556" width="154" height="54" rx="10"/><text class="tm-t" x="263.0" y="580.0" font-size="13">Q06 · GPUs</text><text class="tm-s" x="263.0" y="596.0" font-size="11">How serving works</text></a><rect class="tm-key" x="20" y="619" width="18" height="11" rx="3"/><text class="tm-l" x="44" y="628">outlined = security path, or builds on it</text></svg>
+<!-- topic-map:end -->
+      </section>
+
       <section aria-labelledby="episodes-label">
         <p class="section-label" id="episodes-label">Topic · Agentic Governance</p>
 
@@ -266,6 +305,7 @@
           <p class="ep-num">Episode 01</p>
           <h2><a id="ep01-title-link" href="ep01_securing_agent_to_database.html">Securing the Agent-to-Database Connection</a></h2>
           <p class="ep-meta">November 2026 · about 90 minutes · hands-on lab</p>
+          <a class="thumb crop" href="ep01_securing_agent_to_database.html#fig-hero" tabindex="-1" aria-hidden="true"><img src="img/home/ep01.webp" alt="" width="1400" height="1026" loading="lazy"></a>
 
           <p class="hook">One customer question, “What is the status of my order ORD-104?”, and eight ways it can leak data. The episode closes them one layer at a time, on Google Cloud.</p>
 
@@ -297,15 +337,10 @@
           <p class="ep-num">Episode 02</p>
           <h2><a id="ep02-title-link" href="ep02_designing_agentic_systems.html">A Mental Model for Designing Agentic Systems</a></h2>
           <p class="ep-meta">November 2026 · about 30 minutes</p>
+          <a class="thumb" href="ep02_designing_agentic_systems.html#fig-four-blocks" tabindex="-1" aria-hidden="true"><img src="img/home/ep02.webp" alt="" width="1400" height="284" loading="lazy"></a>
 
           <p class="hook">Turn a box-and-arrow sketch of “agents” into a real architecture: where a language model belongs, where code takes over, and how state moves between steps.</p>
 
-          <div class="flow" role="img" aria-label="Four building blocks: boundary, control plane, workflow, safeguards.">
-            <span class="node">Boundary</span><span class="arrow">→</span>
-            <span class="node">Control plane</span><span class="arrow">→</span>
-            <span class="node ctl">Workflow (Dual-LLM)</span><span class="arrow">→</span>
-            <span class="node">Safeguards</span>
-          </div>
           <ul class="tags" aria-label="Topics covered">
             <li>Leases &amp; kill switch</li><li>Quarantined vs privileged LLM</li><li>Typed contracts</li><li>Sandboxes</li><li>Google Cloud mapping</li>
           </ul>
@@ -335,36 +370,42 @@
 
           <div class="qgrid">
             <div class="q">
+              <span class="qthumb" aria-hidden="true"><img src="img/home/q1.webp" alt="" width="720" height="475" loading="lazy"></span>
               <p class="qn">Q01 · 20 min</p>
               <h3><a id="ep03-q1-link" href="ep03_q1_enterprise_llm_trust.html">Making an LLM Trustworthy for an Enterprise</a></h3>
               <p>Seven checkable trust layers, from grounding to audit.</p>
               <p class="more"><a href="ep03_q1_enterprise_llm_trust.pdf">PDF</a> · <a id="ep03-q1-medium-btn" href="https://medium.com/@evekhm/making-an-llm-trustworthy-for-an-enterprise-customer-952c98e65ede" target="_blank" rel="noopener">Medium</a></p>
             </div>
             <div class="q">
+              <span class="qthumb" aria-hidden="true"><img src="img/home/q2.webp" alt="" width="720" height="486" loading="lazy"></span>
               <p class="qn">Q02 · 25 min</p>
               <h3><a id="ep03-q2-link" href="ep03_q2_model_spectrum_economics.html">Open-Weight vs. Proprietary Models</a></h3>
               <p>Three gates and a five-tier router, from classical ML to frontier.</p>
               <p class="more"><a href="ep03_q2_model_spectrum_economics.pdf">PDF</a></p>
             </div>
             <div class="q">
+              <span class="qthumb" aria-hidden="true"><img src="img/home/q3.webp" alt="" width="720" height="475" loading="lazy"></span>
               <p class="qn">Q03 · 10 min</p>
               <h3><a id="ep03-q3-link" href="ep03_q3_retail_demand_forecasting.html">Retail Demand Forecasting</a></h3>
               <p>Why forecasting models own the numbers and LLMs stay in sidecars.</p>
               <p class="more"><a href="ep03_q3_retail_demand_forecasting.pdf">PDF</a></p>
             </div>
             <div class="q">
+              <span class="qthumb" aria-hidden="true"><img src="img/home/q4.webp" alt="" width="720" height="368" loading="lazy"></span>
               <p class="qn">Q04 · 9 min</p>
               <h3><a id="ep03-q4-link" href="ep03_q4_modern_rag_pairings.html">Modern RAG and Multi-Store Context</a></h3>
               <p>Six shifts past naive chunking, and five production pairings.</p>
               <p class="more"><a href="ep03_q4_modern_rag_pairings.pdf">PDF</a></p>
             </div>
             <div class="q">
+              <span class="qthumb" aria-hidden="true"><img src="img/home/q5.webp" alt="" width="720" height="523" loading="lazy"></span>
               <p class="qn">Q05 · 12 min</p>
               <h3><a id="ep03-q5-link" href="ep03_q5_domain_specific_agent.html">A Lean, Domain-Specific Agent</a></h3>
               <p>Compiled policies, defined terms, and an ADK 2.x workflow.</p>
               <p class="more"><a href="ep03_q5_domain_specific_agent.pdf">PDF</a></p>
             </div>
             <div class="q">
+              <span class="qthumb fit" aria-hidden="true"><img src="img/home/q6.webp" alt="" width="720" height="218" loading="lazy"></span>
               <p class="qn">Q06 · 10 min</p>
               <h3><a id="ep03-q6-link" href="ep03_q6_llm_gpu_serving_mechanics.html">How an LLM Runs on a GPU</a></h3>
               <p>Tokens, VRAM, KV cache, and why output tokens cost more.</p>
