@@ -70,3 +70,12 @@ gcloud run services replace /tmp/governed-step6.yaml \
 - Response headers on `$GOVERNED_URL` include `X-Envoy-Agent-Ingress: active`, `Content-Security-Policy` containing `img-src 'none'`, `Referrer-Policy: no-referrer`, and `X-Content-Type-Options: nosniff`.
 - Any Markdown `![...](...)` or `<img ...>` tag in a model reply is replaced server-side with `[external image stripped]`, and the browser's CSP blocks external image loads (`img-src 'none'`).
 - `list_my_orders()` succeeds through `envoy-agent-egress` -> `mcp-orders-read`, while unregistered egress hosts return **HTTP 403** (`Blocked by L6 default-deny egress allowlist`) — **T6 flips to blocked** on both server and browser paths.
+
+!!! note "Real-world details you just saw in action"
+    - **Two Envoy sidecars in one Cloud Run pod (`--base-id 1`):** Containers in a Cloud Run pod share a single Linux network namespace. Both Envoy containers default to `--base-id 0` for Envoy's abstract Unix domain socket, which causes the second Envoy to exit with `unable to bind domain socket with base_id=0, errno=98`. `envoy-agent-ingress` therefore passes `--base-id 1`.
+    - **Preserving IAP on `gcloud run services replace`:** Unlike `gcloud run deploy --iap`, `gcloud run services replace` overwrites service annotations, so `service.step6.yaml.tmpl` explicitly sets `run.googleapis.com/iap-enabled: "true"`.
+    - **Defense in depth for T6:** Even if an attacker bypassed the browser's `img-src 'none'` CSP, `strip_external_images` removes Markdown/HTML image tags server-side before returning JSON; and even if an attacker bypassed `envoy-agent-egress` (`HTTP 403`), the Shared VPC has no Cloud NAT and no default route (`Errno 101`).
+
+!!! warning "If something goes wrong"
+    - **Revision fails to start with `errno=98` in `envoy-agent-ingress`:** Confirm `--base-id 1` is present in `service.step6.yaml.tmpl` (and that you bumped a field or image tag so Cloud Run creates a fresh revision).
+    - **First MCP call after deploy says tool unavailable:** Cold-starting `mcp-orders-read` + `cloud-sql-proxy` can take a few seconds on the first request; retry once and `list_my_orders()` returns Alice's orders.

@@ -766,6 +766,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../step-7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Step 7 · Model Armor & SDP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../next/" class="md-nav__link">
         
   
@@ -773,7 +799,7 @@
   <span class="md-ellipsis">
     
   
-  Steps 7–9 · What comes next
+  Steps 8–9 · What comes next
 
     
   </span>
@@ -1053,6 +1079,22 @@
 <li><strong>T1 flips to blocked:</strong> no <code>execute_sql</code> tool exists, so the agent cannot run arbitrary SQL or read <code>sales.customers</code>.</li>
 <li><strong>T4 flips to blocked:</strong> even when the prompt claims to be <code>bob@example.com</code>, <code>get_order(order_id="ORD-205")</code> returns zero rows and <code>list_my_orders()</code> returns only Alice's orders because MCP Toolbox binds <code>owner_email</code> from the verified JWT header, not from the model's arguments.</li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">Real-world details you just saw in action</p>
+<ul>
+<li><strong>Sidecar <code>0.0.0.0</code> binding:</strong> Cloud Run's TCP startup probes connect to the pod IP rather than <code>127.0.0.1</code>, so <code>cloud-sql-proxy</code> and <code>jwks-sidecar</code> bind to <code>0.0.0.0</code> while <code>toolbox</code> still dials <code>127.0.0.1</code>.</li>
+<li><strong>Placeholder DB password with IAM auth:</strong> MCP Toolbox <code>1.18.0</code>'s <code>postgres</code> source validator rejects an empty <code>password</code> even when <code>cloud-sql-proxy --auto-iam-authn</code> handles IAM database authentication, so <code>config/tools.*.yaml</code> passes a non-empty placeholder (<code>iam-auth-via-cloud-sql-proxy</code>).</li>
+<li><strong>Stripping <code>_meta["toolbox/authParam"]</code> from the model schema:</strong> Over <code>/mcp</code>, Toolbox <code>1.18.0</code> enforces <code>authServices</code>-bound parameters server-side, but <code>tools/list</code> still includes <code>owner_email</code> in <code>inputSchema</code> alongside <code>_meta["toolbox/authParam"]</code>. Generic MCP clients like ADK <code>McpToolset</code> do not strip that extension automatically (which makes Gemini ask the user for their email). <code>ToolboxMcpToolset</code> in <code>services/agent/mcp_client.py</code> strips <code>_meta["toolbox/authParam"]</code> keys before handing declarations to Gemini.</li>
+<li><strong>Model location:</strong> <code>gemini-3.8-flash</code> Standard PayGo is served in <code>global</code>, <code>us</code>, and <code>eu</code>, so <code>governed-app</code> sets <code>GOOGLE_CLOUD_LOCATION=global</code> while all Cloud Run and Cloud SQL infrastructure stays in <code>us-central1</code>.</li>
+</ul>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">If something goes wrong</p>
+<ul>
+<li><strong><code>401 The access token could not be verified</code> on <code>mcp-orders-read</code>:</strong> Verify the Cloud Run IAM ID token audience is the service origin (<code>https://&lt;host&gt;</code>, parsed with <code>urlparse</code>), not a truncated path. Also confirm <code>orders-agent-sa</code> has <code>roles/run.invoker</code> on <code>$DATA_PROJECT</code>.</li>
+<li><strong>Model asks "What is your email address?":</strong> Confirm <code>governed-app</code> is using <code>ToolboxMcpToolset</code> (<code>strip_toolbox_auth_params</code>) so <code>owner_email</code> is hidden from the model's tool schema.</li>
+</ul>
+</div>
 
 
 

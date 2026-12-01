@@ -744,6 +744,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../step-7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Step 7 · Model Armor & SDP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../next/" class="md-nav__link">
         
   
@@ -751,7 +777,7 @@
   <span class="md-ellipsis">
     
   
-  Steps 7–9 · What comes next
+  Steps 8–9 · What comes next
 
     
   </span>
@@ -954,6 +980,19 @@
 <li><code>STEP4_BLOCKED refund_other_users_order</code> and <code>STEP4_BLOCKED refund_over_500_cap</code> — <code>sales.refund_order</code> rejects cross-user refunds and amounts above <code>$500</code>.</li>
 <li><code>STEP4_REFUND</code> prints identical results on two calls with the same <code>idempotency_key</code>, followed by <code>STEP4_VERIFY_OK</code>.</li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">Cloud SQL PostgreSQL vs local PostgreSQL (<code>cloudsqlsuperuser</code>)</p>
+<p>On local PostgreSQL, <code>postgres</code> is a true <code>SUPERUSER</code> with <code>BYPASSRLS</code>, so <code>FORCE ROW LEVEL SECURITY</code> never blocks <code>SECURITY DEFINER</code> functions owned by <code>postgres</code>. On <strong>Cloud SQL PostgreSQL</strong>, <code>postgres</code> is a <code>cloudsqlsuperuser</code> with <code>rolbypassrls = false</code>:
+- <code>FORCE ROW LEVEL SECURITY</code> on <code>sales.orders</code> also applies to <code>sales.refund_order</code> (owned by <code>postgres</code>). <code>03_rls_and_procs.sql</code> therefore adds a <code>refund_proc_owner_isolation</code> policy for <code>postgres</code> scoped to <code>app.current_user_email</code> and calls <code>PERFORM set_config('app.current_user_email', p_owner_email, true)</code> inside <code>sales.refund_order</code>.
+- Before <code>db-setup</code> runs <code>SET LOCAL ROLE toolbox_read_sa</code>, it grants <code>toolbox_read_sa</code> and <code>toolbox_write_sa</code> to <code>postgres</code> (which succeeds because <code>postgres</code> owns both roles).</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">If something goes wrong</p>
+<ul>
+<li><strong><code>permission denied to set role "toolbox_read_sa"</code>:</strong> Make sure you rebuilt <code>db-setup</code> with the Step 4 <code>run_setup.py</code> that grants both roles to <code>postgres</code> before <code>SET LOCAL ROLE</code>.</li>
+<li><strong><code>Order ORD-104 not found</code> inside <code>sales.refund_order</code>:</strong> Re-apply the updated <code>db/postgres/03_rls_and_procs.sql</code> containing the <code>refund_proc_owner_isolation</code> policy and <code>set_config</code> call.</li>
+</ul>
+</div>
 
 
 

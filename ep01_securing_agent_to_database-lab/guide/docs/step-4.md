@@ -52,3 +52,12 @@ In the `db-setup` logs:
 - `STEP4_BLOCKED read_role_update` and `STEP4_BLOCKED write_role_direct_update` — neither role can run direct `UPDATE` statements on `sales.orders`.
 - `STEP4_BLOCKED refund_other_users_order` and `STEP4_BLOCKED refund_over_500_cap` — `sales.refund_order` rejects cross-user refunds and amounts above `$500`.
 - `STEP4_REFUND` prints identical results on two calls with the same `idempotency_key`, followed by `STEP4_VERIFY_OK`.
+
+!!! note "Cloud SQL PostgreSQL vs local PostgreSQL (`cloudsqlsuperuser`)"
+    On local PostgreSQL, `postgres` is a true `SUPERUSER` with `BYPASSRLS`, so `FORCE ROW LEVEL SECURITY` never blocks `SECURITY DEFINER` functions owned by `postgres`. On **Cloud SQL PostgreSQL**, `postgres` is a `cloudsqlsuperuser` with `rolbypassrls = false`:
+    - `FORCE ROW LEVEL SECURITY` on `sales.orders` also applies to `sales.refund_order` (owned by `postgres`). `03_rls_and_procs.sql` therefore adds a `refund_proc_owner_isolation` policy for `postgres` scoped to `app.current_user_email` and calls `PERFORM set_config('app.current_user_email', p_owner_email, true)` inside `sales.refund_order`.
+    - Before `db-setup` runs `SET LOCAL ROLE toolbox_read_sa`, it grants `toolbox_read_sa` and `toolbox_write_sa` to `postgres` (which succeeds because `postgres` owns both roles).
+
+!!! warning "If something goes wrong"
+    - **`permission denied to set role "toolbox_read_sa"`:** Make sure you rebuilt `db-setup` with the Step 4 `run_setup.py` that grants both roles to `postgres` before `SET LOCAL ROLE`.
+    - **`Order ORD-104 not found` inside `sales.refund_order`:** Re-apply the updated `db/postgres/03_rls_and_procs.sql` containing the `refund_proc_owner_isolation` policy and `set_config` call.

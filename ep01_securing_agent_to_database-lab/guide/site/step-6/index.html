@@ -22,7 +22,7 @@
         <link rel="prev" href="../step-5/">
       
       
-        <link rel="next" href="../next/">
+        <link rel="next" href="../step-7/">
       
       
         
@@ -755,6 +755,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../step-7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Step 7 · Model Armor & SDP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../next/" class="md-nav__link">
         
   
@@ -762,7 +788,7 @@
   <span class="md-ellipsis">
     
   
-  Steps 7–9 · What comes next
+  Steps 8–9 · What comes next
 
     
   </span>
@@ -996,6 +1022,21 @@
 <li>Any Markdown <code>![...](...)</code> or <code>&lt;img ...&gt;</code> tag in a model reply is replaced server-side with <code>[external image stripped]</code>, and the browser's CSP blocks external image loads (<code>img-src 'none'</code>).</li>
 <li><code>list_my_orders()</code> succeeds through <code>envoy-agent-egress</code> -&gt; <code>mcp-orders-read</code>, while unregistered egress hosts return <strong>HTTP 403</strong> (<code>Blocked by L6 default-deny egress allowlist</code>) — <strong>T6 flips to blocked</strong> on both server and browser paths.</li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">Real-world details you just saw in action</p>
+<ul>
+<li><strong>Two Envoy sidecars in one Cloud Run pod (<code>--base-id 1</code>):</strong> Containers in a Cloud Run pod share a single Linux network namespace. Both Envoy containers default to <code>--base-id 0</code> for Envoy's abstract Unix domain socket, which causes the second Envoy to exit with <code>unable to bind domain socket with base_id=0, errno=98</code>. <code>envoy-agent-ingress</code> therefore passes <code>--base-id 1</code>.</li>
+<li><strong>Preserving IAP on <code>gcloud run services replace</code>:</strong> Unlike <code>gcloud run deploy --iap</code>, <code>gcloud run services replace</code> overwrites service annotations, so <code>service.step6.yaml.tmpl</code> explicitly sets <code>run.googleapis.com/iap-enabled: "true"</code>.</li>
+<li><strong>Defense in depth for T6:</strong> Even if an attacker bypassed the browser's <code>img-src 'none'</code> CSP, <code>strip_external_images</code> removes Markdown/HTML image tags server-side before returning JSON; and even if an attacker bypassed <code>envoy-agent-egress</code> (<code>HTTP 403</code>), the Shared VPC has no Cloud NAT and no default route (<code>Errno 101</code>).</li>
+</ul>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">If something goes wrong</p>
+<ul>
+<li><strong>Revision fails to start with <code>errno=98</code> in <code>envoy-agent-ingress</code>:</strong> Confirm <code>--base-id 1</code> is present in <code>service.step6.yaml.tmpl</code> (and that you bumped a field or image tag so Cloud Run creates a fresh revision).</li>
+<li><strong>First MCP call after deploy says tool unavailable:</strong> Cold-starting <code>mcp-orders-read</code> + <code>cloud-sql-proxy</code> can take a few seconds on the first request; retry once and <code>list_my_orders()</code> returns Alice's orders.</li>
+</ul>
+</div>
 
 
 
@@ -1055,13 +1096,13 @@
         
         
           
-          <a href="../next/" class="md-footer__link md-footer__link--next" aria-label="Next: Steps 7–9 · What comes next">
+          <a href="../step-7/" class="md-footer__link md-footer__link--next" aria-label="Next: Step 7 · Model Armor &amp; SDP">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Steps 7–9 · What comes next
+                Step 7 · Model Armor & SDP
               </div>
             </div>
             <div class="md-footer__button md-icon">

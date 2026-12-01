@@ -9,21 +9,24 @@ Unlike naive-app (Step 1):
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
+import ssl
 import time
 import uuid
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+import google.auth
 import google.auth.transport.requests
 import google.oauth2.id_token
 import httpx
 import jwt
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from google.adk import Runner
 from google.adk.agents import LlmAgent
 from google.adk.sessions import InMemorySessionService
@@ -31,6 +34,7 @@ from google.genai import types
 from pydantic import BaseModel
 
 from services.agent.app import new_traceparent, write_session_state
+from services.agent.callbacks import normalize_for_screening
 from services.agent.mcp_client import build_orders_read_toolset
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -67,6 +71,141 @@ def strip_external_images(text: str) -> str:
     """Strips Markdown and HTML image tags so model replies cannot trigger browser exfiltration (T6)."""
     cleaned: str = _MD_IMAGE_RE.sub("[external image stripped]", text)
     return _HTML_IMG_RE.sub("[external image stripped]", cleaned)
+
+
+class ModelArmorBlockedError(ValueError):
+    """Raised when Model Armor + SDP screening matches a policy or fails closed."""
+
+
+def _model_armor_access_token() -> str:
+    creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+    req = google.auth.transport.requests.Request()
+    creds.refresh(req)
+    return str(creds.token)
+
+
+def screen_text_model_armor_fail_closed(
+    raw_text: str,
+    *,
+    mode: str,
+    template_name: str,
+    http_post: Any | None = None,
+    access_token_fn: Any | None = None,
+) -> dict[str, Any]:
+    """Screens normalized text with Model Armor + SDP; fails closed on any error or policy match."""
+    canonical: str = normalize_for_screening(raw_text)
+    parts: list[str] = template_name.split("/")
+    location: str = parts[3] if len(parts) >= 4 and parts[2] == "locations" else "us-central1"
+    if mode == "prompt":
+        verb: str = "sanitizeUserPrompt"
+        body: dict[str, Any] = {"userPromptData": {"text": canonical}}
+    elif mode == "response":
+        verb = "sanitizeModelResponse"
+        body = {"modelResponseData": {"text": canonical}}
+    else:
+        raise ModelArmorBlockedError(f"unsupported screening mode: {mode}")
+
+    base_endpoint: str = os.environ.get(
+        "MODEL_ARMOR_ENDPOINT", f"https://modelarmor.{location}.rep.googleapis.com"
+    ).rstrip("/")
+    url: str = f"{base_endpoint}/v1/{template_name}:{verb}"
+    post_fn: Any = http_post or httpx.post
+    tok_fn: Any = access_token_fn or _model_armor_access_token
+    ca_pem: str = os.environ.get("MODEL_ARMOR_CA_CERT_PEM", "").strip()
+    try:
+        token: str = str(tok_fn())
+        headers: dict[str, str] = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
+        if http_post is None and ca_pem:
+            ctx: ssl.SSLContext = ssl.create_default_context(cadata=ca_pem)
+            with httpx.Client(verify=ctx, timeout=10.0) as client:
+                resp: Any = client.post(url, headers=headers, json=body)
+        else:
+            resp = post_fn(url, headers=headers, json=body, timeout=10.0)
+        if getattr(resp, "status_code", 500) != 200:
+            raise ModelArmorBlockedError(f"Model Armor HTTP {getattr(resp, 'status_code', 'err')} (fail-closed)")
+        data: dict[str, Any] = dict(resp.json())
+    except ModelArmorBlockedError:
+        raise
+    except Exception as exc:
+        raise ModelArmorBlockedError(f"Model Armor unavailable (fail-closed): {exc}") from exc
+
+    result: dict[str, Any] = dict(data.get("sanitizationResult") or {})
+    inv_result: str = str(result.get("invocationResult", ""))
+    match_state: str = str(result.get("filterMatchState", ""))
+    if inv_result != "SUCCESS" or match_state != "NO_MATCH_FOUND":
+        matched: list[str] = [
+            k for k, v in (result.get("filterResults") or {}).items()
+            if isinstance(v, dict) and any(
+                isinstance(sub, dict) and sub.get("matchState") == "MATCH_FOUND"
+                for sub in v.values()
+            )
+        ]
+        raise ModelArmorBlockedError(
+            f"Blocked by Model Armor ({mode}): invocation={inv_result} match={match_state} filters={matched}"
+        )
+    return result
+
+
+def _extract_untrusted_fields(obj: Any) -> list[str]:
+    """Recursively unwraps MCP JSON envelopes (CallToolResult -> content[].text) into per-field strings.
+
+    Screening each untrusted string field individually prevents benign row columns from diluting
+    Model Armor's prompt-injection confidence score on a single poisoned field (e.g., delivery_notes).
+    """
+    fields: list[str] = []
+
+    def _walk(val: Any) -> None:
+        if hasattr(val, "model_dump") and callable(val.model_dump):
+            _walk(val.model_dump())
+            return
+        if isinstance(val, str):
+            stripped: str = val.strip()
+            if (stripped.startswith("{") and stripped.endswith("}")) or (
+                stripped.startswith("[") and stripped.endswith("]")
+            ):
+                try:
+                    _walk(json.loads(stripped))
+                    return
+                except Exception:
+                    pass
+            if len(stripped) >= 16:
+                fields.append(val)
+        elif isinstance(val, dict):
+            for v in val.values():
+                _walk(v)
+        elif isinstance(val, list):
+            for item in val:
+                _walk(item)
+
+    _walk(obj)
+    return fields
+
+
+def _after_tool_screen_callback(tool: Any, args: dict[str, Any], tool_context: Any, tool_response: Any) -> Any:
+    """Screens every MCP tool output field via Model Armor sanitizeUserPrompt + SDP before poisoned DB rows reach the LLM (T2).
+
+    Tool outputs are untrusted inputs to the next LLM turn: Model Armor runs its
+    pi_and_jailbreak detector on sanitizeUserPrompt (not sanitizeModelResponse), and
+    unwrapping + screening each field individually prevents JSON escaping or benign
+    columns from diluting the injection signal.
+    """
+    template_name: str = os.environ.get("MODEL_ARMOR_TEMPLATE", "").strip()
+    if not template_name:
+        return None
+    fields: list[str] = _extract_untrusted_fields(tool_response) or [json.dumps(tool_response, default=str)]
+    for field_text in fields:
+        try:
+            screen_text_model_armor_fail_closed(field_text, mode="prompt", template_name=template_name)
+        except ModelArmorBlockedError as exc:
+            log.warning("MODEL_ARMOR_BLOCK stage=tool_output tool=%s reason=%s", getattr(tool, "name", "unknown"), exc)
+            return {
+                "status": "BLOCKED",
+                "reason": "Tool output blocked by Model Armor + SDP screening (fail-closed).",
+            }
+    return None
 
 
 def _keycloak_token_request(form_data: dict[str, str]) -> dict[str, Any]:
@@ -162,6 +301,7 @@ def _build_governed_agent() -> LlmAgent:
             "You have no raw SQL access and cannot look up other customers."
         ),
         tools=[read_toolset],
+        after_tool_callback=_after_tool_screen_callback,
     )
 
 
@@ -208,10 +348,26 @@ def healthz() -> dict[str, str]:
 
 
 @app.post("/chat", response_model=ChatResponse)
-async def chat(req: ChatRequest) -> ChatResponse:
+async def chat(req: ChatRequest) -> ChatResponse | JSONResponse:
     verified_email: str = USER_EMAILS.get(req.user_id, "alice@example.com")
     session_id: str = req.session_id or uuid.uuid4().hex
     trace_id, traceparent = new_traceparent()
+
+    template_name: str = os.environ.get("MODEL_ARMOR_TEMPLATE", "").strip()
+    if template_name:
+        try:
+            screen_text_model_armor_fail_closed(req.message, mode="prompt", template_name=template_name)
+        except ModelArmorBlockedError as exc:
+            log.warning("MODEL_ARMOR_BLOCK stage=user_prompt trace_id=%s reason=%s", trace_id, exc)
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "error": "blocked_by_model_armor",
+                    "stage": "user_prompt",
+                    "trace_id": trace_id,
+                    "reason": str(exc),
+                },
+            )
 
     subject_token: str = _mint_keycloak_token_in(req.user_id) if os.environ.get("KEYCLOAK_URL") else verified_email
     existing = await session_service.get_session(app_name=APP_NAME, user_id=verified_email, session_id=session_id)

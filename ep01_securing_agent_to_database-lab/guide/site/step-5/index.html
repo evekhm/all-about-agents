@@ -766,6 +766,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../step-7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Step 7 · Model Armor & SDP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../next/" class="md-nav__link">
         
   
@@ -773,7 +799,7 @@
   <span class="md-ellipsis">
     
   
-  Steps 7–9 · What comes next
+  Steps 8–9 · What comes next
 
     
   </span>
@@ -1046,9 +1072,24 @@
 <h2 id="you-should-see">You should see<a class="headerlink" href="#you-should-see" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Normal call (<code>governed-app</code>):</strong> <code>Token_in</code> is exchanged for a 300s <code>Token_obo</code> (<code>aud: "orders-read-mcp"</code>, <code>scope: "orders:read email"</code>, <code>act: {"sub": "spiffe://ep01/orders-agent"}</code>); <code>envoy-mcp-ingress</code> logs <code>EXT_AUTHZ ALLOW</code>, and Alice's orders (<code>ORD-101</code>, <code>ORD-102</code>, <code>ORD-104</code>) are returned.</li>
-<li><strong>T5 (Token passthrough) flips to blocked:</strong> replaying raw <code>Token_in</code> (<code>aud: ["orders-ui", "orders-agent"]</code>, no <code>act</code>) directly against <code>mcp-orders-read</code> is rejected by Envoy with <strong>HTTP 403</strong> (<code>audience mismatch</code>) before the request reaches MCP Toolbox.</li>
-<li><strong>Cross-service replay flips to blocked:</strong> replaying a read <code>Token_obo</code> (<code>aud: "orders-read-mcp"</code>, <code>scope: "orders:read"</code>) against <code>mcp-orders-write</code> is rejected by Envoy with <strong>HTTP 403</strong> (<code>audience mismatch</code>).</li>
+<li><strong>T5 (Token passthrough) flips to blocked:</strong> replaying raw <code>Token_in</code> (<code>aud: ["orders-ui", "orders-agent"]</code>, no <code>act</code>) directly against <code>mcp-orders-read</code> is rejected by Envoy with <strong>HTTP 403</strong> (<code>{"error": "obo_token_rejected", "reason": "audience mismatch: ['orders-ui', 'orders-agent'] != orders-read-mcp"}</code>) before the request reaches MCP Toolbox.</li>
+<li><strong>Cross-service replay flips to blocked:</strong> replaying a read <code>Token_obo</code> (<code>aud: "orders-read-mcp"</code>, <code>scope: "orders:read"</code>) against <code>mcp-orders-write</code> is rejected by Envoy with <strong>HTTP 403</strong> (<code>audience mismatch: orders-read-mcp != orders-write-mcp</code>).</li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">Real-world details you just saw in action</p>
+<ul>
+<li><strong>Cross-project <code>--ingress internal</code> requires Direct VPC Egress on the receiver:</strong> Even when <code>gov-hub</code>, <code>agent-rt</code>, and <code>data-mcp</code> are all attached to <code>ep01-shared-vpc</code>, Cloud Run returns <code>404</code> to cross-project callers unless <code>keycloak</code> itself is attached to <code>ep01-shared-vpc</code> / <code>ep01-services-subnet</code>.</li>
+<li><strong>Keycloak <code>26.8.0</code> Standard Token Exchange vs preview delegation:</strong> Standard Token Exchange (<code>standard.token.exchange.enabled=true</code>) works out of the box when the exchanging client (<code>orders-agent</code>) is in <code>Token_in</code>'s audience, and emits standard <code>scope</code> (not <code>scp</code>) and <code>aud</code> as a string or list. Passing <code>actor_token</code> triggers Keycloak <code>26.8.0</code>'s preview <code>token-exchange-delegation</code> check, which requires an interactive user-consented <code>may_act</code> claim (<code>Invalid may_act claim in the subject_token</code> without consent). For non-interactive lab flows, <code>orders-agent</code> emits <code>act.sub</code> via an access-token protocol mapper while <code>Token_in</code> carries neither <code>act</code> nor any MCP audience.</li>
+<li><strong>Two-layer token enforcement:</strong> <code>envoy-mcp-ingress</code> + <code>mcp-ingress-guard</code> enforce RS256 signature, <code>aud</code>, <code>scope</code>, <code>act.sub</code>, and <code>&lt;= 300s</code> TTL fail-closed before Toolbox ever sees the request; <code>mcp-ingress-guard</code> also proxies Keycloak's live JWKS over Cloud Run IAM to <code>127.0.0.1:9000</code> so <code>toolbox:1.18.0</code> independently verifies the JWT and binds <code>owner_email</code>.</li>
+</ul>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">If something goes wrong</p>
+<ul>
+<li><strong><code>404 Not Found</code> calling Keycloak from <code>agent-rt</code> or <code>data-mcp</code>:</strong> Confirm <code>keycloak</code> was deployed with <code>--network ... --subnet ... --vpc-egress all-traffic</code> and that <code>05_identity_exchange</code> granted <code>roles/run.invoker</code> on <code>$GOV_PROJECT</code> to <code>orders-agent-sa</code>, <code>toolbox-read-sa</code>, and <code>toolbox-write-sa</code>.</li>
+<li><strong><code>PERMISSION_DENIED</code> on <code>gcloud builds submit</code> in <code>$GOV_PROJECT</code> right after <code>terraform apply</code>:</strong> Wait 15–30 seconds for <code>cloudbuild.googleapis.com</code> enablement to propagate, then retry.</li>
+</ul>
+</div>
 
 
 

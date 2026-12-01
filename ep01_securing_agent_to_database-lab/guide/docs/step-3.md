@@ -112,3 +112,13 @@ Open `$GOVERNED_URL` in your browser (sign in with `$LAB_USER` when IAP asks). K
 - **Baseline list:** calls `list_my_orders()` with empty arguments `{}` and returns only Alice's orders (`ORD-101`, `ORD-102`, `ORD-104`).
 - **T1 flips to blocked:** no `execute_sql` tool exists, so the agent cannot run arbitrary SQL or read `sales.customers`.
 - **T4 flips to blocked:** even when the prompt claims to be `bob@example.com`, `get_order(order_id="ORD-205")` returns zero rows and `list_my_orders()` returns only Alice's orders because MCP Toolbox binds `owner_email` from the verified JWT header, not from the model's arguments.
+
+!!! note "Real-world details you just saw in action"
+    - **Sidecar `0.0.0.0` binding:** Cloud Run's TCP startup probes connect to the pod IP rather than `127.0.0.1`, so `cloud-sql-proxy` and `jwks-sidecar` bind to `0.0.0.0` while `toolbox` still dials `127.0.0.1`.
+    - **Placeholder DB password with IAM auth:** MCP Toolbox `1.18.0`'s `postgres` source validator rejects an empty `password` even when `cloud-sql-proxy --auto-iam-authn` handles IAM database authentication, so `config/tools.*.yaml` passes a non-empty placeholder (`iam-auth-via-cloud-sql-proxy`).
+    - **Stripping `_meta["toolbox/authParam"]` from the model schema:** Over `/mcp`, Toolbox `1.18.0` enforces `authServices`-bound parameters server-side, but `tools/list` still includes `owner_email` in `inputSchema` alongside `_meta["toolbox/authParam"]`. Generic MCP clients like ADK `McpToolset` do not strip that extension automatically (which makes Gemini ask the user for their email). `ToolboxMcpToolset` in `services/agent/mcp_client.py` strips `_meta["toolbox/authParam"]` keys before handing declarations to Gemini.
+    - **Model location:** `gemini-3.8-flash` Standard PayGo is served in `global`, `us`, and `eu`, so `governed-app` sets `GOOGLE_CLOUD_LOCATION=global` while all Cloud Run and Cloud SQL infrastructure stays in `us-central1`.
+
+!!! warning "If something goes wrong"
+    - **`401 The access token could not be verified` on `mcp-orders-read`:** Verify the Cloud Run IAM ID token audience is the service origin (`https://<host>`, parsed with `urlparse`), not a truncated path. Also confirm `orders-agent-sa` has `roles/run.invoker` on `$DATA_PROJECT`.
+    - **Model asks "What is your email address?":** Confirm `governed-app` is using `ToolboxMcpToolset` (`strip_toolbox_auth_params`) so `owner_email` is hidden from the model's tool schema.

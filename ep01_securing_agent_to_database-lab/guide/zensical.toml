@@ -25,7 +25,8 @@ nav = [
   { "Step 4 · Row security & procs" = "step-4.md" },
   { "Step 5 · Keycloak & token exchange" = "step-5.md" },
   { "Step 6 · Envoy sidecars & CSP" = "step-6.md" },
-  { "Steps 7–9 · What comes next" = "next.md" },
+  { "Step 7 · Model Armor & SDP" = "step-7.md" },
+  { "Steps 8–9 · What comes next" = "next.md" },
   { "Clean up" = "clean-up.md" },
   { "Glossary" = "glossary.md" },
 ]
