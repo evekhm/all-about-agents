@@ -20,18 +20,18 @@ class Node:
 
 
 NODES: dict[str, Node] = {n.key: n for n in [
-    Node("ep02", "Episode 02 · Design", "Workflow and Dual-LLM", "ep02_designing_agentic_systems.html"),
-    Node("ep01", "Episode 01 · Secure", "The agent-to-database path", "ep01_securing_agent_to_database.html", True),
-    Node("lab", "Hands-on lab", "Build Episode 01 step by step", "ep01_securing_agent_to_database-lab/guide/site/", True),
+    Node("ep02", "Design the workflow", "Episode 02", "ep02_designing_agentic_systems.html"),
+    Node("ep01", "Secure the data path", "Episode 01", "ep01_securing_agent_to_database.html", True),
+    Node("lab", "Hands-on lab", "Builds Episode 01 step by step", "ep01_securing_agent_to_database-lab/guide/site/", True),
     Node("arch", "Full architecture view", "Episode 02 in one diagram", "ref/ep02-full-architecture.html"),
     Node("refs", "Reference deep dives", "One page per security stage", "ref/agnostic-architecture.html#other-deep-dives"),
     Node("cheat", "Master cheat sheet", "All questions on one page", "ref/ai-interview-cheat-sheet.html"),
-    Node("q1", "Q01 · Trust", "Seven trust layers", "ep03_q1_enterprise_llm_trust.html", True),
-    Node("q2", "Q02 · Models", "Choosing a model tier", "ep03_q2_model_spectrum_economics.html"),
-    Node("q3", "Q03 · Forecasting", "ML owns the numbers", "ep03_q3_retail_demand_forecasting.html"),
-    Node("q4", "Q04 · RAG", "Retrieval and access", "ep03_q4_modern_rag_pairings.html", True),
-    Node("q5", "Q05 · Domain agent", "One lean agent", "ep03_q5_domain_specific_agent.html", True),
-    Node("q6", "Q06 · GPUs", "How serving works", "ep03_q6_llm_gpu_serving_mechanics.html"),
+    Node("q1", "LLM trust", "Question 01", "ep03_q1_enterprise_llm_trust.html", True),
+    Node("q2", "Model choice", "Question 02", "ep03_q2_model_spectrum_economics.html"),
+    Node("q3", "Forecasting", "Question 03", "ep03_q3_retail_demand_forecasting.html"),
+    Node("q4", "Modern RAG", "Question 04", "ep03_q4_modern_rag_pairings.html", True),
+    Node("q5", "Domain agent", "Question 05", "ep03_q5_domain_specific_agent.html", True),
+    Node("q6", "GPU serving", "Question 06", "ep03_q6_llm_gpu_serving_mechanics.html"),
 ]}
 
 Box = tuple[float, float, float, float]  # x, y, w, h
@@ -78,7 +78,7 @@ def svg(layout_id: str, width: int, height: int, boxes: dict[str, Box], edges: l
     for a, b, label in edges:
         parts.append(edge_svg(boxes[a], boxes[b], label).replace("{id}", layout_id))
     hx, hy = heading
-    parts.append(f'<text class="tm-h" x="{hx}" y="{hy}">EPISODE 03 · INTERVIEW QUESTIONS</text>')
+    parts.append(f'<text class="tm-h" x="{hx}" y="{hy}">INTERVIEW QUESTIONS · EPISODE 03</text>')
     for key, box in boxes.items():
         parts.append(node_svg(NODES[key], box, small))
     lx, ly = legend
