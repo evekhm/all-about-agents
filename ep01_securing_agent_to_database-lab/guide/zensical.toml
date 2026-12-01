@@ -27,7 +27,7 @@ nav = [
   { "Step 6 · Envoy sidecars & CSP" = "step-6.md" },
   { "Step 7 · Model Armor & SDP" = "step-7.md" },
   { "Step 8 · HITL workflow & quarantine" = "step-8.md" },
-  { "Step 9 · What comes next" = "next.md" },
+  { "Step 9 · Audit, perimeter & kill switch" = "step-9.md" },
   { "Clean up" = "clean-up.md" },
   { "Glossary" = "glossary.md" },
 ]

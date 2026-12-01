@@ -75,12 +75,15 @@ def test_commands_match_the_deployed_code() -> None:
         "MODEL_ARMOR_CA_SECRET",
         "services/governed_app/service.step8.yaml.tmpl",
         "POST /approve",
+        "cd infra/terraform/09_audit_and_perimeter",
+        "./scripts/kill_switch.sh apply",
     ):
         assert fragment in text, fragment
     for path in ("services/naive_app/cloudbuild.yaml", "services/attacker_sink/Dockerfile", ".env.example",
                  "infra/terraform/00_projects", "infra/terraform/01_naive_prototype",
                  "infra/terraform/02_governed_foundation", "infra/terraform/03_tool_server",
                  "infra/terraform/05_identity_exchange", "infra/terraform/07_screening",
+                 "infra/terraform/09_audit_and_perimeter", "scripts/kill_switch.sh",
                  "services/keycloak/cloudbuild.yaml",
                  "services/mcp_toolbox/service.read.yaml.tmpl", "services/mcp_toolbox/service.read.step5.yaml.tmpl",
                  "services/governed_app/cloudbuild.yaml", "services/governed_app/cloudbuild.egress.yaml",
