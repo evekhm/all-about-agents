@@ -2452,7 +2452,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
       <div class="post-prose" style="margin-top:16px;">
         <h3>Out-of-Band Identity Propagation (<code>header_provider</code> → <code>authServices</code>) &amp; Read/Write Service Split</h3>
         <p>
-          The <code>tools.yaml</code> above also closes <code>T4</code> (In-Band Identity Spoofing): the parameter <code>owner_email</code> is marked with <code>authServices: [{name: app_jwt, field: email}]</code>. That removes <code>owner_email</code> from the JSON tool schema sent to the LLM. Instead, the ADK agent's Python runtime attaches the caller's verified token in an HTTP header via an out-of-band <code>header_provider</code> callback (for authenticated parameters, MCP Toolbox reads it from a header named after the auth service, here <code>app_jwt_token</code>), and MCP Toolbox verifies the JWT signature, audience and expiry, reads the <code>email</code> claim and binds it to <code>$1</code> server-side. In production we deploy <strong>two separate MCP Toolbox Cloud Run services</strong>: a read-only pool (<code>orders-read-mcp</code> connecting as a <code>SELECT</code>-only database role) and a write pool (<code>orders-write-mcp</code> connecting as an <code>EXECUTE</code>-only role gated by <a href="#part-12">human approval in the workflow runtime</a>).
+          The <code>tools.yaml</code> above also closes <code>T4</code> (In-Band Identity Spoofing): the parameter <code>owner_email</code> is marked with <code>authServices: [{name: app_jwt, field: email}]</code>. MCP Toolbox enforces that binding server-side and marks the field with <code>_meta["toolbox/authParam"]</code> in <code>/mcp</code> <code>tools/list</code>; the ADK client wrapper (<code>ToolboxMcpToolset</code>) strips <code>_meta["toolbox/authParam"]</code> keys from the JSON tool schema sent to the LLM. The ADK agent's Python runtime attaches the caller's verified token in an HTTP header via an out-of-band <code>header_provider</code> callback (for authenticated parameters, MCP Toolbox reads it from a header named after the auth service, here <code>app_jwt_token</code>), and MCP Toolbox verifies the JWT signature, audience and expiry, reads the <code>email</code> claim and binds it to <code>$1</code> server-side. In production we deploy <strong>two separate MCP Toolbox Cloud Run services</strong>: a read-only pool (<code>orders-read-mcp</code> connecting as a <code>SELECT</code>-only database role) and a write pool (<code>orders-write-mcp</code> connecting as an <code>EXECUTE</code>-only role gated by <a href="#part-12">human approval in the workflow runtime</a>).
         </p>
       </div>
 
@@ -3055,8 +3055,9 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
   <span class="hl-k">USING</span> (user_id = <span class="hl-k">NULLIF</span>(current_setting(<span class="hl-s">'</span><span class="hl-s">app.current_user_id</span><span class="hl-s">'</span>, <span class="hl-k">true</span>), <span class="hl-s">'</span><span class="hl-s">'</span>));
 
 <span class="hl-c">-- 3. Writes ONLY via SECURITY DEFINER Stored Procedure + Idempotency Ledger
-</span><span class="hl-c">-- Checks v_uid := NULLIF(current_setting('app.current_user_id', true), ''),
-</span><span class="hl-c">-- verifies refund_ledger(idempotency_key), locks row FOR UPDATE, queues &gt; $100 for HITL.</span></pre>
+</span><span class="hl-c">-- On Cloud SQL, postgres is cloudsqlsuperuser (rolbypassrls = false), so add a postgres RLS policy
+</span><span class="hl-c">-- and call set_config('app.current_user_email', p_owner_email, true) inside the procedure.
+</span><span class="hl-c">-- Verifies refund_ledger(idempotency_key), locks row FOR UPDATE, caps at $500 / HITL.</span></pre>
         </div>
       </div>
 
@@ -4299,7 +4300,7 @@ orders_mcp_toolset = McpToolset(
         </p>
         <ul>
           <li><strong>1. Inline screening at the gateways (Envoy <code>ext_proc</code> → <code>Model Armor</code>):</strong> Both the Ingress Agent Gateway (<code>prompt and reply</code>) and the Egress Agent Gateway (<code>path in ['/mcp', '/a2a/']</code>), as well as organization-wide <strong>Model Armor floor settings</strong> on <code>Gemini on Agent Platform</code>, invoke <strong>Model Armor</strong> templates enforcing prompt-injection/jailbreak detection (<code>piAndJailbreakFilterSettings</code>), malicious URI blocking, and sensitive data filters.</li>
-          <li><strong>2. Normalization and a fail-closed <code>after_tool_callback</code>:</strong> Before screening tool outputs in ADK, a deterministic Python normalizer applies Unicode <code>NFKC</code> canonicalization, strips zero-width and Unicode tag characters, and expands Base64 runs so obfuscated payloads are exposed to the detector. If Model Armor returns anything other than <code>invocation_result == SUCCESS</code> and <code>filter_match_state == NO_MATCH_FOUND</code>, the callback <strong>fails closed</strong> and replaces the tool output with a safe error stub.</li>
+          <li><strong>2. Normalization and a fail-closed <code>after_tool_callback</code>:</strong> Before screening tool outputs in ADK, a deterministic Python normalizer unwraps each MCP <code>CallToolResult</code> leaf string field, applies Unicode <code>NFKC</code> canonicalization, strips zero-width and Unicode tag characters, and expands Base64 runs so obfuscated payloads are exposed to the detector without multi-column confidence dilution. Because Model Armor executes its <code>pi_and_jailbreak</code> detector on <code>sanitizeUserPrompt</code>, untrusted database rows are screened via <code>sanitizeUserPrompt</code> before entering the next LLM turn; inside a zero-NAT VPC, Model Armor's 3-level Regional Endpoint (<code>modelarmor.&lt;region&gt;.rep.googleapis.com</code>) is reached privately through a Regional PSC NEG behind a Regional Internal HTTPS ALB with its CA certificate mounted from Secret Manager. Whenever Model Armor returns anything other than <code>invocation_result == SUCCESS</code> and <code>filter_match_state == NO_MATCH_FOUND</code>, the callback <strong>fails closed</strong> and replaces the tool output with a safe error stub.</li>
           <li><strong>3. Surrogate tokenization with Cloud SDP:</strong> For free-text columns that may contain embedded PII, <strong>Cloud SDP</strong> (<code>deidentify_content</code> with <code>CryptoDeterministicConfig</code>) replaces raw identifiers with deterministic surrogate tokens (such as <code>[PERSON_TOKEN(12):a9f3...]</code>) before the row enters the model context—allowing the agent to reason over and reference entities without ever seeing the raw PII.</li>
         </ul>
         <p style="margin-top:12px;">
@@ -5223,7 +5224,7 @@ gcloud dns record-sets create <span class="hl-s">"*.run.app."</span> <span class
 
 <span class="hl-k">class</span> <span class="hl-f">RefundProposal</span>(BaseModel):
     order_id: <span class="hl-b">str</span> = Field(pattern=<span class="hl-s">r"^ORD-[0-9]{3,8}$"</span>)
-    amount_usd: <span class="hl-b">float</span> = Field(gt=<span class="hl-n">0</span>, le=<span class="hl-n">500.0</span>)
+    amount_usd: <span class="hl-b">float</span> = Field(ge=<span class="hl-n">0.01</span>, le=<span class="hl-n">500.0</span>)
     reason_code: <span class="hl-b">str</span> = Field(pattern=<span class="hl-s">r"^(DAMAGED|LATE_DELIVERY|WRONG_ITEM)$"</span>)
 
 <span class="hl-k">class</span> <span class="hl-f">ApprovalDecision</span>(BaseModel):
