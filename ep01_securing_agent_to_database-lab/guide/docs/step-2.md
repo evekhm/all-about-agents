@@ -9,6 +9,10 @@ flips: network half of T6
 
 ![Step 2 adds the governed network and the data tier: private endpoints for Google APIs and for Cloud SQL, and no way out to the internet.](img/step-2.png)
 
+
+!!! info "Why this step"
+
+    Episode 01 explains the design: [Close the network path](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-10) and [draw a data perimeter](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-11). Full configuration: [PSC and VPC Service Controls](https://evekhm.github.io/all-about-agents/ref/psc-and-vpc-sc.html).
 Now the governed side begins, from the bottom up. You build a network with **no way out to the internet**: no Cloud NAT, and not even a default route. Google services are reached through one private address (`10.255.0.10`), and the database through another (`10.10.2.50`). Your laptop can't reach this database at all, and that's the point.
 
 ## 1. Provision the governed network and data tier

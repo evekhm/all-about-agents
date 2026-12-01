@@ -78,6 +78,24 @@ def split_front_matter(text: str) -> tuple[dict[str, str], str]:
     return meta, text[match.end():]
 
 
+# guide page file -> its position on the single page; set by build() before any page is rendered
+PAGE_INDEX: dict[str, int] = {}
+
+
+def _rewrite_page_links(rendered: str) -> str:
+    """Turn links between guide pages (other.md, other.md#part) into anchors on this single page."""
+
+    def target(match: re.Match[str]) -> str:
+        name, frag = match.group(1), match.group(2)
+        if name not in PAGE_INDEX:
+            return match.group(0)
+        if frag:
+            return f'href="#p{PAGE_INDEX[name]}-{frag}"'
+        return f'href="#{Path(name).stem}"'
+
+    return re.sub(r'href="([a-z0-9-]+\.md)(?:#([^"]+))?"', target, rendered)
+
+
 def render_page(file: str, index: int) -> tuple[dict[str, str], str, str]:
     """Returns (front matter, page title, body HTML) for one guide page."""
     meta, body = split_front_matter((PAGES / file).read_text(encoding="utf-8"))
@@ -91,6 +109,7 @@ def render_page(file: str, index: int) -> tuple[dict[str, str], str, str]:
     # keep heading ids unique across the single page
     rendered = re.sub(r' id="([^"]+)"', lambda m: f' id="p{index}-{m.group(1)}"', rendered)
     rendered = rendered.replace('href="#', f'href="#p{index}-')
+    rendered = _rewrite_page_links(rendered)
     return meta, title, rendered
 
 
@@ -129,6 +148,8 @@ def stepper(groups: list[tuple[str, list[tuple[str, str]]]]) -> str:
 
 def build() -> str:
     groups = read_nav()
+    PAGE_INDEX.clear()
+    PAGE_INDEX.update({file: i for i, file in enumerate(f for _, pages in groups for _, f in pages)})
     sections: list[str] = []
     index: int = 0
     for title, pages in groups:
