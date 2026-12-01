@@ -196,14 +196,22 @@
   /* Where to start */
   .start { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 44px; }
   .start a {
-    display: block; padding: 16px 16px 14px; border: 1px solid var(--line); border-radius: 12px;
+    display: grid; grid-template-rows: auto auto; row-gap: 6px;
+    padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px;
     background: var(--panel); color: var(--ink); text-decoration: none;
     transition: border-color 0.15s ease, transform 0.15s ease;
   }
   .start a:hover { border-color: var(--accent); transform: translateY(-1px); color: var(--ink); }
-  .start .who { display: block; margin: 0 0 6px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.04em; color: var(--dim); }
-  .start .go { display: block; font-size: 15.5px; font-weight: 600; line-height: 1.35; }
-  .start .go::after { content: " →"; color: var(--accent); }
+  .start .who {
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.4; letter-spacing: 0.04em; color: var(--dim);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .start .go {
+    font-size: 15.5px; font-weight: 600; line-height: 1.35;
+    min-height: calc(2 * 1.35em);
+  }
+  .start .go > span { display: block; white-space: nowrap; }
+  .start .go > span:last-child::after { content: "\00a0→"; color: var(--accent); }
 
   /* Compact cards */
   .hook { margin: 0 0 20px; font-size: 17.5px; line-height: 1.55; color: var(--muted); }
@@ -253,14 +261,13 @@
   /* Card thumbnails */
   .thumb { display: block; margin: 0 0 22px; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; background: #fff; }
   .thumb img { display: block; width: 100%; height: auto; }
-  .thumb.crop { aspect-ratio: 16 / 7; }
-  .thumb.crop img { height: 100%; object-fit: cover; object-position: top center; }
-  .q .qthumb { display: block; margin: -16px -18px 12px; aspect-ratio: 16 / 7; overflow: hidden; border-bottom: 1px solid var(--line-2); border-radius: 12px 12px 0 0; background: #fff; }
-  .q .qthumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
-  .q .qthumb.fit img { object-fit: contain; object-position: center; padding: 6px; }
+  .q .qthumb { display: flex; align-items: center; justify-content: center; margin: -16px -18px 12px; aspect-ratio: 16 / 9; padding: 10px; overflow: hidden; border-bottom: 1px solid var(--line-2); border-radius: 12px 12px 0 0; background: #fff; }
+  .q .qthumb img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
 
   @media (max-width: 760px) {
     .start { grid-template-columns: 1fr 1fr; }
+    .start a { padding: 14px 14px; }
+    .start .go { font-size: 15px; }
     .qgrid { grid-template-columns: 1fr; }
   }
 
@@ -284,10 +291,10 @@
 
     <main>
       <nav class="start" aria-label="Where to start">
-        <a href="ep02_designing_agentic_systems.html"><span class="who">New to agent design</span><span class="go">Start with the mental model</span></a>
-        <a href="ep01_securing_agent_to_database.html"><span class="who">Connecting agents to data</span><span class="go">Secure the agent-to-database path</span></a>
-        <a href="ep01_securing_agent_to_database-lab/guide/site/"><span class="who">Learn by doing</span><span class="go">Run the hands-on lab</span></a>
-        <a href="ref/ai-interview-cheat-sheet.html"><span class="who">Preparing for interviews</span><span class="go">Open the cheat sheet</span></a>
+        <a href="ep02_designing_agentic_systems.html"><span class="who">New to agents</span><span class="go"><span>Read the</span> <span>mental model</span></span></a>
+        <a href="ep01_securing_agent_to_database.html"><span class="who">Securing data</span><span class="go"><span>Secure the</span> <span>data path</span></span></a>
+        <a href="ep01_securing_agent_to_database-lab/guide/site/"><span class="who">Learn by doing</span><span class="go"><span>Run the</span> <span>hands-on lab</span></span></a>
+        <a href="ref/ai-interview-cheat-sheet.html"><span class="who">Interview prep</span><span class="go"><span>Open the</span> <span>cheat sheet</span></span></a>
       </nav>
 
       <section class="map" aria-labelledby="map-label">
@@ -305,7 +312,7 @@
           <p class="ep-num">Episode 01</p>
           <h2><a id="ep01-title-link" href="ep01_securing_agent_to_database.html">Securing the Agent-to-Database Connection</a></h2>
           <p class="ep-meta">November 2026 · about 90 minutes · hands-on lab</p>
-          <a class="thumb crop" href="ep01_securing_agent_to_database.html#fig-hero" tabindex="-1" aria-hidden="true"><img src="img/home/ep01.webp" alt="" width="1400" height="1026" loading="lazy"></a>
+          <a class="thumb" href="ep01_securing_agent_to_database.html#fig-hero" tabindex="-1" aria-hidden="true"><img src="img/home/ep01.webp" alt="" width="1400" height="1026" loading="lazy"></a>
 
           <p class="hook">One customer question, “What is the status of my order ORD-104?”, and eight ways it can leak data. The episode closes them one layer at a time, on Google Cloud.</p>
 
@@ -405,7 +412,7 @@
               <p class="more"><a href="ep03_q5_domain_specific_agent.pdf">PDF</a></p>
             </div>
             <div class="q">
-              <span class="qthumb fit" aria-hidden="true"><img src="img/home/q6.webp" alt="" width="720" height="218" loading="lazy"></span>
+              <span class="qthumb" aria-hidden="true"><img src="img/home/q6.webp" alt="" width="720" height="218" loading="lazy"></span>
               <p class="qn">Q06 · 10 min</p>
               <h3><a id="ep03-q6-link" href="ep03_q6_llm_gpu_serving_mechanics.html">How an LLM Runs on a GPU</a></h3>
               <p>Tokens, VRAM, KV cache, and why output tokens cost more.</p>
