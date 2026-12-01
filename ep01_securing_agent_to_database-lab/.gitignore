@@ -21,3 +21,6 @@ __pycache__/
 .terraform.lock.hcl
 *.egg-info/
 .terraform/
+
+# Built by CI (make guide / .github/workflows/pages.yml); never commit build output
+guide/site/

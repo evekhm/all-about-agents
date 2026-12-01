@@ -48,6 +48,26 @@ spec:
               value: ${KEYCLOAK_URL}
             - name: KEYCLOAK_REALM
               value: ep01
+            - name: KC_UI_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ep01-kc-orders-ui
+                  key: latest
+            - name: KC_AGENT_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ep01-kc-orders-agent
+                  key: latest
+            - name: KC_USER_PASSWORD_ALICE
+              valueFrom:
+                secretKeyRef:
+                  name: ep01-kc-alice
+                  key: latest
+            - name: KC_USER_PASSWORD_BOB
+              valueFrom:
+                secretKeyRef:
+                  name: ep01-kc-bob
+                  key: latest
             - name: MODEL_ARMOR_TEMPLATE
               value: ${MODEL_ARMOR_TEMPLATE}
             - name: MODEL_ARMOR_CA_CERT_PEM

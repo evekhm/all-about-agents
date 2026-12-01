@@ -16,7 +16,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "alice-lab-pass",
+          "value": "${EP01_ALICE_PASSWORD}",
           "temporary": false
         }
       ]
@@ -31,7 +31,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "bob-lab-pass",
+          "value": "${EP01_BOB_PASSWORD}",
           "temporary": false
         }
       ]
@@ -107,7 +107,7 @@
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
-      "secret": "orders-ui-lab-secret",
+      "secret": "${EP01_ORDERS_UI_SECRET}",
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
@@ -141,7 +141,7 @@
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
-      "secret": "orders-agent-lab-secret",
+      "secret": "${EP01_ORDERS_AGENT_SECRET}",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,

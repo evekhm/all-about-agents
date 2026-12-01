@@ -1,0 +1,8 @@
+# Scan staged changes for secrets before every commit.
+# Setup (once): pip install pre-commit && pre-commit install
+# ggshield needs a GitGuardian API key: run `ggshield auth login` or set GITGUARDIAN_API_KEY.
+repos:
+  - repo: https://github.com/GitGuardian/ggshield
+    rev: v1.57.0
+    hooks:
+      - id: ggshield

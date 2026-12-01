@@ -9,7 +9,7 @@ port: 5432
 database: ${CLOUDSQL_DB}
 user: ${TOOLBOX_WRITE_IAM_USER}
 # Non-empty placeholder required by Toolbox's postgres source validator; ignored by Cloud SQL Auth Proxy (--auto-iam-authn).
-password: iam-auth-via-cloud-sql-proxy
+password: iam-auth-via-cloud-sql-proxy  # ggignore
 ---
 kind: authService
 name: orders_obo_jwt

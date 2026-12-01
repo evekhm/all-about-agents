@@ -4,11 +4,14 @@ and the single page (index.html). These checks keep the source valid and both ou
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
 import tomllib
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+
+import pytest
 
 LAB_ROOT: Path = Path(__file__).resolve().parents[1]
 GUIDE: Path = LAB_ROOT / "guide"
@@ -100,6 +103,9 @@ def test_single_page_is_up_to_date() -> None:
 
 def test_docs_site_has_a_page_per_nav_entry() -> None:
     site: Path = GUIDE / "site"
+    # guide/site/ is build output and not committed; CI builds it before running tests.
+    if not site.is_dir() and not os.environ.get("CI"):
+        pytest.skip("guide/site not built locally: run `make guide`")
     for name in _nav_files():
         built: Path = site / "index.html" if name == "index.md" else site / Path(name).stem / "index.html"
         assert built.is_file(), f"guide/site is stale or missing {built}: run `make guide`"

@@ -18,7 +18,7 @@ fi
 case "$STEP" in
   step5)
     PY_SCRIPT=$(cat <<PY
-import urllib.request, httpx
+import os, urllib.request, httpx
 
 KC = "${KEYCLOAK_URL}"
 MCP_READ = "${MCP_READ_URL}"
@@ -33,13 +33,13 @@ def run_tok(base):
 
 kc_hdr = {"Authorization": f"Bearer {run_tok(KC)}", "Content-Type": "application/x-www-form-urlencoded"}
 t_in = httpx.post(f"{KC}/realms/ep01/protocol/openid-connect/token", headers=kc_hdr, data={
-    "grant_type": "password", "client_id": "orders-ui", "client_secret": "orders-ui-lab-secret",
-    "username": "alice", "password": "alice-lab-pass", "scope": "email",
+    "grant_type": "password", "client_id": "orders-ui", "client_secret": os.environ["KC_UI_CLIENT_SECRET"],
+    "username": "alice", "password": os.environ["KC_USER_PASSWORD_ALICE"], "scope": "email",
 }, timeout=15).json()["access_token"]
 
 t_obo = httpx.post(f"{KC}/realms/ep01/protocol/openid-connect/token", headers=kc_hdr, data={
     "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
-    "client_id": "orders-agent", "client_secret": "orders-agent-lab-secret",
+    "client_id": "orders-agent", "client_secret": os.environ["KC_AGENT_CLIENT_SECRET"],
     "subject_token": t_in, "subject_token_type": "urn:ietf:params:oauth:token-type:access_token",
     "audience": "orders-read-mcp", "scope": "email orders:read",
 }, timeout=15).json()["access_token"]
@@ -104,6 +104,16 @@ PY
     exit 2
     ;;
 esac
+
+if [[ "$STEP" == "step5" ]]; then
+  # Mount the Terraform-generated Keycloak credentials (Secret Manager, ep01-kc-*) on the job.
+  # They never pass through this shell, the job's arguments, or its logs.
+  gcloud run jobs update step3-verify \
+    --project "$AGENT_PROJECT" \
+    --region "$REGION" \
+    --update-secrets="KC_UI_CLIENT_SECRET=ep01-kc-orders-ui:latest,KC_AGENT_CLIENT_SECRET=ep01-kc-orders-agent:latest,KC_USER_PASSWORD_ALICE=ep01-kc-alice:latest" \
+    --quiet >/dev/null
+fi
 
 B64="$(python3 -c 'import base64,sys; print(base64.b64encode(sys.stdin.read().encode()).decode(), end="")' <<< "$PY_SCRIPT")"
 gcloud run jobs execute step3-verify \
