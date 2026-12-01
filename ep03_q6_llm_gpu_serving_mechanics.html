@@ -889,7 +889,7 @@
     <a href="#sec-3">4 VRAM Pools</a>
     <a href="#sec-4">Roofline</a>
     <a href="#sec-5">1→100 Users</a>
-    <a href="#sec-6">4x–8x Proof</a>
+    <a href="#sec-6">4x–8x Math</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
   </nav>
@@ -912,23 +912,23 @@
         <div class="closes" style="margin:14px 0 16px;display:block;">
           <p style="margin:0 0 8px;"><b>The short answer.</b> The floating-point math per token is identical for reading an input token and generating an output token. Output tokens cost <code>4x–8x</code> more because of how bytes move across the GPU memory hierarchy:</p>
           <ol style="margin:0 0 8px;padding-left:22px;">
-            <li><strong>Compute happens only in tiny on-chip SRAM; HBM bandwidth is the straw.</strong> An H100 has <code>80 GB</code> of HBM3 storage feeding roughly <code>50 MB</code> of fast on-chip cache/SRAM and Tensor Cores. Moving weights across the <code>3.35 TB/s</code> bus dictates serving speed.</li>
+            <li><strong>Compute happens only in tiny on-chip SRAM; HBM bandwidth is the straw.</strong> An H100 has <code>80 GB</code> of HBM3 storage feeding roughly <code>80 MB</code> of fast on-chip memory (<code>50 MB</code> L2 cache plus <code>~33 MB</code> of SM SRAM) and Tensor Cores. Moving weights across the <code>3.35 TB/s</code> bus dictates serving speed.</li>
             <li><strong>Tokens are row lookups into a giant coordinate matrix.</strong> The host CPU splits text into integer token IDs; the GPU looks up each ID in the VRAM embedding table and streams frozen weight matrices into Tensor Cores layer by layer.</li>
-            <li><strong>Numerical precision unlocks concurrency.</strong> Dropping weights from <code>BF16</code> (2 bytes) to <code>FP8</code> (1 byte) or <code>INT4</code> (~0.55 bytes) halves or quarters HBM traffic and expands live KV-cache headroom—lifting a 32B model on one H100 from <code>~4</code> concurrent users to <code>~47</code> users (a <code>12x</code> jump).</li>
-            <li><strong>Weights load once per GPU; per-user KV cache grows linearly with concurrency.</strong> Scaling from 1 user to 100 concurrent users keeps one shared copy of weights per GPU while the KV cache explodes, requiring PagedAttention, continuous batching, and multi-GPU Tensor Parallelism.</li>
-            <li><strong>Input is billed as compute; output is billed as memory bandwidth; context is billed as VRAM space.</strong> Prefill reads 1,000 input tokens with one weight load (<code>~41.8 ms</code> on H100), whereas autoregressive decode drags the full model weights and unshareable per-user KV caches across HBM one token at a time, leaving Tensor Cores <code>60%–85%</code> idle waiting on bytes.</li>
+            <li><strong>Numerical precision unlocks concurrency.</strong> Dropping weights from <code>BF16</code> (2 bytes) to <code>FP8</code> (1 byte) cuts HBM weight traffic <code>2x</code>, and <code>INT4</code> (~0.55 bytes) cuts it about <code>3.6x</code>. The freed VRAM becomes live KV-cache headroom: a 32B model on one H100 goes from <code>~4</code> concurrent users in <code>BF16</code> to <code>~35</code> in <code>FP8</code> (<code>~9x</code>) and <code>~49</code> in <code>INT4</code> (<code>~12x</code>).</li>
+            <li><strong>Weights load once per server; per-user KV cache grows linearly with concurrency.</strong> Scaling from 1 user to 100 concurrent users keeps a single shared copy of the weights (whole on one GPU, or split into slices across a tensor-parallel group) while the KV cache explodes, requiring PagedAttention, continuous batching, and multi-GPU Tensor Parallelism.</li>
+            <li><strong>Input is billed as compute; output is billed as memory bandwidth; context is billed as VRAM space.</strong> Prefill pushes 1,000 input tokens through one weight read and is limited by compute (<code>~0.14–0.18 ms</code> of H100 time per token for a 70B model), whereas autoregressive decode drags the full weights and unshareable per-user KV caches across HBM one token at a time (<code>~21 ms</code> per token at <code>B = 1</code> with FP8 weights). Batching closes most of that gap, but private KV reads keep batched decode at roughly <code>4x–7x</code> the GPU time of a prefill token, with Tensor Cores <code>~75%–85%</code> idle.</li>
           </ol>
-          <p style="margin:0;">Every sizing formula, latency SLA, and build-versus-buy comparison in <a href="ep03_q2_model_spectrum_economics.html">Question 02</a> flows directly from these five hardware laws.</p>
+          <p style="margin:0;">Every sizing formula, latency SLA, and build-versus-buy comparison in <a href="ep03_q2_model_spectrum_economics.html">Question 02</a> flows directly from these five mechanics. The first four are hardware; the fifth is how providers price that hardware.</p>
         </div>
 
-        <p><strong>What we will walk through across seven progressive diagrams:</strong></p>
+        <p><strong>What we will walk through, in seven diagrams across six sections:</strong></p>
         <ol>
           <li><a href="#sec-1"><strong>The Two-Box GPU Mental Model &amp; Token-to-Tensor Pipeline:</strong></a> HBM warehouse vs. SRAM workbench, real GPU unit pricing, and how text travels from CPU tokenizer to Layer 1 (<em>Figures 1 &amp; 2</em>).</li>
           <li><a href="#sec-2"><strong>Bit-Level Numerical Precision &amp; Concurrency:</strong></a> <code>FP32</code>, <code>FP16</code>, <code>BF16</code>, <code>FP8</code>, and <code>INT4</code> bit layouts, live Hugging Face checkpoints, and why quantization unlocks <code>12x</code> user concurrency (<em>Figure 3</em>).</li>
           <li><a href="#sec-3"><strong>Inside VRAM — The 4 Memory Pools &amp; FlashAttention:</strong></a> weights, KV cache formula, activation buffers, CUDA context, and how FlashAttention keeps intermediate scores in fast SRAM (<em>Figure 4</em>).</li>
           <li><a href="#sec-4"><strong>Hardware Physics — The 295 FLOPs/byte Ridge Point:</strong></a> Horace He's three regimes and the H100 SXM5 Roofline plot separating Prefill from Decode (<em>Figure 5</em>).</li>
           <li><a href="#sec-5"><strong>Scaling from B=1 to B=100 Concurrent Users:</strong></a> worked <code>Llama-3.3-70B FP8</code> cluster sizing (<code>4× H100 TP=4</code>), PagedAttention vs. fragmented slabs, continuous batching, prefix caching, and chunked prefill / disaggregation (<em>Figure 6</em>).</li>
-          <li><a href="#sec-6"><strong>The 4x–8x Output Token Cost Proof &amp; Common Pitfalls:</strong></a> millisecond-by-millisecond H100 cost waterfall, why batching 100 users still leaves unshared KV reads, hidden reasoning tokens, the Spend Paradox, and architecture pitfalls (<em>Figure 7</em>).</li>
+          <li><a href="#sec-6"><strong>The 4x–8x Output Token Cost Math &amp; Common Pitfalls:</strong></a> per-token H100 cost of prefill vs. decode, how batching narrows the gap and why unshared KV reads keep it open, the billing effects of hidden reasoning tokens and the Spend Paradox, and architecture pitfalls (<em>Figure 7</em>).</li>
         </ol>
         <p>Companion guide: <a href="ep03_q2_model_spectrum_economics.html">Question 02 · Open-Weight vs. Proprietary Models Across the Full Model Spectrum</a> (or view the <a href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>).</p>
       </div>
@@ -1066,10 +1066,11 @@
               </tbody>
             </table>
           </div>
+          <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted);">Cloud column: approximate per-GPU on-demand rates at specialized GPU clouds. Hyperscaler on-demand list prices for H100/H200 instances typically run higher per GPU, while committed-use and spot rates run lower; check current pricing for your provider and region.</p>
         </div>
 
         <p>
-          Now let's trace how raw text enters that hardware (<em>Figure 2</em>). First, the host <strong>CPU</strong> runs the tokenizer (<code>tokenizer.json</code>, for example a <code>128,256</code>-token vocabulary) to split text into subword chunks called <strong>tokens</strong> (roughly three-quarters of an English word on average) and maps each chunk to an integer ID such as <code>15339</code>; both API billing and GPU workload are measured in <em>input tokens</em> (the prompt sent in) and <em>output tokens</em> (the reply generated). Those integer IDs cross PCIe to the GPU. Second, converting each token ID into a numeric vector is a direct <strong>row lookup</strong> inside the model's learned <em>embedding table</em> stored in HBM—fetching an <code>8,192</code>-dimensional coordinate vector (on a 70B model) that enters Layer 1 of 80. Third, Tensor Cores stream weight matrices out of HBM into SRAM layer by layer, compute attention Key and Value vectors, and write them back to HBM as the KV cache until the output head scores the vocabulary and emits the next token.
+          Now let's trace how raw text enters that hardware (<em>Figure 2</em>). First, the host <strong>CPU</strong> runs the tokenizer (<code>tokenizer.json</code>, for example a <code>128,256</code>-token vocabulary) to split text into subword chunks called <strong>tokens</strong> (roughly three-quarters of an English word on average) and maps each chunk to an integer ID such as <code>15339</code>; both API billing and GPU workload are measured in <em>input tokens</em> (the prompt sent in) and <em>output tokens</em> (the reply generated). Those integer IDs cross PCIe to the GPU. Second, converting each token ID into a numeric vector is a direct <strong>row lookup</strong> inside the model's learned <em>embedding table</em> stored in HBM—fetching an <code>8,192</code>-dimensional coordinate vector (on a 70B model) that enters Layer 1 of 80. Third, Tensor Cores stream weight matrices out of HBM into SRAM layer by layer, compute attention Key and Value vectors, and write them back to HBM as the KV cache. After Layer 80, the output head scores the vocabulary and emits the next token.
         </p>
 
 <div class="diagram-frame" id="fig-token-pipeline">
@@ -1132,10 +1133,10 @@
 
         <h2 id="sec-2">2. Model Weights, Bit-Level Numerical Precision, and Concurrency</h2>
         <p>
-          A neural network is a stack of large number grids (matrices) containing billions of adjustable decimal values called <strong>model weights</strong> (or parameters). During training, weights start as random numbers; the model reads trillions of tokens, predicts the next token, and uses backpropagation and gradient descent to nudge those numbers toward lower error. Once training finishes, the final numbers are frozen into downloadable checkpoint files—typically sharded <code>.safetensors</code> files alongside <code>config.json</code> and tokenizer files. You can inspect live production checkpoint files directly on Hugging Face for <a href="https://huggingface.co/google/gemma-4-E4B-it/tree/main" target="_blank" rel="noopener">Gemma 4 E4B</a> or <a href="https://huggingface.co/Qwen/Qwen3-8B/tree/main" target="_blank" rel="noopener">Qwen3-8B</a>.
+          A neural network is a stack of large number grids (matrices) containing billions of adjustable floating-point values called <strong>model weights</strong> (or parameters). During training, weights start as random numbers; the model reads trillions of tokens, predicts the next token, and uses backpropagation and gradient descent to nudge those numbers toward lower error. Once training finishes, the final numbers are frozen into downloadable checkpoint files—typically sharded <code>.safetensors</code> files alongside <code>config.json</code> and tokenizer files. You can inspect live production checkpoint files directly on Hugging Face for <a href="https://huggingface.co/google/gemma-4-E4B-it/tree/main" target="_blank" rel="noopener">Gemma 4 E4B</a> or <a href="https://huggingface.co/Qwen/Qwen3-8B/tree/main" target="_blank" rel="noopener">Qwen3-8B</a>.
         </p>
         <p>
-          Every weight is a floating-point number (such as <code>0.0341827</code>) split into three bit fields: <strong>Sign</strong> (positive/negative), <strong>Exponent</strong> (dynamic range—how huge or tiny the number can be), and <strong>Mantissa</strong> (decimal precision). Modern serving moved away from 32-bit <code>FP32</code> to break through the HBM memory wall—and the real payoff of lower precision (<strong>quantization</strong>) is <strong>user concurrency</strong> as much as speed (<em>Table 2</em> and <em>Figure 3</em>).
+          Every weight is a floating-point number (such as <code>0.0341827</code>) split into three bit fields: <strong>Sign</strong> (positive/negative), <strong>Exponent</strong> (dynamic range—how huge or tiny the number can be), and <strong>Mantissa</strong> (precision bits). Modern serving moved away from 32-bit <code>FP32</code> to break through the HBM memory wall—and the real payoff of lower precision (<strong>quantization</strong>) is <strong>user concurrency</strong> as much as speed (<em>Table 2</em> and <em>Figure 3</em>).
         </p>
 
         <div class="nine-q-wrap">
@@ -1171,15 +1172,15 @@
                 </tr>
                 <tr>
                   <td><code>FP8 (E4M3)</code></td>
-                  <td><code>1 / 4 / 3</code> + micro-scaling (1 byte)</td>
+                  <td><code>1 / 4 / 3</code> + per-tensor or per-block scale (1 byte)</td>
                   <td><code>~70 GB</code></td>
-                  <td>Native on Hopper/Blackwell Tensor Cores; ~1.5x–2x throughput with <code>&lt;0.6%</code> accuracy delta vs. BF16</td>
+                  <td>Native on Hopper/Blackwell Tensor Cores (Blackwell adds MX micro-scaling formats); typically ~1.5x–2x throughput, with accuracy usually reported within about 1% of BF16</td>
                 </tr>
                 <tr>
                   <td><code>INT4 (AWQ/GPTQ)</code></td>
                   <td>4-bit int + 128-weight group scales (<code>~0.55 B</code>)</td>
                   <td><code>~38–40 GB</code></td>
-                  <td>Up to <code>2.7x</code> faster decode; watch for 2–8 pt drops on dense coding or legal reasoning</td>
+                  <td><a href="https://arxiv.org/abs/2306.00978" target="_blank" rel="noopener">AWQ</a> reports <code>&gt;3x</code> decode speedup over FP16 in its TinyChat runtime; drops of several points are often reported on dense coding or legal reasoning, so evaluate on the target task</td>
                 </tr>
               </tbody>
             </table>
@@ -1187,11 +1188,11 @@
         </div>
 
         <p>
-          <strong>Why precision multiplies concurrency:</strong> Consider serving a <strong>32B model at 4K context</strong> on a single <code>80 GB</code> H100 (reserving ~15% for runtime overhead). In <code>BF16</code>, weights consume <code>64 GB</code>, leaving only <code>~4.4 GB</code> for KV cache—roughly <strong>4 concurrent users</strong>. Quantizing to <code>INT4</code> shrinks weights to <code>~18 GB</code>, freeing <code>~47.3 GB</code> for KV cache—roughly <strong>47 concurrent users</strong>, a <strong><code>12x</code> leap in user capacity</strong> on the exact same GPU.
+          <strong>Why precision multiplies concurrency:</strong> Consider serving a <strong>32B model at 4K context</strong> on a single <code>80 GB</code> H100 (reserving ~15% for runtime overhead, so <code>80 × 0.85 = 68 GB</code> is usable, and each 4K-context user needs about <code>1 GB</code> of KV cache). In <code>BF16</code>, weights consume <code>64 GB</code>, leaving only <code>68 − 64 = 4 GB</code> for KV cache—roughly <strong>4 concurrent users</strong>. <code>FP8</code> weights take <code>32 GB</code> and leave <code>36 GB</code>—roughly <strong>35 users</strong> (<code>~9x</code>). Quantizing to <code>INT4</code> shrinks weights to <code>~18 GB</code>, freeing <code>~50 GB</code> for KV cache—roughly <strong>49 concurrent users</strong>, a <strong><code>~12x</code> leap in user capacity</strong> on the exact same GPU.
         </p>
 
 <div class="diagram-frame" id="fig-precision">
-  <svg viewBox="0 0 920 318" role="img" aria-label="Bit-level precision layout comparing FP32, BF16, FP8, and INT4 alongside 32B model concurrency jump from 4 users in BF16 to 47 users in INT4 on one 80 GB H100">
+  <svg viewBox="0 0 920 318" role="img" aria-label="Bit-level precision layout comparing FP32, BF16, FP8, and INT4 alongside 32B model concurrency jump from 4 users in BF16 to 35 in FP8 and 49 in INT4 on one 80 GB H100">
     <rect x="12" y="12" width="896" height="294" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
 
     <!-- LEFT PANEL: BIT LAYOUT ANATOMY -->
@@ -1250,10 +1251,10 @@
     <text class="t-mono" x="644" y="111" text-anchor="middle" style="fill:var(--warn);font-size:10.8px;font-weight:700">64 GB Weights</text>
     <rect x="790" y="92" width="22" height="30" rx="4" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.4"/>
     <rect x="814" y="92" width="46" height="30" rx="4" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.1"/>
-    <text class="t-s" x="500" y="138" style="font-size:10.8px">Only 4.4 GB left for KV cache (~4 users at 4K context)</text>
+    <text class="t-s" x="500" y="138" style="font-size:10.8px">Only 4 GB left for KV cache (~4 users at 4K context)</text>
 
     <!-- FP8 Bar -->
-    <text class="t-b" x="500" y="168" style="font-size:12px">FP8 (8-bit) → ~35 Concurrent Users</text>
+    <text class="t-b" x="500" y="168" style="font-size:12px">FP8 (8-bit) → ~35 Concurrent Users (~9×)</text>
     <rect x="500" y="176" width="144" height="30" rx="5" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.4"/>
     <text class="t-mono" x="572" y="195" text-anchor="middle" style="fill:var(--good);font-size:10.8px;font-weight:700">32 GB Weights</text>
     <rect x="646" y="176" width="166" height="30" rx="5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.4"/>
@@ -1261,11 +1262,11 @@
     <rect x="814" y="176" width="46" height="30" rx="4" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.1"/>
 
     <!-- INT4 Bar -->
-    <text class="t-b" x="500" y="232" style="font-size:12px">INT4 (4-bit) → ~47 Concurrent Users (12×)</text>
+    <text class="t-b" x="500" y="232" style="font-size:12px">INT4 (4-bit) → ~49 Concurrent Users (~12×)</text>
     <rect x="500" y="240" width="82" height="30" rx="5" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.4"/>
     <text class="t-mono" x="541" y="259" text-anchor="middle" style="fill:var(--good);font-size:10.5px;font-weight:700">18 GB</text>
     <rect x="584" y="240" width="228" height="30" rx="5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.5"/>
-    <text class="t-mono" x="698" y="259" text-anchor="middle" style="fill:var(--cyan);font-size:10.8px;font-weight:700">47.3 GB KV Pool (~47 users)</text>
+    <text class="t-mono" x="698" y="259" text-anchor="middle" style="fill:var(--cyan);font-size:10.8px;font-weight:700">~50 GB KV Pool (~49 users)</text>
     <rect x="814" y="240" width="46" height="30" rx="4" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.1"/>
   </svg>
   <div class="diagram-cap">
@@ -1285,7 +1286,7 @@
             On a modern 8B–12B model with <a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener">Grouped-Query Attention (GQA)</a> at 16-bit (<code>~130–250 KB/token</code>), <strong><code>1 GB</code> of VRAM holds roughly <code>4,000–7,500</code> active tokens</strong>. On a 70B GQA model (80 layers, 8 KV heads, 128 head dim → <code>~320 KB/token</code> in FP16 or <code>~160 KB/token</code> in FP8), <code>1 GB</code> holds roughly <code>3,000</code> tokens in FP16 (or <code>6,000</code> in FP8).
           </li>
           <li><strong>Activation Buffers &amp; FlashAttention:</strong> Intermediate tensors produced between layers. Naive self-attention materializes an <code>O(N²)</code> attention score matrix in slow HBM—blowing up memory on long contexts. <a href="https://arxiv.org/abs/2205.14135" target="_blank" rel="noopener"><strong>FlashAttention</strong> (Dao et al., NeurIPS 2022)</a> tiles <code>Q</code>, <code>K</code>, and <code>V</code> into small blocks inside fast on-chip SRAM and uses online softmax to fuse <code>Matmul → Softmax → Matmul</code> into a single kernel, computing exact attention with minimal HBM round-trips.</li>
-          <li><strong>CUDA Context &amp; Runtime Overhead:</strong> Reserve <code>10%–20%</code> of VRAM for CUDA graphs, NCCL communication buffers, and engine scratchpads. Serving engines such as <a href="https://docs.vllm.ai/en/latest/configuration/engine_args.html" target="_blank" rel="noopener"><code>vLLM</code></a> and <code>SGLang</code> enforce this explicitly via <code>gpu_memory_utilization = 0.90</code> alongside <code>max_model_len</code> and <code>max_num_seqs</code> caps.</li>
+          <li><strong>CUDA Context &amp; Runtime Overhead:</strong> Reserve <code>10%–20%</code> of VRAM for CUDA graphs, NCCL communication buffers, and engine scratchpads. <a href="https://docs.vllm.ai/en/latest/configuration/engine_args.html" target="_blank" rel="noopener"><code>vLLM</code></a> enforces this explicitly via <code>gpu_memory_utilization = 0.90</code> alongside <code>max_model_len</code> and <code>max_num_seqs</code> caps; <a href="https://docs.sglang.ai/advanced_features/server_arguments.html" target="_blank" rel="noopener"><code>SGLang</code></a> uses <code>--mem-fraction-static</code> for the same purpose.</li>
         </ol>
 
 <div class="diagram-frame" id="fig-four-pools">
@@ -1342,7 +1343,7 @@
         </p>
         <pre><code>Ridge Point (H100 SXM5) = 989 TFLOPS / 3.35 TB/s ≈ 295 FLOPs/byte</code></pre>
         <p>
-          Unless a kernel performs at least <strong><code>~295</code> floating-point operations for every <code>1 byte</code> fetched from HBM</strong>, the GPU's Tensor Cores sit idle waiting on memory transfers. During autoregressive decode at batch size 1 in <code>BF16</code>, generating a single token reads <code>2 bytes</code> per parameter to perform <code>2 FLOPs</code> (1 multiply + 1 add)—an arithmetic intensity of just <strong><code>1 FLOP/byte</code></strong>, operating at roughly <strong><code>0.3%</code> of the H100's compute ceiling</strong>! By contrast, <strong>Prefill</strong> multiplies a full matrix of <code>1,000+</code> prompt tokens against the weights at once, jumping past <code>295 FLOPs/byte</code> onto the flat compute ceiling.
+          Unless a kernel performs at least <strong><code>~295</code> floating-point operations for every <code>1 byte</code> fetched from HBM</strong>, the GPU's Tensor Cores sit idle waiting on memory transfers. During autoregressive decode at batch size 1 in <code>BF16</code>, generating a single token reads <code>2 bytes</code> per parameter to perform <code>2 FLOPs</code> (1 multiply + 1 add)—an arithmetic intensity of just <strong><code>1 FLOP/byte</code></strong>, operating at roughly <strong><code>0.3%</code> of the H100's compute ceiling</strong>. By contrast, <strong>Prefill</strong> multiplies a full matrix of <code>1,000+</code> prompt tokens against the weights at once, jumping past <code>295 FLOPs/byte</code> onto the flat compute ceiling.
         </p>
 
 <div class="diagram-frame" id="fig-roofline">
@@ -1385,7 +1386,7 @@
     <line x1="393" y1="129" x2="528" y2="174" style="stroke:var(--warn);stroke-width:1.4;stroke-dasharray:3 2"/>
     <rect x="530" y="156" width="256" height="38" rx="6" style="fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.4"/>
     <text class="t-b" x="658" y="172" text-anchor="middle" style="font-size:11.5px;fill:var(--warn)">Batched Decode (B=50–100)</text>
-    <text class="t-s" x="658" y="188" text-anchor="middle" style="font-size:10.5px">Climbs slope; capped at 17%–40% by KV reads</text>
+    <text class="t-s" x="658" y="188" text-anchor="middle" style="font-size:10.5px">Climbs slope; ~15%–25% busy (private KV reads)</text>
 
     <!-- Point 3: Prefill -->
     <circle cx="718" cy="82" r="7.5" style="fill:var(--good)"/>
@@ -1401,13 +1402,13 @@
 
         <h2 id="sec-5">5. Scaling from B=1 to B=100 Concurrent Users (Worked Sizing Math)</h2>
         <p>
-          A model that runs smoothly for a single developer (<code>B = 1</code>) frequently crashes with <code>CUDA Out of Memory</code> at <code>B = 10</code>—and hits severe latency stalls at <code>B = 100</code>. Let's work through a real production capacity sizing check for <strong><code>Llama-3.3-70B</code> in <code>FP8</code></strong> at <code>8K</code> average context across <strong><code>100</code> concurrent users</strong>:
+          Under naive Hugging Face/PyTorch serving, a model that runs smoothly for a single developer (<code>B = 1</code>) frequently crashes with <code>CUDA Out of Memory</code> at <code>B = 10</code>. Engines such as vLLM and SGLang pre-allocate a fixed KV pool instead, so at <code>B = 10</code> they run out of KV blocks and start queuing or preempting requests, and at <code>B = 100</code> latency collapses. Let's work through a real production capacity sizing check for <strong><code>Llama-3.3-70B</code> in <code>FP8</code></strong> at <code>8K</code> average context across <strong><code>100</code> concurrent users</strong>:
         </p>
         <ul>
           <li><strong>Frozen Weights (FP8):</strong> <code>~70 GB</code> — loaded once across the tensor-parallel group and shared by all 100 users.</li>
           <li><strong>KV Cache per Token (GQA: 80 layers, 8 KV heads, 128 head dim):</strong> <code>2 × 80 × 8 × 128 = 163,840</code> elements/token → <code>~0.31 MB/token</code> in FP16 (<code>~2.5 GB</code> per 8K user) or <code>~0.16 MB/token</code> in FP8 KV cache (<code>~1.25 GB</code> per 8K user).</li>
           <li><strong>100 Concurrent Users KV Total:</strong> <code>100 × 1.25 GB = 125 GB</code> of KV cache alone in FP8 KV (or <code>250 GB</code> in FP16 KV)—larger than the model weights themselves!</li>
-          <li><strong>Total Cluster Footprint (+15% runtime overhead):</strong> <code>(70 GB + 125 GB) × 1.15 ≈ 224 GB</code> VRAM → requires <strong><code>4× H100 80 GB SXM5</code> GPUs</strong> connected via <code>900 GB/s</code> NVLink Tensor Parallelism (<code>TP = 4</code>), giving <code>320 GB</code> combined HBM3 capacity and <code>13.4 TB/s</code> aggregate memory bandwidth.</li>
+          <li><strong>Total Cluster Footprint (+15% runtime overhead):</strong> <code>(70 GB + 125 GB) × 1.15 ≈ 224 GB</code> VRAM. That is <code>224 ÷ 80 = 2.8</code> GPUs, but tensor-parallel sizes must evenly divide the attention-head count (64 query heads and 8 KV heads on Llama-3.3-70B), so 3 is not a valid size and the deployment needs <strong><code>4× H100 80 GB SXM5</code> GPUs</strong> connected via <code>900 GB/s</code> NVLink Tensor Parallelism (<code>TP = 4</code>), giving <code>320 GB</code> combined HBM3 capacity and <code>13.4 TB/s</code> aggregate memory bandwidth.</li>
         </ul>
 
 <div class="diagram-frame" id="fig-scaling-100">
@@ -1437,7 +1438,7 @@
     <text class="t-mono" x="248" y="204" text-anchor="middle" style="fill:var(--bad);font-size:10px">Reserved empty slab (wasted)</text>
 
     <rect x="42" y="226" width="390" height="50" rx="8" style="fill:var(--bad-soft);stroke:var(--bad);stroke-width:1.3"/>
-    <text class="t-b" x="237" y="246" text-anchor="middle" style="font-size:11.8px;fill:var(--bad)">Fits at B=1 → Crashes with CUDA OOM at B=10</text>
+    <text class="t-b" x="237" y="246" text-anchor="middle" style="font-size:11.8px;fill:var(--bad)">Naive serving: fits at B=1 → CUDA OOM at B=10</text>
     <text class="t-s" x="237" y="264" text-anchor="middle" style="font-size:10.8px">Static batching also blocks short replies behind long ones</text>
 
     <!-- RIGHT PANEL: PAGEDATTENTION + CONTINUOUS BATCHING + TP=4 -->
@@ -1472,7 +1473,7 @@
     <text class="t-mono" x="680" y="202" text-anchor="middle" style="fill:var(--ink);font-size:10.5px">320 GB HBM3 · 13.4 TB/s Bandwidth · 900 GB/s NVLink</text>
 
     <rect x="482" y="226" width="396" height="50" rx="8" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.4"/>
-    <text class="t-b" x="680" y="246" text-anchor="middle" style="font-size:11.8px;fill:var(--good)">2–4× Higher Concurrency · 10–20× Throughput</text>
+    <text class="t-b" x="680" y="246" text-anchor="middle" style="font-size:11.8px;fill:var(--good)">vLLM: 2–4× Throughput · Orca: up to 36.9×</text>
     <text class="t-s" x="680" y="264" text-anchor="middle" style="font-size:10.8px">Requests join and exit the GPU batch on every single token step</text>
   </svg>
   <div class="diagram-cap">
@@ -1496,27 +1497,27 @@
                 <tr>
                   <td><code>60%–80%</code> VRAM wasted by contiguous <code>max_seq_len</code> slabs</td>
                   <td><a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener"><b>PagedAttention (vLLM)</b></a>: OS-style fixed-size non-contiguous KV pages</td>
-                  <td>Cuts memory fragmentation under <code>4%</code>; boosts concurrency <code>2x–4x</code></td>
+                  <td>Cuts memory waste under <code>4%</code>, so larger batches fit; the paper reports <code>2x–4x</code> higher throughput at the same latency</td>
                 </tr>
                 <tr>
                   <td>Head-of-line blocking waiting for longest reply in static batch</td>
                   <td><a href="https://www.usenix.org/conference/osdi22/presentation/yu" target="_blank" rel="noopener"><b>Continuous Batching (Orca)</b></a>: inject and evict requests at every token step</td>
-                  <td>Increases GPU serving throughput <code>10x–20x</code></td>
+                  <td>Orca reports up to <code>36.9x</code> higher throughput than FasterTransformer at the same latency (GPT-3 175B)</td>
                 </tr>
                 <tr>
                   <td>Shared system prompts / RAG docs recomputed 100 times</td>
                   <td><b>Automatic Prefix Caching:</b> hash KV blocks and share physical pages via copy-on-write</td>
-                  <td><code>75%–95%</code> cache hit rates in RAG/agent loops; slashes TTFT</td>
+                  <td>Skips recomputing shared prefixes and slashes TTFT; providers typically bill cached input <code>75%–90%</code> below the base input rate</td>
                 </tr>
                 <tr>
                   <td>Long incoming prompt stalls 99 active streaming users (ITL spikes)</td>
                   <td><a href="https://arxiv.org/abs/2403.02310" target="_blank" rel="noopener"><b>Chunked Prefill (SARATHI)</b></a> or <a href="https://arxiv.org/abs/2401.09670" target="_blank" rel="noopener"><b>Prefill/Decode Disaggregation (DistServe)</b></a></td>
-                  <td>Disaggregation yields <code>1.5x–3x</code> goodput and <code>30%–50%</code> lower TTFT</td>
+                  <td>DistServe reports up to <code>7.4x</code> more requests served within TTFT/TPOT targets; Sarathi-Serve reports <code>2.6x–5.6x</code> higher serving capacity</td>
                 </tr>
                 <tr>
                   <td>KV cache explodes on 32K–128K agentic contexts</td>
                   <td><a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener"><b>GQA</b></a> / Sliding Window / <a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener"><b>DeepSeek MLA</b></a> + FP8 KV quantization</td>
-                  <td>MLA shrinks KV cache by <code>&gt;90%</code>; FP8 KV halves cache RAM</td>
+                  <td>MLA shrinks KV cache by <code>&gt;90%</code>; FP8 KV halves cache VRAM</td>
                 </tr>
               </tbody>
             </table>
@@ -1525,31 +1526,41 @@
 
         <h2 id="sec-6">6. Why Output Tokens Cost 4x–8x More Than Input Tokens</h2>
         <p>
-          Three compounding hardware realities prove how API billing reflects GPU wall-clock occupancy and unshared HBM reads, even though raw FLOPs per token are identical (<em>Figure 7</em>):
+          Two hardware realities explain why API billing reflects GPU occupancy and unshared HBM reads even though raw FLOPs per token are identical, and a third, billing-side effect compounds them (<em>Figure 7</em>). We measure cost in GPU-milliseconds per token, because GPU time is what the provider pays for. The worked example uses <code>Llama-3.3-70B</code> with <code>FP8</code> weights (<code>70 GB</code>, which fits on one H100 SXM5) and the <code>989 TFLOPS</code> BF16 rate as the compute ceiling (FP8 Tensor Cores roughly double it, which only widens the gap):
         </p>
         <ol>
-          <li><strong>One Weight Load vs. N Sequential Weight Reads:</strong> Processing <code>1,000</code> input tokens on a 70B <code>BF16</code> model (<code>140 GB</code> of weights) in Prefill streams <code>140 GB</code> across the H100's <code>3.35 TB/s</code> bus <strong>once</strong> (<code>140 GB / 3.35 TB/s ≈ 41.8 ms</code>) while keeping Tensor Cores above <code>80%</code> utilization. Generating <code>1,000</code> output tokens at <code>B = 1</code> executes <code>1,000</code> sequential decode steps—dragging <strong><code>140 TB</code></strong> of weights across HBM over <strong><code>~41.8 seconds</code></strong>.</li>
-          <li><strong>Why Batching 50–100 Users Still Leaves a Cost Gap:</strong> Batching 100 users does amortize the shared model weight read across the batch—yet the <strong>KV cache remains private per user</strong>. Every active user owns a distinct conversation history that must be read from HBM on every single decode step. At 8K context with 50+ users, HBM capacity fills up and per-user KV reads consume HBM bandwidth before the batch can grow large enough to reach the <code>295 FLOPs/byte</code> ridge point, capping arithmetic utilization around <code>17%–40%</code>.</li>
-          <li><strong>Hidden Reasoning Tokens &amp; The Spend Paradox:</strong> Reasoning models generate thousands of invisible chain-of-thought tokens that run through the exact same sequential decode loop and are billed at the <code>4x–8x</code> output rate. At the same time, multi-turn agents and heavy RAG pipelines often encounter the <strong>Spend Paradox</strong>: when <code>20K–50K</code> input tokens are re-sent on every turn while replies stay short, total monthly spend can still tilt toward input volume unless prefix caching is active.</li>
+          <li><strong>Compute-Limited Prefill vs. Bandwidth-Limited Decode:</strong> Prefill of <code>1,000</code> input tokens costs <code>2 × 70B × 1,000 = 140 TFLOP</code>. At 100% use that takes <code>140 ÷ 989 ≈ 142 ms</code>, and at a realistic <code>~80%</code> about <code>175 ms</code>—roughly <strong><code>0.14–0.18 ms</code> per input token</strong>. Reading the weights once takes only <code>70 GB ÷ 3.35 TB/s ≈ 21 ms</code>, which hides under the math, so prefill is limited by compute. Decode at <code>B = 1</code> reads all <code>70 GB</code> for every output token: <strong><code>~21 ms</code> per token</strong>, so <code>1,000</code> output tokens drag <code>70 TB</code> across HBM over <code>~21 seconds</code>. Per token that is a <code>~120x–150x</code> gap (<code>~300x</code> with BF16 weights, which cost <code>140 GB ÷ 3.35 TB/s ≈ 42</code> GPU-ms per token).</li>
+          <li><strong>Batching Shrinks the Gap to 4x–8x, but Private KV Reads Keep It Open:</strong> On the <code>4× H100 TP=4</code> cluster from Section 5 (<code>13.4 TB/s</code> aggregate), each decode step reads the <code>70 GB</code> of weights once for the whole batch, plus every user's private KV cache (<code>~1.25 GB</code> per user at 8K context in FP8). Step time is about <code>(70 GB + B × 1.25 GB) ÷ 13.4 TB/s</code>, and the cost per token is <code>4 GPUs × step time ÷ B</code>:
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>Batch size</th><th>Decode step</th><th>GPU-ms per output token</th><th>vs. prefill token (both at ~80% efficiency)</th></tr></thead>
+              <tbody>
+                <tr><td><code>B = 1</code></td><td><code>~5.3 ms</code></td><td><code>~21</code></td><td><code>~150x</code></td></tr>
+                <tr><td><code>B = 32</code></td><td><code>~8.2 ms</code></td><td><code>~1.0</code></td><td><code>~7x</code></td></tr>
+                <tr><td><code>B = 50</code></td><td><code>~9.9 ms</code></td><td><code>~0.8</code></td><td><code>~5.6x</code></td></tr>
+                <tr><td><code>B = 100</code></td><td><code>~14.6 ms</code></td><td><code>~0.6</code></td><td><code>~4x</code></td></tr>
+              </tbody>
+            </table></div>
+            Batching amortizes the weights, but the <strong>KV cache remains private per user</strong>: even with an unlimited batch, the KV term alone stays at <code>4 × 1.25 GB ÷ 13.4 TB/s ≈ 0.37</code> GPU-ms per token, more than twice the cost of a prefill token. At <code>B = 32–100</code>, batched decode costs <code>~4x–7x</code> the GPU time of a prefill token, the range that the <code>4x–8x</code> output-price multiplier reflects. Tensor Cores still sit mostly idle: at <code>B = 50–100</code> the cluster delivers about <code>18%–24%</code> of its <code>3,956 TFLOPS</code> BF16 ceiling, and less at real-world bandwidth efficiency.</li>
+          <li><strong>Hidden Reasoning Tokens &amp; The Spend Paradox (billing effects):</strong> These two effects come from how tokens are billed. Reasoning models generate thousands of invisible chain-of-thought tokens that run through the exact same sequential decode loop and are billed at the <code>4x–8x</code> output rate. At the same time, multi-turn agents and heavy RAG pipelines often encounter the <strong>Spend Paradox</strong>: when <code>20K–50K</code> input tokens are re-sent on every turn while replies stay short, total monthly spend can still tilt toward input volume unless prefix caching is active.</li>
         </ol>
 
 <div class="diagram-frame" id="fig-cost-waterfall">
-  <svg viewBox="0 0 920 318" role="img" aria-label="4x to 8x output token cost waterfall comparing 1000 input tokens moving 140 GB once in 41.8 ms versus 1000 output tokens moving 140 TB across 1000 steps over 41.8 seconds, plus why unshared KV caches cap batched decode utilization">
+  <svg viewBox="0 0 920 318" role="img" aria-label="4x to 8x output token cost comparison for a 70B FP8 model on H100 SXM5: 1000 input tokens in compute-limited prefill take about 142 to 175 ms, 1000 output tokens at batch size 1 read 70 TB over about 21 seconds, and batching narrows the per-token gap to about 4x to 7x because per-user KV reads stay unshared">
     <rect x="12" y="12" width="896" height="294" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
 
     <!-- TOP TRACK: PREFILL -->
     <rect x="28" y="28" width="864" height="106" rx="10" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.6"/>
-    <text class="zl" x="44" y="50" style="fill:var(--good)">INPUT · 1,000 TOKENS IN PREFILL (70B BF16 ON H100 SXM5) — BILLED AS COMPUTE</text>
+    <text class="zl" x="44" y="50" style="fill:var(--good)">INPUT · 1,000 TOKENS IN PREFILL (70B FP8 ON 1× H100 SXM5) — COMPUTE-LIMITED</text>
 
     <rect x="44" y="62" width="214" height="58" rx="8" style="fill:var(--panel);stroke:var(--good);stroke-width:1.4"/>
-    <text class="t-b" x="151" y="83" text-anchor="middle" style="font-size:12.5px">1× Weight Read (140 GB)</text>
-    <text class="t-mono" x="151" y="104" text-anchor="middle" style="fill:var(--good);font-size:11px">~41.8 ms across HBM3</text>
+    <text class="t-b" x="151" y="83" text-anchor="middle" style="font-size:12.5px">140 TFLOP · 1 Weight Read</text>
+    <text class="t-mono" x="151" y="104" text-anchor="middle" style="fill:var(--good);font-size:11px">~142–175 ms total</text>
 
     <line x1="258" y1="91" x2="294" y2="91" style="stroke:var(--good);stroke-width:2.2" marker-end="url(#ar-good)"/>
 
     <rect x="298" y="62" width="308" height="58" rx="8" style="fill:var(--panel);stroke:var(--good);stroke-width:1.4"/>
     <text class="t-b" x="452" y="83" text-anchor="middle" style="font-size:12.5px">1,000 Tokens Multiplied in Parallel</text>
-    <text class="t-s" x="452" y="104" text-anchor="middle" style="font-size:11.2px">Tensor Cores &gt;80% busy · High FLOPs/byte</text>
+    <text class="t-s" x="452" y="104" text-anchor="middle" style="font-size:11.2px">≈0.14–0.18 ms/token · 21 ms read hidden</text>
 
     <line x1="606" y1="91" x2="642" y2="91" style="stroke:var(--good);stroke-width:2.2" marker-end="url(#ar-good)"/>
 
@@ -1559,36 +1570,36 @@
 
     <!-- BOTTOM TRACK: DECODE -->
     <rect x="28" y="148" width="864" height="142" rx="10" style="fill:var(--bad-soft);stroke:var(--bad);stroke-width:1.6"/>
-    <text class="zl" x="44" y="170" style="fill:var(--bad)">OUTPUT · 1,000 TOKENS IN DECODE (70B BF16 ON H100 SXM5) — BILLED AS HBM BANDWIDTH</text>
+    <text class="zl" x="44" y="170" style="fill:var(--bad)">OUTPUT · 1,000 TOKENS IN DECODE (70B FP8 ON H100 SXM5, B=1) — BANDWIDTH-LIMITED</text>
 
     <rect x="44" y="182" width="144" height="52" rx="8" style="fill:var(--panel);stroke:var(--bad);stroke-width:1.4"/>
     <text class="t-b" x="116" y="202" text-anchor="middle" style="font-size:11.8px">Token #1</text>
-    <text class="t-mono" x="116" y="220" text-anchor="middle" style="fill:var(--bad);font-size:10.5px">Read 140 GB + KV</text>
+    <text class="t-mono" x="116" y="220" text-anchor="middle" style="fill:var(--bad);font-size:10.5px">Read 70 GB + KV</text>
 
     <line x1="188" y1="208" x2="210" y2="208" style="stroke:var(--bad);stroke-width:1.8" marker-end="url(#ar-bad)"/>
 
     <rect x="214" y="182" width="144" height="52" rx="8" style="fill:var(--panel);stroke:var(--bad);stroke-width:1.4"/>
     <text class="t-b" x="286" y="202" text-anchor="middle" style="font-size:11.8px">Token #2</text>
-    <text class="t-mono" x="286" y="220" text-anchor="middle" style="fill:var(--bad);font-size:10.5px">Read 140 GB + KV</text>
+    <text class="t-mono" x="286" y="220" text-anchor="middle" style="fill:var(--bad);font-size:10.5px">Read 70 GB + KV</text>
 
     <text class="t-b" x="382" y="213" text-anchor="middle" style="fill:var(--bad);font-size:16px">···</text>
 
     <rect x="406" y="182" width="174" height="52" rx="8" style="fill:var(--panel);stroke:var(--bad);stroke-width:1.4"/>
     <text class="t-b" x="493" y="202" text-anchor="middle" style="font-size:11.8px">Token #1,000</text>
-    <text class="t-mono" x="493" y="220" text-anchor="middle" style="fill:var(--bad);font-size:10.5px">140 TB Total · 41.8 s</text>
+    <text class="t-mono" x="493" y="220" text-anchor="middle" style="fill:var(--bad);font-size:10.5px">70 TB Total · ~21 s</text>
 
     <line x1="580" y1="208" x2="642" y2="208" style="stroke:var(--bad);stroke-width:2.2" marker-end="url(#ar-bad)"/>
 
     <rect x="646" y="182" width="230" height="52" rx="8" style="fill:var(--panel);stroke:var(--bad);stroke-width:1.6"/>
     <text class="t-b" x="761" y="202" text-anchor="middle" style="font-size:12.5px;fill:var(--bad)">4x–8x Output API Price</text>
-    <text class="t-s" x="761" y="220" text-anchor="middle" style="font-size:10.8px">Tensor Cores 60%–85% idle</text>
+    <text class="t-s" x="761" y="220" text-anchor="middle" style="font-size:10.8px">B=1 ~150× · B=32–100 ~4×–7×</text>
 
     <rect x="44" y="244" width="832" height="34" rx="6" style="fill:var(--panel);stroke:var(--bad);stroke-width:1.2"/>
-    <text class="t-mono" x="460" y="265" text-anchor="middle" style="fill:var(--bad);font-size:10.8px;font-weight:700">Even at B=100, weights amortize while private per-user KV reads stay unshared — capping utilization at 17%–40%.</text>
+    <text class="t-mono" x="460" y="265" text-anchor="middle" style="fill:var(--bad);font-size:10.8px;font-weight:700">TP=4 at B=32–100: weights amortize, private KV reads stay → decode ≈ 4×–7× prefill GPU time.</text>
   </svg>
   <div class="diagram-cap">
     <span class="badge">Figure 7</span>
-    <span>The 4x–8x output token cost proof on an H100 SXM5: 140 GB moved once in 41.8 ms for 1,000 input tokens versus 140 TB moved across 1,000 sequential steps plus unshared per-user KV reads.</span>
+    <span>Why output tokens cost 4x–8x more on H100 SXM5 (70B FP8): prefill of 1,000 tokens is compute-limited at ~0.14–0.18 ms per token, decode at B=1 reads 70 GB per token (~21 ms), and batching narrows the gap to ~4x–7x because per-user KV reads stay unshared.</span>
   </div>
 </div>
 
@@ -1660,6 +1671,8 @@
           <li><a href="https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/" target="_blank" rel="noopener">NVIDIA Hopper Architecture In-Depth (NVIDIA Technical Blog)</a> — Ground-truth H100 SXM5 specs for SMs, 4th-gen Tensor Cores, FP8 Transformer Engine, L2 cache, and HBM3.</li>
           <li><a href="https://www.nvidia.com/en-us/data-center/l4/" target="_blank" rel="noopener">NVIDIA L4 Tensor Core GPU Specifications</a> — 24 GB GDDR6 VRAM and ~300 GB/s memory bandwidth reference.</li>
           <li><a href="https://docs.vllm.ai/en/latest/configuration/engine_args.html" target="_blank" rel="noopener">vLLM Engine Arguments Documentation</a> — Official configuration reference for <code>gpu_memory_utilization</code>, <code>max_model_len</code>, and <code>max_num_seqs</code>.</li>
+          <li><a href="https://docs.sglang.ai/advanced_features/server_arguments.html" target="_blank" rel="noopener">SGLang Server Arguments Documentation</a> — Configuration reference for <code>--mem-fraction-static</code> and KV-pool sizing.</li>
+          <li><a href="https://arxiv.org/abs/2306.00978" target="_blank" rel="noopener">AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration (Lin et al., MLSys 2024)</a> — 4-bit weight-only quantization and the TinyChat runtime speedups over FP16.</li>
           <li><a href="https://huggingface.co/google/gemma-4-E4B-it/tree/main" target="_blank" rel="noopener">Gemma 4 E4B Live Checkpoint Files (Hugging Face)</a> — Real-world sharded <code>.safetensors</code> weights, <code>config.json</code>, and tokenizer files.</li>
           <li><a href="https://huggingface.co/Qwen/Qwen3-8B/tree/main" target="_blank" rel="noopener">Qwen3-8B Live Checkpoint Files (Hugging Face)</a> — Real-world sharded <code>.safetensors</code> weights and configuration files.</li>
           <li><a href="https://bbycroft.net/llm" target="_blank" rel="noopener">LLM Visualization (Brendan Bycroft)</a> — Interactive 3D walkthrough of every matrix multiply inside a transformer.</li>
