@@ -1,0 +1,40 @@
+# Step 6 Track A Ingress Envoy (L1 + L6 browser headers):
+# Listens on 0.0.0.0:8080, forwards to governed-app on 127.0.0.1:8081, and stamps CSP + ingress proof headers.
+static_resources:
+  listeners:
+    - name: agent_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8080 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: agent_ingress
+                route_config:
+                  name: local_agent
+                  virtual_hosts:
+                    - name: governed_agent
+                      domains: ["*"]
+                      response_headers_to_add:
+                        - header:
+                            key: X-Envoy-Agent-Ingress
+                            value: "active"
+                          append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                      routes:
+                        - match: { prefix: "/" }
+                          route:
+                            cluster: adk_agent_local
+                            timeout: 90s
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+  clusters:
+    - name: adk_agent_local
+      type: STATIC
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: adk_agent_local
+        endpoints:
+          - lb_endpoints: [{ endpoint: { address: { socket_address: { address: 127.0.0.1, port_value: 8081 } } } }]

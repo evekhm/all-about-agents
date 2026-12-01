@@ -61,6 +61,7 @@ def make_mcp_obo_header_provider(
     *,
     auth_service_name: str = DEFAULT_AUTH_SERVICE_NAME,
     invoker_token_fn: Callable[[], str] | None = None,
+    host_header: str | None = None,
 ) -> Callable[[ReadonlyContext], dict[str, str]]:
     """Builds an out-of-band header_provider reading auth:subject_token from SessionService.
 
@@ -81,6 +82,8 @@ def make_mcp_obo_header_provider(
         headers: dict[str, str] = {f"{auth_service_name}_token": token_obo}
         if invoker_token_fn is not None:
             headers["Authorization"] = f"Bearer {invoker_token_fn()}"
+        if host_header:
+            headers["Host"] = host_header
         traceparent: str | None = readonly_context.state.get("trace:traceparent")
         if traceparent:
             headers["X-Request-Trace-Id"] = traceparent
@@ -96,6 +99,7 @@ def build_orders_read_toolset(
     *,
     auth_service_name: str = DEFAULT_AUTH_SERVICE_NAME,
     invoker_token_fn: Callable[[], str] | None = None,
+    host_header: str | None = None,
 ) -> McpToolset:
     mcp_url: str = url or os.environ.get("MCP_READ_URL", "https://orders-read-mcp.internal/mcp")
     audience: str = os.environ.get("MCP_READ_AUDIENCE", "https://orders-read-mcp.internal")
@@ -107,6 +111,7 @@ def build_orders_read_toolset(
             exchange_fn=exchange_fn,
             auth_service_name=auth_service_name,
             invoker_token_fn=invoker_token_fn,
+            host_header=host_header,
         ),
     )
 
@@ -117,6 +122,7 @@ def build_orders_write_toolset(
     *,
     auth_service_name: str = DEFAULT_AUTH_SERVICE_NAME,
     invoker_token_fn: Callable[[], str] | None = None,
+    host_header: str | None = None,
 ) -> McpToolset:
     mcp_url: str = url or os.environ.get("MCP_WRITE_URL", "https://orders-write-mcp.internal/mcp")
     audience: str = os.environ.get("MCP_WRITE_AUDIENCE", "https://orders-write-mcp.internal")
@@ -128,6 +134,7 @@ def build_orders_write_toolset(
             exchange_fn=exchange_fn,
             auth_service_name=auth_service_name,
             invoker_token_fn=invoker_token_fn,
+            host_header=host_header,
         ),
     )
 

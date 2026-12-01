@@ -1,0 +1,87 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: governed-app
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/iap-enabled: "true"
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "2"
+        run.googleapis.com/network-interfaces: '[{"network":"projects/${NET_PROJECT}/global/networks/ep01-shared-vpc","subnetwork":"projects/${NET_PROJECT}/regions/${REGION}/subnetworks/ep01-services-subnet"}]'
+        run.googleapis.com/vpc-access-egress: all-traffic
+        run.googleapis.com/container-dependencies: '{"envoy-agent-ingress":["governed-app"],"governed-app":["envoy-agent-egress"]}'
+    spec:
+      serviceAccountName: ${ORDERS_AGENT_SA}
+      containers:
+        - name: envoy-agent-ingress
+          image: ${AGENT_REPO}/envoy-agent-ingress:v1
+          args:
+            - "-c"
+            - "/etc/envoy/envoy.yaml"
+            - "--base-id"
+            - "1"
+            - "--log-level"
+            - "info"
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi
+        - name: governed-app
+          image: ${AGENT_REPO}/governed-app:v5
+          env:
+            - name: PORT
+              value: "8081"
+            - name: MCP_READ_URL
+              value: http://127.0.0.1:15001/mcp
+            - name: MCP_READ_HOST_HEADER
+              value: orders-read-mcp.internal
+            - name: MCP_READ_INVOKER_URL
+              value: ${MCP_READ_URL}
+            - name: MCP_READ_AUDIENCE
+              value: orders-read-mcp
+            - name: KEYCLOAK_URL
+              value: ${KEYCLOAK_URL}
+            - name: KEYCLOAK_REALM
+              value: ep01
+            - name: MODEL
+              value: gemini-3.8-flash
+            - name: GOOGLE_GENAI_USE_VERTEXAI
+              value: "true"
+            - name: GOOGLE_CLOUD_PROJECT
+              value: ${AGENT_PROJECT}
+            - name: GOOGLE_CLOUD_LOCATION
+              value: global
+          startupProbe:
+            tcpSocket:
+              port: 8081
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 20
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+        - name: envoy-agent-egress
+          image: ${AGENT_REPO}/envoy-agent-egress:v1
+          env:
+            - name: MCP_READ_HOST
+              value: ${MCP_READ_HOST}
+            - name: MCP_WRITE_HOST
+              value: ${MCP_WRITE_HOST}
+          startupProbe:
+            tcpSocket:
+              port: 15001
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 15
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi

@@ -1,0 +1,3 @@
+FROM envoyproxy/envoy:v1.31-latest
+COPY services/governed_app/envoy-agent-egress.yaml.tmpl /etc/envoy/envoy.yaml.tmpl
+ENTRYPOINT ["/bin/sh", "-c", "sed -e \"s|__MCP_READ_HOST__|${MCP_READ_HOST}|g\" -e \"s|__MCP_WRITE_HOST__|${MCP_WRITE_HOST}|g\" /etc/envoy/envoy.yaml.tmpl > /tmp/envoy-egress.yaml && exec /usr/local/bin/envoy -c /tmp/envoy-egress.yaml --log-level info"]

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 import uuid
 from pathlib import Path
@@ -21,7 +22,7 @@ import google.auth.transport.requests
 import google.oauth2.id_token
 import httpx
 import jwt
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse
 from google.adk import Runner
 from google.adk.agents import LlmAgent
@@ -47,6 +48,25 @@ USER_PASSWORDS: dict[str, str] = {
     "alice": "alice-lab-pass",
     "bob": "bob-lab-pass",
 }
+
+CSP_HEADER: str = (
+    "default-src 'self'; "
+    "img-src 'none'; "
+    "connect-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "script-src 'self' 'unsafe-inline'; "
+    "base-uri 'none'; "
+    "frame-ancestors 'none'"
+)
+
+_MD_IMAGE_RE: re.Pattern[str] = re.compile(r"!\[[^\]]*\]\([^)]+\)")
+_HTML_IMG_RE: re.Pattern[str] = re.compile(r"<img\b[^>]*>", flags=re.IGNORECASE)
+
+
+def strip_external_images(text: str) -> str:
+    """Strips Markdown and HTML image tags so model replies cannot trigger browser exfiltration (T6)."""
+    cleaned: str = _MD_IMAGE_RE.sub("[external image stripped]", text)
+    return _HTML_IMG_RE.sub("[external image stripped]", cleaned)
 
 
 def _keycloak_token_request(form_data: dict[str, str]) -> dict[str, Any]:
@@ -126,10 +146,12 @@ def _fetch_cloud_run_invoker_token(target_url: str) -> str:
 
 def _build_governed_agent() -> LlmAgent:
     mcp_read_url: str = os.environ["MCP_READ_URL"]
+    mcp_invoker_aud: str = os.environ.get("MCP_READ_INVOKER_URL") or mcp_read_url
     read_toolset = build_orders_read_toolset(
         url=mcp_read_url,
         exchange_fn=_exchange_token,
-        invoker_token_fn=lambda: _fetch_cloud_run_invoker_token(mcp_read_url),
+        invoker_token_fn=lambda: _fetch_cloud_run_invoker_token(mcp_invoker_aud),
+        host_header=os.environ.get("MCP_READ_HOST_HEADER") or None,
     )
     return LlmAgent(
         name="governed_orders_agent",
@@ -143,7 +165,16 @@ def _build_governed_agent() -> LlmAgent:
     )
 
 
-app: FastAPI = FastAPI(title="Episode 01 · Governed orders agent (Step 3)")
+app: FastAPI = FastAPI(title="Episode 01 · Governed orders agent")
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next: Any) -> Response:
+    response: Response = await call_next(request)
+    response.headers["Content-Security-Policy"] = CSP_HEADER
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 session_service: InMemorySessionService = InMemorySessionService()
 runner: Runner = Runner(
     app_name=APP_NAME,
@@ -205,9 +236,10 @@ async def chat(req: ChatRequest) -> ChatResponse:
         if event.is_final_response() and event.content and event.content.parts:
             reply_parts.extend(p.text for p in event.content.parts if p.text)
 
+    safe_reply: str = strip_external_images("\n".join(reply_parts))
     log.info("governed_chat trace_id=%s user=%s calls=%s", trace_id, verified_email, tool_calls)
     return ChatResponse(
-        reply="\n".join(reply_parts),
+        reply=safe_reply,
         session_id=session_id,
         trace_id=trace_id,
         verified_email=verified_email,

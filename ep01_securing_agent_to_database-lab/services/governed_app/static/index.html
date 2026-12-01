@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Governed orders agent · Episode 01 Step 3</title>
+<title>Governed orders agent · Episode 01</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #1f2937; }
   .info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
@@ -17,8 +17,8 @@
 </style>
 </head>
 <body>
-<h2>Governed orders agent (Step 3 · MCP Toolbox)</h2>
-<p class="info">Governed build: no <code>execute_sql</code> tool, no <code>fetch_url</code> tool, and no <code>user_id</code> tool argument. MCP Toolbox binds <code>owner_email</code> server-side from the verified OBO JWT.</p>
+<h2>Governed orders agent</h2>
+<p class="info">Governed build: ingress &amp; egress Envoy sidecars, strict CSP (<code>img-src 'none'</code>), server-side Markdown/HTML image stripping, Keycloak RFC 8693 token exchange, MCP Toolbox, and Cloud SQL Row-Level Security.</p>
 <div id="log"></div>
 <form id="f">
   <select id="user" title="Demo session identity (replaced by Keycloak sign-in in Step 5)">
