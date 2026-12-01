@@ -32,7 +32,7 @@ spec:
               cpu: "1"
               memory: 256Mi
         - name: governed-app
-          image: ${AGENT_REPO}/governed-app:v15
+          image: ${AGENT_REPO}/governed-app:step8
           env:
             - name: PORT
               value: "8081"
@@ -64,7 +64,7 @@ spec:
                   name: ${MODEL_ARMOR_CA_SECRET}
                   key: latest
             - name: MODEL
-              value: gemini-3.8-flash
+              value: ${MODEL}
             - name: GOOGLE_GENAI_USE_VERTEXAI
               value: "true"
             - name: GOOGLE_CLOUD_PROJECT

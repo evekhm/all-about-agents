@@ -1,3 +1,4 @@
+# Copy to terraform.tfvars and set region to your $REGION from .env.
 region                = "us-central1"
 enable_vpc_sc_dry_run = false
 access_policy_id      = ""

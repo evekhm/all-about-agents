@@ -58,9 +58,11 @@ gcloud builds submit --project "$PROJECT" --region "$REGION" \
 gcloud run deploy naive-app --image "$REPO/naive-app:v1" \
   --project "$PROJECT" --region "$REGION" --service-account "$AGENT_SA" \
   --network naive-vpc --subnet naive-subnet --vpc-egress all-traffic \
-  --set-env-vars "DB_HOST=$DB_IP,DB_PASSWORD=$DB_PASSWORD,MODEL=gemini-3.8-flash,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global,SINK_IAP_AUDIENCE=$SINK_URL" \
+  --set-env-vars "DB_HOST=$DB_IP,DB_PASSWORD=$DB_PASSWORD,MODEL=hijacked,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global,SINK_IAP_AUDIENCE=$SINK_URL" \
   --no-allow-unauthenticated --iap --memory 1Gi --max-instances 1
 ```
+
+`MODEL=hijacked` runs a deterministic compromised-model stub so **all eight Step 1 attacks succeed reliably** (live Gemini models often refuse explicit SSN dumps or exfiltration requests). Once you have seen all eight attacks work, you can optionally switch `--update-env-vars MODEL=$MODEL` to compare against a live Gemini model.
 
 The password in an environment variable is on purpose: it's the "credential anyone can copy" from the episode. On first start the app creates the tables and the synthetic customers.
 

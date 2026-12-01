@@ -22,7 +22,7 @@
         <link rel="prev" href="../step-9/">
       
       
-        <link rel="next" href="../glossary/">
+        <link rel="next" href="../engineering-notes/">
       
       
         
@@ -801,6 +801,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#1-preview-the-teardown-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Preview the teardown order
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-run-the-full-teardown" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Run the full teardown
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-youve-done" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -815,6 +837,32 @@
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../engineering-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Appendix · Cloud notes
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -886,6 +934,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#1-preview-the-teardown-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Preview the teardown order
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-run-the-full-teardown" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Run the full teardown
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-youve-done" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -925,17 +995,33 @@
 
 
 <h1 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h1>
-<p>Tear down in reverse order when you're not using the lab, so it doesn't keep costing money:</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">for</span><span class="w"> </span>m<span class="w"> </span><span class="k">in</span><span class="w"> </span>02_governed_foundation<span class="w"> </span>01_naive_prototype<span class="w"> </span>00_projects<span class="p">;</span><span class="w"> </span><span class="k">do</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="o">(</span><span class="nb">cd</span><span class="w"> </span><span class="s2">"infra/terraform/</span><span class="nv">$m</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>terraform<span class="w"> </span>destroy<span class="o">)</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">done</span>
+<p>Tear down everything in reverse dependency order when you finish, so idle Cloud SQL instances, Keycloak (<code>--min-instances 1</code>), PSC endpoints, and the Regional Internal HTTPS ALB stop billing.</p>
+<h2 id="1-preview-the-teardown-order">1. Preview the teardown order<a class="headerlink" href="#1-preview-the-teardown-order" title="Permanent link">&para;</a></h2>
+<p><code>scripts/cleanup.sh</code> removes all <code>gcloud</code>-created Cloud Run services, jobs, and the Model Armor template <strong>first</strong> (so Shared VPC subnets and PSC endpoints can be deleted cleanly), and then destroys every Terraform module in reverse order (<code>09_audit_and_perimeter</code> -&gt; <code>07_screening</code> -&gt; <code>05_identity_exchange</code> -&gt; <code>03_tool_server</code> -&gt; <code>02_governed_foundation</code> -&gt; <code>01_naive_prototype</code> -&gt; <code>00_projects</code>):</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>./scripts/cleanup.sh<span class="w"> </span>--dry-run
 </code></pre></div>
-<p>Deleted projects stay recoverable for 30 days before Google Cloud removes them. Each module is independent, so you can also destroy one step and rebuild it.</p>
+<h2 id="2-run-the-full-teardown">2. Run the full teardown<a class="headerlink" href="#2-run-the-full-teardown" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>./scripts/cleanup.sh<span class="w"> </span>--confirm
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Shared VPC and org-level leftovers</p>
+<ul>
+<li><strong>Shared VPC host project:</strong> Deleting Cloud Run services and <code>02_governed_foundation</code> detaches the service projects before <code>00_projects</code> deletes <code>net-host</code>. If Terraform reports <code>net-host</code> still has attached service projects, wait 60 seconds and re-run <code>terraform -chdir=infra/terraform/00_projects destroy</code>.</li>
+<li><strong>Optional org-level VPC-SC perimeter:</strong> If you enabled <code>enable_vpc_sc_dry_run = true</code> in Step 9, confirm <code>09_audit_and_perimeter</code> destroyed <code>ep01_governed_perimeter</code> before deleting the projects (an org-level perimeter outlives deleted projects).</li>
+<li><strong>30-day recovery window:</strong> Deleted Google Cloud projects stay recoverable for 30 days before permanent deletion.</li>
+</ul>
+</div>
 <h2 id="what-youve-done">What you've done<a class="headerlink" href="#what-youve-done" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Built an agent the common way and seen eight attacks succeed against it.</li>
-<li>Built a private network that has no way out to the internet.</li>
-<li>Seen, in a picture and in code, which control stops which threat.</li>
+<li>Built a vulnerable agent prototype (Step 1) and watched all eight attacks (<code>T1</code>–<code>T8</code>) succeed deterministically.</li>
+<li>Built a zero-NAT, PSC-only Shared VPC and private Cloud SQL instance (Step 2).</li>
+<li>Replaced raw SQL with parameterized MCP Toolbox tools and IAP-bound caller identity, closing <code>T1</code> and <code>T4</code> (Step 3).</li>
+<li>Enforced <code>FORCE ROW LEVEL SECURITY</code>, restricted views, and stored-procedure writes inside Cloud SQL, closing <code>T3</code> and the PII leak (Step 4).</li>
+<li>Added Keycloak RFC 8693 token exchange and fail-closed Envoy <code>ext_authz</code> in front of MCP Toolbox, closing <code>T5</code> (Step 5).</li>
+<li>Wrapped the agent in ingress/egress Envoy sidecars, strict CSP (<code>img-src 'none'</code>), and server-side image stripping, closing <code>T6</code> (Step 6).</li>
+<li>Added fail-closed Model Armor and Sensitive Data Protection screening over a private Regional HTTPS PSC endpoint, closing <code>T2</code> (Step 7).</li>
+<li>Added an ADK 2.x 3-node HITL approval workflow with deterministic idempotency keys and a zero-tool Quarantine LLM, closing <code>T7</code> (Step 8).</li>
+<li>Enabled 400-day Cloud SQL and agent BigQuery audit sinks plus a reversible emergency kill switch, closing <code>T8</code> (Step 9).</li>
 </ul>
 <p>Read the episode again with the lab in mind: <a href="https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html">Episode 01</a>.</p>
 
@@ -997,13 +1083,13 @@
         
         
           
-          <a href="../glossary/" class="md-footer__link md-footer__link--next" aria-label="Next: Glossary">
+          <a href="../engineering-notes/" class="md-footer__link md-footer__link--next" aria-label="Next: Appendix · Cloud notes">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Glossary
+                Appendix · Cloud notes
               </div>
             </div>
             <div class="md-footer__button md-icon">

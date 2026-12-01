@@ -109,7 +109,8 @@ def section(file: str, index: int) -> str:
         chips.append(f'<button class="see" type="button" data-show="{esc(meta["diagram"])}">Show in the picture</button>')
     chips.append(f'<label class="done"><input type="checkbox" data-check="step-{esc(key)}"> done</label>')
     extra: str = " attacks" if key == "step-1-attacks" else ""
-    return (f'<section class="step" id="{esc(key)}"><div class="sh"><h2>{esc(title)}</h2>'
+    heading: str = "Overview" if key == "index" else title
+    return (f'<section class="step" id="{esc(key)}"><div class="sh"><h2>{esc(heading)}</h2>'
             f'<div class="meta">{"".join(chips)}</div></div><div class="content{extra}">{body}</div></section>')
 
 

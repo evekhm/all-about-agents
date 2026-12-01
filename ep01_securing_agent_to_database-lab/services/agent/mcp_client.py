@@ -88,6 +88,9 @@ def make_mcp_obo_header_provider(
         if traceparent:
             headers["X-Request-Trace-Id"] = traceparent
             headers["traceparent"] = traceparent
+            parts_tp: list[str] = traceparent.split("-")
+            if len(parts_tp) >= 3:
+                headers["X-Cloud-Trace-Context"] = f"{parts_tp[1]}/{int(parts_tp[2], 16)};o=1"
         return headers
 
     return mcp_obo_header_provider

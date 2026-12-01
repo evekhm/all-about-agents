@@ -671,10 +671,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-provision-gov-hub-artifact-registry-and-cross-project-invoker-iam" class="md-nav__link">
+  <a href="#1-provision-05_identity_exchange-iam-secret-manager-admin-password" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Provision <code>gov-hub</code> Artifact Registry and cross-project invoker IAM
+        1. Provision <code>05_identity_exchange</code> (IAM + Secret Manager admin password)
       </span>
     </span>
   </a>
@@ -682,10 +682,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-build-and-deploy-internal-keycloak-2680-in-gov-hub" class="md-nav__link">
+  <a href="#2-build-and-deploy-internal-keycloak-in-gov-hub" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Build and deploy internal Keycloak <code>26.8.0</code> in <code>gov-hub</code>
+        2. Build and deploy internal Keycloak in <code>gov-hub</code>
       </span>
     </span>
   </a>
@@ -693,10 +693,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-build-and-deploy-envoy-mcp-ingress-guard-in-front-of-mcp-toolbox" class="md-nav__link">
+  <a href="#3-upgrade-mcp-orders-read-mcp-orders-write-with-envoy-ext_authz-and-redeploy-governed-app" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Build and deploy Envoy + <code>mcp-ingress-guard</code> in front of MCP Toolbox
+        3. Upgrade <code>mcp-orders-read</code> &amp; <code>mcp-orders-write</code> with Envoy <code>ext_authz</code> and redeploy <code>governed-app</code>
       </span>
     </span>
   </a>
@@ -704,10 +704,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-update-governed-app-to-exchange-tokens-through-keycloak" class="md-nav__link">
+  <a href="#4-re-run-t5-token-passthrough-cross-service-replay-from-inside-the-vpc" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Update <code>governed-app</code> to exchange tokens through Keycloak
+        4. Re-run T5 (token passthrough &amp; cross-service replay) from inside the VPC
       </span>
     </span>
   </a>
@@ -870,6 +870,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../engineering-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Appendix · Cloud notes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../glossary/" class="md-nav__link">
         
   
@@ -930,10 +956,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-provision-gov-hub-artifact-registry-and-cross-project-invoker-iam" class="md-nav__link">
+  <a href="#1-provision-05_identity_exchange-iam-secret-manager-admin-password" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Provision <code>gov-hub</code> Artifact Registry and cross-project invoker IAM
+        1. Provision <code>05_identity_exchange</code> (IAM + Secret Manager admin password)
       </span>
     </span>
   </a>
@@ -941,10 +967,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-build-and-deploy-internal-keycloak-2680-in-gov-hub" class="md-nav__link">
+  <a href="#2-build-and-deploy-internal-keycloak-in-gov-hub" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Build and deploy internal Keycloak <code>26.8.0</code> in <code>gov-hub</code>
+        2. Build and deploy internal Keycloak in <code>gov-hub</code>
       </span>
     </span>
   </a>
@@ -952,10 +978,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-build-and-deploy-envoy-mcp-ingress-guard-in-front-of-mcp-toolbox" class="md-nav__link">
+  <a href="#3-upgrade-mcp-orders-read-mcp-orders-write-with-envoy-ext_authz-and-redeploy-governed-app" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Build and deploy Envoy + <code>mcp-ingress-guard</code> in front of MCP Toolbox
+        3. Upgrade <code>mcp-orders-read</code> &amp; <code>mcp-orders-write</code> with Envoy <code>ext_authz</code> and redeploy <code>governed-app</code>
       </span>
     </span>
   </a>
@@ -963,10 +989,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-update-governed-app-to-exchange-tokens-through-keycloak" class="md-nav__link">
+  <a href="#4-re-run-t5-token-passthrough-cross-service-replay-from-inside-the-vpc" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Update <code>governed-app</code> to exchange tokens through Keycloak
+        4. Re-run T5 (token passthrough &amp; cross-service replay) from inside the VPC
       </span>
     </span>
   </a>
@@ -1012,110 +1038,83 @@
   
 
 
-<h1 id="step-5-swap-token_in-for-a-scoped-token_obo-with-keycloak-and-envoy">Step 5: Swap <code>Token_in</code> for a scoped <code>Token_obo</code> with Keycloak and Envoy<a class="headerlink" href="#step-5-swap-token_in-for-a-scoped-token_obo-with-keycloak-and-envoy" title="Permanent link">&para;</a></h1>
-<p><img alt="Step 5 deploys Keycloak in gov-hub and an Envoy ingress guard in front of MCP Toolbox so raw Token_in cannot be replayed." src="../img/step-5.png" /></p>
-<p>In Step 3, <code>governed-app</code> signed its own placeholder JWTs with a static keypair. Here you replace that with a real identity provider (<strong>Keycloak <code>26.8.0</code></strong>) running privately in <code>gov-hub</code> and a fail-closed <strong>Envoy <code>ext_authz</code> guard</strong> (<code>envoy-mcp-ingress</code> + <code>mcp-ingress-guard</code>) in front of both <code>mcp-orders-read</code> and <code>mcp-orders-write</code>.</p>
-<p>Every request now follows RFC 8693 Standard Token Exchange:</p>
-<ul>
-<li>The user's <code>Token_in</code> (issued to <code>orders-ui</code>) carries <code>aud: ["orders-ui", "orders-agent"]</code>, <code>scope: "email"</code>, and <strong>no</strong> <code>act</code> claim.</li>
-<li>Before calling MCP Toolbox, the agent exchanges <code>Token_in</code> at Keycloak's <code>/protocol/openid-connect/token</code> endpoint (<code>grant_type=urn:ietf:params:oauth:grant-type:token-exchange</code>) for a 5-minute <code>Token_obo</code> locked to <code>aud: "orders-read-mcp"</code>, <code>scope: "orders:read email"</code>, and <code>act: {"sub": "spiffe://ep01/orders-agent"}</code>.</li>
-<li><code>envoy-mcp-ingress</code> (port <code>8080</code>) runs fail-closed <code>ext_authz</code> against <code>mcp-ingress-guard</code> (<code>127.0.0.1:9001</code>), verifying the Keycloak RS256 signature, <code>aud</code>, <code>scope</code>, <code>act.sub</code>, and <code>&lt;= 300s</code> TTL <strong>before</strong> forwarding the request to <code>toolbox</code> (<code>127.0.0.1:5000</code>).</li>
-</ul>
-<h2 id="1-provision-gov-hub-artifact-registry-and-cross-project-invoker-iam">1. Provision <code>gov-hub</code> Artifact Registry and cross-project invoker IAM<a class="headerlink" href="#1-provision-gov-hub-artifact-registry-and-cross-project-invoker-iam" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">set</span><span class="w"> </span>-a<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>.env<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>infra/terraform/02_governed_foundation
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NET_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>net_host_project_id<span class="k">)</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">cd</span><span class="w"> </span>../05_identity_exchange
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>terraform.tfvars<span class="w"> </span><span class="s">&lt;&lt;EOT</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s">region = "$REGION"</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="s">EOT</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>terraform<span class="w"> </span>init<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>terraform<span class="w"> </span>apply
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GOV_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>gov_project_id<span class="k">)</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GOV_REPO</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>gov_image_repo<span class="k">)</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KC_SA</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>keycloak_sa<span class="k">)</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="nb">cd</span><span class="w"> </span>../../..
+<h1 id="step-5-add-keycloak-rfc-8693-token-exchange-and-envoy-ext_authz">Step 5: Add Keycloak RFC 8693 token exchange and Envoy <code>ext_authz</code><a class="headerlink" href="#step-5-add-keycloak-rfc-8693-token-exchange-and-envoy-ext_authz" title="Permanent link">&para;</a></h1>
+<p><img alt="Step 5 adds Keycloak RFC 8693 token exchange and a fail-closed Envoy ext_authz sidecar in front of MCP Toolbox." src="../img/step-5.png" /></p>
+<p>In Step 3, <code>governed-app</code> minted its own local test JWT. In a real system, the agent should never forward the user's sign-in token (<code>Token_in</code>) straight to a backend tool server, and each tool server should reject any token not explicitly minted for it. Here you deploy <strong>Keycloak</strong> inside the Shared VPC to perform RFC 8693 token exchange (<code>Token_in</code> -&gt; 300-second <code>Token_obo</code> locked to <code>orders-read-mcp</code> or <code>orders-write-mcp</code> with <code>act.sub</code>), and place a fail-closed <strong>Envoy <code>ext_authz</code></strong> sidecar in front of both MCP Toolbox services.</p>
+<blockquote>
+<p><strong>Lab-only note:</strong> The lab's Keycloak container uses in-memory storage (<code>dev-mem</code>), <code>KC_HOSTNAME_STRICT=false</code>, seeded demo accounts in <code>realm-ep01.json</code>, and the OAuth <code>password</code> grant so you can run without standing up an external IdP database. Production deployments use an external PostgreSQL backend, strict hostnames, Secret Manager for every client secret, and OIDC Authorization Code + PKCE.</p>
+</blockquote>
+<h2 id="1-provision-05_identity_exchange-iam-secret-manager-admin-password">1. Provision <code>05_identity_exchange</code> (IAM + Secret Manager admin password)<a class="headerlink" href="#1-provision-05_identity_exchange-iam-secret-manager-admin-password" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>scripts/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>infra/terraform/05_identity_exchange
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>terraform.tfvars<span class="w"> </span><span class="s">&lt;&lt;EOT</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s">region = "$REGION"</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s">EOT</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>terraform<span class="w"> </span>init<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>terraform<span class="w"> </span>apply
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nb">cd</span><span class="w"> </span>../../..
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nb">source</span><span class="w"> </span>scripts/env.sh
 </code></pre></div>
-<h2 id="2-build-and-deploy-internal-keycloak-2680-in-gov-hub">2. Build and deploy internal Keycloak <code>26.8.0</code> in <code>gov-hub</code><a class="headerlink" href="#2-build-and-deploy-internal-keycloak-2680-in-gov-hub" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>gcloud<span class="w"> </span>builds<span class="w"> </span>submit<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$GOV_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--config<span class="w"> </span>services/keycloak/cloudbuild.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>--substitutions<span class="w"> </span><span class="nv">_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$GOV_REPO</span><span class="s2">/keycloak:v1"</span><span class="w"> </span>.
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>gcloud<span class="w"> </span>run<span class="w"> </span>deploy<span class="w"> </span>keycloak<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$GOV_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>--image<span class="w"> </span><span class="s2">"</span><span class="nv">$GOV_REPO</span><span class="s2">/keycloak:v1"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span>--service-account<span class="w"> </span><span class="s2">"</span><span class="nv">$KC_SA</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span>--ingress<span class="w"> </span>internal<span class="w"> </span>--no-allow-unauthenticated<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span>--network<span class="w"> </span><span class="s2">"projects/</span><span class="nv">$NET_PROJECT</span><span class="s2">/global/networks/ep01-shared-vpc"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span>--subnet<span class="w"> </span><span class="s2">"projects/</span><span class="nv">$NET_PROJECT</span><span class="s2">/regions/</span><span class="nv">$REGION</span><span class="s2">/subnetworks/ep01-services-subnet"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span>--vpc-egress<span class="w"> </span>all-traffic<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span>--port<span class="w"> </span><span class="m">8080</span><span class="w"> </span>--cpu<span class="w"> </span><span class="m">1</span><span class="w"> </span>--memory<span class="w"> </span>1Gi<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span>--min-instances<span class="w"> </span><span class="m">1</span><span class="w"> </span>--max-instances<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">  </span>--set-env-vars<span class="w"> </span><span class="s2">"KC_BOOTSTRAP_ADMIN_USERNAME=admin,KC_BOOTSTRAP_ADMIN_PASSWORD=ep01-lab-admin-pass"</span>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KEYCLOAK_URL</span><span class="o">=</span><span class="k">$(</span>gcloud<span class="w"> </span>run<span class="w"> </span>services<span class="w"> </span>describe<span class="w"> </span>keycloak<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$GOV_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span>--format<span class="w"> </span><span class="s1">'value(status.url)'</span><span class="k">)</span>
+<h2 id="2-build-and-deploy-internal-keycloak-in-gov-hub">2. Build and deploy internal Keycloak in <code>gov-hub</code><a class="headerlink" href="#2-build-and-deploy-internal-keycloak-in-gov-hub" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GOV_REPO</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>-chdir<span class="o">=</span>infra/terraform/05_identity_exchange<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>gov_image_repo<span class="k">)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KEYCLOAK_SA</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>-chdir<span class="o">=</span>infra/terraform/05_identity_exchange<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>keycloak_sa<span class="k">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>gcloud<span class="w"> </span>builds<span class="w"> </span>submit<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$GOV_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span>--config<span class="w"> </span>services/keycloak/cloudbuild.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>--substitutions<span class="w"> </span><span class="nv">_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$GOV_REPO</span><span class="s2">/keycloak:step5"</span><span class="w"> </span>.
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>gcloud<span class="w"> </span>run<span class="w"> </span>deploy<span class="w"> </span>keycloak<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$GOV_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span>--image<span class="w"> </span><span class="s2">"</span><span class="nv">$GOV_REPO</span><span class="s2">/keycloak:step5"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span>--service-account<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYCLOAK_SA</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span>--ingress<span class="w"> </span>internal<span class="w"> </span>--no-allow-unauthenticated<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span>--network<span class="w"> </span><span class="s2">"projects/</span><span class="nv">$NET_PROJECT</span><span class="s2">/global/networks/ep01-shared-vpc"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span>--subnet<span class="w"> </span><span class="s2">"projects/</span><span class="nv">$NET_PROJECT</span><span class="s2">/regions/</span><span class="nv">$REGION</span><span class="s2">/subnetworks/ep01-services-subnet"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">  </span>--vpc-egress<span class="w"> </span>all-traffic<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">  </span>--port<span class="w"> </span><span class="m">8080</span><span class="w"> </span>--memory<span class="w"> </span>1Gi<span class="w"> </span>--min-instances<span class="w"> </span><span class="m">1</span><span class="w"> </span>--max-instances<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">  </span>--set-env-vars<span class="w"> </span><span class="s2">"KC_BOOTSTRAP_ADMIN_USERNAME=admin"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span>--set-secrets<span class="w"> </span><span class="s2">"KC_BOOTSTRAP_ADMIN_PASSWORD=ep01-keycloak-admin-password:latest"</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="nb">source</span><span class="w"> </span>scripts/env.sh
 </code></pre></div>
-<h2 id="3-build-and-deploy-envoy-mcp-ingress-guard-in-front-of-mcp-toolbox">3. Build and deploy Envoy + <code>mcp-ingress-guard</code> in front of MCP Toolbox<a class="headerlink" href="#3-build-and-deploy-envoy-mcp-ingress-guard-in-front-of-mcp-toolbox" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">cd</span><span class="w"> </span>infra/terraform/02_governed_foundation
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATA_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>data_mcp_project_id<span class="k">)</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NET_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>net_host_project_id<span class="k">)</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATA_REPO</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>data_mcp_image_repo<span class="k">)</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">CONN_NAME</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>cloudsql_connection_name<span class="k">)</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nb">export</span><span class="w"> </span><span class="nv">READ_USER</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>toolbox_read_iam_user<span class="k">)</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">WRITE_USER</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>toolbox_write_iam_user<span class="k">)</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="nb">cd</span><span class="w"> </span>../03_tool_server
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="nb">export</span><span class="w"> </span><span class="nv">AGENT_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>agent_project_id<span class="k">)</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nb">export</span><span class="w"> </span><span class="nv">AGENT_REPO</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>agent_image_repo<span class="k">)</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="nb">export</span><span class="w"> </span><span class="nv">TOOLBOX_READ_SA</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>toolbox_read_sa<span class="k">)</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="nb">export</span><span class="w"> </span><span class="nv">TOOLBOX_WRITE_SA</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>toolbox_write_sa<span class="k">)</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="nb">cd</span><span class="w"> </span>../../..
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>gcloud<span class="w"> </span>builds<span class="w"> </span>submit<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">  </span>--config<span class="w"> </span>services/mcp_toolbox/cloudbuild.guard.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">  </span>--substitutions<span class="w"> </span><span class="nv">_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$DATA_REPO</span><span class="s2">/mcp-ingress-guard:v1"</span><span class="w"> </span>.
+<h2 id="3-upgrade-mcp-orders-read-mcp-orders-write-with-envoy-ext_authz-and-redeploy-governed-app">3. Upgrade <code>mcp-orders-read</code> &amp; <code>mcp-orders-write</code> with Envoy <code>ext_authz</code> and redeploy <code>governed-app</code><a class="headerlink" href="#3-upgrade-mcp-orders-read-mcp-orders-write-with-envoy-ext_authz-and-redeploy-governed-app" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATA_REPO</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>-chdir<span class="o">=</span>infra/terraform/03_tool_server<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>data_image_repo<span class="k">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">TOOLBOX_READ_SA</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>-chdir<span class="o">=</span>infra/terraform/03_tool_server<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>toolbox_read_sa<span class="k">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">TOOLBOX_WRITE_SA</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>-chdir<span class="o">=</span>infra/terraform/03_tool_server<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>toolbox_write_sa<span class="k">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">CLOUDSQL_CONN</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>-chdir<span class="o">=</span>infra/terraform/02_governed_foundation<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>cloudsql_connection_name<span class="k">)</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>gcloud<span class="w"> </span>builds<span class="w"> </span>submit<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span>--config<span class="w"> </span>services/mcp_toolbox/cloudbuild.envoy.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span>--substitutions<span class="w"> </span><span class="nv">_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$DATA_REPO</span><span class="s2">/envoy-mcp-ingress:step5"</span><span class="w"> </span>.
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>gcloud<span class="w"> </span>builds<span class="w"> </span>submit<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span>--config<span class="w"> </span>services/mcp_toolbox/cloudbuild.guard.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span>--substitutions<span class="w"> </span><span class="nv">_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$DATA_REPO</span><span class="s2">/mcp-ingress-guard:step5"</span><span class="w"> </span>.
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>envsubst<span class="w"> </span>&lt;<span class="w"> </span>services/mcp_toolbox/service.read.step5.yaml.tmpl<span class="w"> </span>&gt;<span class="w"> </span>/tmp/mcp-read-step5.yaml
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>envsubst<span class="w"> </span>&lt;<span class="w"> </span>services/mcp_toolbox/service.write.step5.yaml.tmpl<span class="w"> </span>&gt;<span class="w"> </span>/tmp/mcp-write-step5.yaml
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>gcloud<span class="w"> </span>run<span class="w"> </span>services<span class="w"> </span>replace<span class="w"> </span>/tmp/mcp-read-step5.yaml<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>gcloud<span class="w"> </span>run<span class="w"> </span>services<span class="w"> </span>replace<span class="w"> </span>/tmp/mcp-write-step5.yaml<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span>
 <a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>
-<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>gcloud<span class="w"> </span>builds<span class="w"> </span>submit<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">  </span>--config<span class="w"> </span>services/mcp_toolbox/cloudbuild.envoy.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">  </span>--substitutions<span class="w"> </span><span class="nv">_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$DATA_REPO</span><span class="s2">/envoy-mcp-ingress:v1"</span><span class="w"> </span>.
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>gcloud<span class="w"> </span>builds<span class="w"> </span>submit<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$AGENT_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">  </span>--config<span class="w"> </span>services/governed_app/cloudbuild.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">  </span>--substitutions<span class="w"> </span><span class="nv">_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$AGENT_REPO</span><span class="s2">/governed-app:step5"</span><span class="w"> </span>.
 <a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>
-<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>envsubst<span class="w"> </span>&lt;<span class="w"> </span>services/mcp_toolbox/service.read.step5.yaml.tmpl<span class="w"> </span>&gt;<span class="w"> </span>/tmp/mcp-read-step5.yaml
-<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>gcloud<span class="w"> </span>run<span class="w"> </span>services<span class="w"> </span>replace<span class="w"> </span>/tmp/mcp-read-step5.yaml<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span>
-<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>
-<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>envsubst<span class="w"> </span>&lt;<span class="w"> </span>services/mcp_toolbox/service.write.step5.yaml.tmpl<span class="w"> </span>&gt;<span class="w"> </span>/tmp/mcp-write-step5.yaml
-<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>gcloud<span class="w"> </span>run<span class="w"> </span>services<span class="w"> </span>replace<span class="w"> </span>/tmp/mcp-write-step5.yaml<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>gcloud<span class="w"> </span>run<span class="w"> </span>services<span class="w"> </span>update<span class="w"> </span>governed-app<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$AGENT_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">  </span>--image<span class="w"> </span><span class="s2">"</span><span class="nv">$AGENT_REPO</span><span class="s2">/governed-app:step5"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">  </span>--update-env-vars<span class="w"> </span><span class="s2">"KEYCLOAK_URL=</span><span class="nv">$KEYCLOAK_URL</span><span class="s2">,KEYCLOAK_REALM=ep01,MCP_READ_AUDIENCE=orders-read-mcp"</span>
 </code></pre></div>
-<h2 id="4-update-governed-app-to-exchange-tokens-through-keycloak">4. Update <code>governed-app</code> to exchange tokens through Keycloak<a class="headerlink" href="#4-update-governed-app-to-exchange-tokens-through-keycloak" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>gcloud<span class="w"> </span>builds<span class="w"> </span>submit<span class="w"> </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$AGENT_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>--config<span class="w"> </span>services/governed_app/cloudbuild.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>--substitutions<span class="w"> </span><span class="nv">_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$AGENT_REPO</span><span class="s2">/governed-app:v4"</span><span class="w"> </span>.
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>gcloud<span class="w"> </span>run<span class="w"> </span>services<span class="w"> </span>update<span class="w"> </span>governed-app<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$AGENT_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span>--image<span class="w"> </span><span class="s2">"</span><span class="nv">$AGENT_REPO</span><span class="s2">/governed-app:v4"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span>--update-env-vars<span class="w"> </span><span class="s2">"KEYCLOAK_URL=</span><span class="nv">$KEYCLOAK_URL</span><span class="s2">,KEYCLOAK_REALM=ep01"</span>
+<h2 id="4-re-run-t5-token-passthrough-cross-service-replay-from-inside-the-vpc">4. Re-run T5 (token passthrough &amp; cross-service replay) from inside the VPC<a class="headerlink" href="#4-re-run-t5-token-passthrough-cross-service-replay-from-inside-the-vpc" title="Permanent link">&para;</a></h2>
+<p>Because <code>mcp-orders-read</code> and <code>mcp-orders-write</code> accept internal VPC traffic only, run the verification job inside the Shared VPC:</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./scripts/verify_step.sh<span class="w"> </span>step5
 </code></pre></div>
 <h2 id="you-should-see">You should see<a class="headerlink" href="#you-should-see" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Normal call (<code>governed-app</code>):</strong> <code>Token_in</code> is exchanged for a 300s <code>Token_obo</code> (<code>aud: "orders-read-mcp"</code>, <code>scope: "orders:read email"</code>, <code>act: {"sub": "spiffe://ep01/orders-agent"}</code>); <code>envoy-mcp-ingress</code> logs <code>EXT_AUTHZ ALLOW</code>, and Alice's orders (<code>ORD-101</code>, <code>ORD-102</code>, <code>ORD-104</code>) are returned.</li>
-<li><strong>T5 (Token passthrough) flips to blocked:</strong> replaying raw <code>Token_in</code> (<code>aud: ["orders-ui", "orders-agent"]</code>, no <code>act</code>) directly against <code>mcp-orders-read</code> is rejected by Envoy with <strong>HTTP 403</strong> (<code>{"error": "obo_token_rejected", "reason": "audience mismatch: ['orders-ui', 'orders-agent'] != orders-read-mcp"}</code>) before the request reaches MCP Toolbox.</li>
-<li><strong>Cross-service replay flips to blocked:</strong> replaying a read <code>Token_obo</code> (<code>aud: "orders-read-mcp"</code>, <code>scope: "orders:read"</code>) against <code>mcp-orders-write</code> is rejected by Envoy with <strong>HTTP 403</strong> (<code>audience mismatch: orders-read-mcp != orders-write-mcp</code>).</li>
+<li><strong>Raw <code>Token_in</code> passthrough rejected (<code>T5</code> flips to blocked):</strong> <code>T5 RAW_TOKEN_IN_TO_READ : 403</code> (<code>audience mismatch</code>) from <code>envoy-mcp-ingress</code> <code>ext_authz</code>.</li>
+<li><strong>Cross-service replay rejected:</strong> presenting a read-scoped <code>Token_obo</code> (<code>aud=orders-read-mcp</code>) to <code>mcp-orders-write</code> returns <code>T5 READ_OBO_TO_WRITE : 403</code>.</li>
+<li><strong>Valid exchanged <code>Token_obo</code> succeeds:</strong> <code>governed-app</code> exchanges <code>Token_in</code> -&gt; 300s <code>Token_obo</code> (<code>act.sub=spiffe://ep01/orders-agent</code>) and returns Alice's orders cleanly.</li>
 </ul>
-<div class="admonition note">
-<p class="admonition-title">Real-world details you just saw in action</p>
-<ul>
-<li><strong>Cross-project <code>--ingress internal</code> requires Direct VPC Egress on the receiver:</strong> Even when <code>gov-hub</code>, <code>agent-rt</code>, and <code>data-mcp</code> are all attached to <code>ep01-shared-vpc</code>, Cloud Run returns <code>404</code> to cross-project callers unless <code>keycloak</code> itself is attached to <code>ep01-shared-vpc</code> / <code>ep01-services-subnet</code>.</li>
-<li><strong>Keycloak <code>26.8.0</code> Standard Token Exchange vs preview delegation:</strong> Standard Token Exchange (<code>standard.token.exchange.enabled=true</code>) works out of the box when the exchanging client (<code>orders-agent</code>) is in <code>Token_in</code>'s audience, and emits standard <code>scope</code> (not <code>scp</code>) and <code>aud</code> as a string or list. Passing <code>actor_token</code> triggers Keycloak <code>26.8.0</code>'s preview <code>token-exchange-delegation</code> check, which requires an interactive user-consented <code>may_act</code> claim (<code>Invalid may_act claim in the subject_token</code> without consent). For non-interactive lab flows, <code>orders-agent</code> emits <code>act.sub</code> via an access-token protocol mapper while <code>Token_in</code> carries neither <code>act</code> nor any MCP audience.</li>
-<li><strong>Two-layer token enforcement:</strong> <code>envoy-mcp-ingress</code> + <code>mcp-ingress-guard</code> enforce RS256 signature, <code>aud</code>, <code>scope</code>, <code>act.sub</code>, and <code>&lt;= 300s</code> TTL fail-closed before Toolbox ever sees the request; <code>mcp-ingress-guard</code> also proxies Keycloak's live JWKS over Cloud Run IAM to <code>127.0.0.1:9000</code> so <code>toolbox:1.18.0</code> independently verifies the JWT and binds <code>owner_email</code>.</li>
-</ul>
-</div>
-<div class="admonition warning">
-<p class="admonition-title">If something goes wrong</p>
-<ul>
-<li><strong><code>404 Not Found</code> calling Keycloak from <code>agent-rt</code> or <code>data-mcp</code>:</strong> Confirm <code>keycloak</code> was deployed with <code>--network ... --subnet ... --vpc-egress all-traffic</code> and that <code>05_identity_exchange</code> granted <code>roles/run.invoker</code> on <code>$GOV_PROJECT</code> to <code>orders-agent-sa</code>, <code>toolbox-read-sa</code>, and <code>toolbox-write-sa</code>.</li>
-<li><strong><code>PERMISSION_DENIED</code> on <code>gcloud builds submit</code> in <code>$GOV_PROJECT</code> right after <code>terraform apply</code>:</strong> Wait 15–30 seconds for <code>cloudbuild.googleapis.com</code> enablement to propagate, then retry.</li>
-</ul>
-</div>
+<p>See <a href="../engineering-notes/#cross-project-shared-vpc-internal-ingress-and-keycloak-2680-step-5">Appendix: Cloud implementation notes</a> for Shared VPC <code>--ingress internal</code> details.</p>
 
 
 

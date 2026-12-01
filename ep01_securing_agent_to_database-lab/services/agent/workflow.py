@@ -51,7 +51,9 @@ def build_hitl_card(state: dict[str, Any], proposal: RefundProposal) -> dict[str
     verified_caller: Any = state.get("user:id") or state.get("user:verified_email")
     if not verified_caller:
         raise PermissionError("Missing verified caller identity in server-side SessionService")
-    idem_key: str = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{verified_caller}:{proposal.order_id}:refund"))
+    idem_key: str = str(
+        uuid.uuid5(uuid.NAMESPACE_URL, f"{verified_caller}:{proposal.order_id}:{proposal.amount_usd:.2f}:refund")
+    )
     pending_payload: dict[str, Any] = {
         "verified_caller": verified_caller,
         "order_id": proposal.order_id,

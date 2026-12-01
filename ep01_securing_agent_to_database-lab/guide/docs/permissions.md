@@ -22,6 +22,8 @@ cp .env.example .env
 | `QUOTA_PROJECT` | an existing project of yours, billed for Terraform's own API calls | for example a spike project |
 | `REGION` | where things run | `us-central1` |
 | `MONTHLY_BUDGET_USD` | optional budget alert | a number, or `0` |
+| `MODEL` | Gemini model ID for live runs | `gemini-3.8-flash` (default) |
+| `IAP_PROGRAMMATIC_AUDIENCE` | optional org-internal OAuth client ID for CLI/job calls through IAP | created in Step 1 |
 
 ## Create the folder
 
@@ -87,8 +89,8 @@ done
 | `compute.restrictVpcPeering` | peering allowed in the prototype project (step 1 uses it on purpose) |
 | `gcp.resourceLocations` | `us-central1`, the `US` multi-region and `global` |
 | `iam.allowedPolicyMemberDomains` | allows your account and Google service agents |
-| `vertexai.allowedModels` | `gemini-3.8-flash` |
-| `iam.managed.disableAccessPolicyBinding` | not enforced (required for Track B) |
+| `vertexai.allowedModels` | `$MODEL` (default `gemini-3.8-flash`) |
+| `iam.managed.disableAccessPolicyBinding` | optional — only needed for the future **Track B** (managed Agent Runtime + Agent Gateway) path; not required for Steps 0–9 (**Track A** on Cloud Run) |
 
 !!! warning "If something goes wrong"
 

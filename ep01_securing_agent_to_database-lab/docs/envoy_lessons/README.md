@@ -2,7 +2,7 @@
 
 If you are new to Envoy Proxy, these three short Docker Compose exercises (~35 minutes total) give you the exact mental model you need before deploying **Track A** (Cloud Run + self-managed Envoy sidecars) or **Track B** (Google-managed `AgentGateway`).
 
-- **Where this fits in Episode 01:** Read alongside [Stage 6 (mTLS, DPoP & Token Exchange)](../../ep01_securing_agent_to_database.html#part-06) and [Stage 9 (Network Egress & PSC)](../../ep01_securing_agent_to_database.html#part-09), plus [02 · Envoy Proxy & Agent Gateway Mechanics](../02_ENVOY_AND_AGENT_GATEWAY_MECHANICS.md).
+- **Where this fits in Episode 01:** Read alongside [Stage 6 (mTLS, DPoP & Token Exchange)](../../../ep01_securing_agent_to_database.html#part-06) and [Stage 9 (Network Egress & PSC)](../../../ep01_securing_agent_to_database.html#part-09), plus [02 · Envoy Proxy & Agent Gateway Mechanics](../02_ENVOY_AND_AGENT_GATEWAY_MECHANICS.md).
 - **Broader Envoy fundamentals:** For interactive diagrams on listeners, filter chains, and load balancing, see [envoy-guide.vercel.app/learn](https://envoy-guide.vercel.app/learn).
 
 ---

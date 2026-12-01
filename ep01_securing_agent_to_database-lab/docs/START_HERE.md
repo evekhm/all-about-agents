@@ -1,72 +1,41 @@
-# Start Here: Step-by-Step Lab & Episode 01 Guide
+# Reading List: Pairing Episode 01 with the Reference Lab
 
-> For building the lab in Google Cloud, follow the **[lab guide](../guide/docs/index.md)**. This page is a reading path that pairs Episode 01's stages with the lab's code.
+For building and running the lab step by step on Google Cloud (**Steps 0–9**), follow the **[Lab Guide](../guide/docs/index.md)** (live at <https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database-lab/guide/site/>).
 
-Use this document as your single linear path through **Episode 01** and the **Reference Lab**. Every step tells you **what to read in Episode 01**, **what to run in the lab**, and **what to verify** before moving on.
+This page is a companion reading list mapping each section of [Episode 01](../../ep01_securing_agent_to_database.html) to the corresponding code, Envoy exercises, and lab step.
 
----
+## Background & Local Exercises (No Cloud Required)
 
-## Step 1 · Understand the Problem & Naive Baseline (15 min)
+- **Episode 01 Problem Framing:**
+  - [Scenario & Naive Prototype (`#part-01`)](../../ep01_securing_agent_to_database.html#part-01) · [services/agent/naive_agent.py](../services/agent/naive_agent.py) · [attacks/payloads.py](../attacks/payloads.py)
+  - [Threats `T1`–`T8` & Nine Defense Layers `L1`–`L9` (`#part-02`)](../../ep01_securing_agent_to_database.html#part-02)
+  - [Reference Architecture Hero (`#part-02b`)](../../ep01_securing_agent_to_database.html#part-02b)
+- **Local Envoy Proxy Lessons (35 min, Docker Compose):**
+  - [02 · Envoy Proxy & Agent Gateway Mechanics](02_ENVOY_AND_AGENT_GATEWAY_MECHANICS.md)
+  - [Lesson 1: Basic Proxy (`Listener → Cluster`)](envoy_lessons/lesson1_basic_proxy/README.md)
+  - [Lesson 2: Egress Allowlist (`L6` Default-Deny `403`)](envoy_lessons/lesson2_egress_allowlist/README.md)
+  - [Lesson 3: `ext_proc` Header Mutation (`L2` / `L5`)](envoy_lessons/lesson3_ext_proc/README.md)
+- **Local Python Tests (5 min):**
+  ```bash
+  python3 -m venv .venv
+  .venv/bin/pip install -e ".[dev]"
+  .venv/bin/pytest -q tests
+  ```
 
-1. **Read in Episode 01:**
-   - [Scenario & Naive Prototype (`#part-01`)](../../ep01_securing_agent_to_database.html#part-01)
-   - [Threats `T1`–`T8` & Nine Defense Layers `L1`–`L9` (`#part-02`)](../../ep01_securing_agent_to_database.html#part-02)
-   - [Reference Architecture Hero (`#part-02b`)](../../ep01_securing_agent_to_database.html#part-02b)
-2. **Inspect in the lab:**
-   - Open [services/agent/naive_agent.py](../services/agent/naive_agent.py) to see why `execute_sql(sql, user_id)` fails all eight threats.
-   - Open [attacks/payloads.py](../attacks/payloads.py) to see the exact `T1`–`T8` attack prompts.
+## Episode 01 ↔ Lab Guide Steps 0–9
 
----
+- **Steps 0–1 (Projects & Vulnerable Prototype):** [guide/docs/step-0.md](../guide/docs/step-0.md), [step-1-deploy.md](../guide/docs/step-1-deploy.md), [step-1-attacks.md](../guide/docs/step-1-attacks.md)
+- **Step 2 (Governed Network & PSC-only Cloud SQL):** [Episode Stage 10 (`#part-10`)](../../ep01_securing_agent_to_database.html#part-10) · [guide/docs/step-2.md](../guide/docs/step-2.md)
+- **Step 3 (`L4` MCP Toolbox & Out-of-Band Identity):** [Episode Stage 3 (`#part-03`)](../../ep01_securing_agent_to_database.html#part-03) · [guide/docs/step-3.md](../guide/docs/step-3.md)
+- **Step 4 (`L7` Database RLS & Stored Procedures):** [Episode Stage 5 (`#part-05`)](../../ep01_securing_agent_to_database.html#part-05) · [guide/docs/step-4.md](../guide/docs/step-4.md)
+- **Step 5 (`L5` Keycloak RFC 8693 & Envoy `ext_authz`):** [Episode Stage 6 (`#part-06`)](../../ep01_securing_agent_to_database.html#part-06) · [guide/docs/step-5.md](../guide/docs/step-5.md)
+- **Step 6 (`L1`/`L6` Ingress & Egress Envoy + Strict CSP):** [Episode Stages 7–8 (`#part-07`)](../../ep01_securing_agent_to_database.html#part-07) · [guide/docs/step-6.md](../guide/docs/step-6.md)
+- **Step 7 (`L2` Fail-Closed Model Armor & SDP):** [Episode Stage 9 (`#part-09`)](../../ep01_securing_agent_to_database.html#part-09) · [guide/docs/step-7.md](../guide/docs/step-7.md)
+- **Step 8 (`L3`/`L8` ADK 2.x HITL Workflow & Quarantine):** [Episode Stage 12 (`#part-12`)](../../ep01_securing_agent_to_database.html#part-12) · [guide/docs/step-8.md](../guide/docs/step-8.md)
+- **Step 9 (`L9` 400-day Audit Sinks, Kill Switch & VPC-SC):** [Episode Stage 13 (`#part-13`)](../../ep01_securing_agent_to_database.html#part-13) · [guide/docs/step-9.md](../guide/docs/step-9.md)
 
-## Step 2 · Learn the Proxy Mechanics Locally with Docker (35 min, Optional)
+## Deep-Dive Design Notes & Progress
 
-If you are new to Envoy Proxy, complete these three local Docker Compose exercises before touching Google Cloud:
-
-1. **Read context:** [02 · Envoy Proxy & Agent Gateway Mechanics](02_ENVOY_AND_AGENT_GATEWAY_MECHANICS.md)
-2. **Run in order:**
-   - [Lesson 1: Basic Proxy (`Listener → Cluster`)](envoy_lessons/lesson1_basic_proxy/README.md) — `10 min`
-   - [Lesson 2: Egress Allowlist (`L6` Default-Deny `403`)](envoy_lessons/lesson2_egress_allowlist/README.md) — `10 min`
-   - [Lesson 3: `ext_proc` Header Mutation (`L2` / `L5`)](envoy_lessons/lesson3_ext_proc/README.md) — `15 min`
-3. **Read the matching Episode 01 stages:**
-   - [Stage 6 · mTLS, DPoP & Token Exchange (`#part-06`)](../../ep01_securing_agent_to_database.html#part-06)
-   - [Stage 7–8 · Envoy Ingress, Egress & Screening (`#part-07`)](../../ep01_securing_agent_to_database.html#part-07)
-
----
-
-## Step 3 · Verify the Shared Python Core Locally (5 min, No Cloud Required)
-
-1. **Create the virtual environment and run unit + snippet-sync tests:**
-   ```bash
-   cd ep01_securing_agent_to_database-lab
-   python3 -m venv .venv
-   .venv/bin/pip install -e ".[dev]"
-   .venv/bin/pytest -v tests/unit tests/test_snippet_sync.py
-   ```
-   Expected result: **17 passed**.
-2. **Preview the Governance Workbench UI locally:**
-   ```bash
-   .venv/bin/uvicorn services.demo_ui.server:app --port 8090
-   ```
-   Open `http://localhost:8090` to inspect the Figure 4 architecture flow, layer toggles, and `T1`–`T8` preset buttons.
-3. **Walk through each defense layer in Episode 01 alongside the tested code:**
-   - `L4` Tool boundary → [Episode Stage 3](../../ep01_securing_agent_to_database.html#part-03) · [tools.read.yaml](../config/tools.read.yaml) · [mcp_client.py](../services/agent/mcp_client.py)
-   - `L7` Database RLS/CLS → [Episode Stage 5](../../ep01_securing_agent_to_database.html#part-05) · [03_rls_and_procs.sql](../db/postgres/03_rls_and_procs.sql) · [02_row_access_policy.sql](../db/bigquery/02_row_access_policy.sql)
-   - `L2` Screening & normalization → [Episode Stage 9](../../ep01_securing_agent_to_database.html#part-09) · [callbacks.py](../services/agent/callbacks.py)
-   - `L3` Quarantine & `L8` HITL → [Episode Stage 12](../../ep01_securing_agent_to_database.html#part-12) · [quarantine.py](../services/agent/quarantine.py) · [workflow.py](../services/agent/workflow.py)
-   - `L9` Audit & Kill Switch → [Episode Stage 13](../../ep01_securing_agent_to_database.html#part-13) · [03_chain_of_custody.sql](../db/bigquery/03_chain_of_custody.sql)
-
----
-
-## Step 4 · Set Up Google Cloud & Provision Phase 2 Foundation
-
-1. **Organization, Folder & Local `.env`:** Follow [00 · GCP Organization, Folder & Project Setup](00_GCP_ORG_AND_PROJECT_SETUP.md) to create your folder, review org-policy constraints (`requireInvokerIam`, `requireShieldedVm`, `allowedPolicyMemberDomains`), and store IDs in git-ignored `.env`.
-2. **Provision the 5-Project Hierarchy & Network/Data Foundation:** Follow [03 · Phase 2 GCP Foundation](03_PHASE2_GCP_FOUNDATION.md) (`terraform init && terraform plan && terraform apply` in [infra/terraform/02_governed_foundation/](../infra/terraform/02_governed_foundation/README.md)) and apply the Phase 1 PostgreSQL and BigQuery schemas.
-3. *(Optional Deep Dive)* **Gateway-Side Token Injection Spike:** Review [01 · Gateway-Side Token Injection Spike](01_GATEWAY_INJECTION_SPIKE.md) to see how `AgentGateway` + `REQUEST_AUTHZ` `AuthzExtension` + TLS `ext_proc` rewrites `Authorization` outside `AgentRuntime`.
-
----
-
-## Step 5 · Track Progress & Upcoming Phases
-
-Check [PROGRESS.md](../PROGRESS.md) at any time for what is built vs. verified:
-- **Phase 3 (Next):** Track A (`02_track_a_cloudrun_envoy`) — Cloud Run 3-container pod (`agent` + `envoy` + `tokenx`), Read/Write MCP Toolbox, and live `T1`–`T8` layer-toggle tests.
-- **Phase 4:** Track B (`03_track_b_enterprise`) — Managed `AgentRuntime` + `AgentGateway` + UAP V2 + VPC-SC + 400-day audit sink & IAM PAB kill switch.
+- [00 · GCP Organization, Folder & Project Setup](00_GCP_ORG_AND_PROJECT_SETUP.md)
+- [01 · Gateway-Side Token Injection Spike](01_GATEWAY_INJECTION_SPIKE.md) (Track B `AgentGateway` + `REQUEST_AUTHZ` `AuthzExtension` research)
+- [PROGRESS.md](../PROGRESS.md) — Track A (verified live) vs Track B (managed Agent Runtime, planned) status tracker

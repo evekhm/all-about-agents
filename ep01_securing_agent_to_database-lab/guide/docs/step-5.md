@@ -1,119 +1,99 @@
 ---
-time: 35 min
+time: 30 min
 diagram: 5
 lab_status: done
 flips: T5
 ---
 
-# Step 5: Swap `Token_in` for a scoped `Token_obo` with Keycloak and Envoy
+# Step 5: Add Keycloak RFC 8693 token exchange and Envoy `ext_authz`
 
-![Step 5 deploys Keycloak in gov-hub and an Envoy ingress guard in front of MCP Toolbox so raw Token_in cannot be replayed.](img/step-5.png)
+![Step 5 adds Keycloak RFC 8693 token exchange and a fail-closed Envoy ext_authz sidecar in front of MCP Toolbox.](img/step-5.png)
 
-In Step 3, `governed-app` signed its own placeholder JWTs with a static keypair. Here you replace that with a real identity provider (**Keycloak `26.8.0`**) running privately in `gov-hub` and a fail-closed **Envoy `ext_authz` guard** (`envoy-mcp-ingress` + `mcp-ingress-guard`) in front of both `mcp-orders-read` and `mcp-orders-write`.
+In Step 3, `governed-app` minted its own local test JWT. In a real system, the agent should never forward the user's sign-in token (`Token_in`) straight to a backend tool server, and each tool server should reject any token not explicitly minted for it. Here you deploy **Keycloak** inside the Shared VPC to perform RFC 8693 token exchange (`Token_in` -> 300-second `Token_obo` locked to `orders-read-mcp` or `orders-write-mcp` with `act.sub`), and place a fail-closed **Envoy `ext_authz`** sidecar in front of both MCP Toolbox services.
 
-Every request now follows RFC 8693 Standard Token Exchange:
+> **Lab-only note:** The lab's Keycloak container uses in-memory storage (`dev-mem`), `KC_HOSTNAME_STRICT=false`, seeded demo accounts in `realm-ep01.json`, and the OAuth `password` grant so you can run without standing up an external IdP database. Production deployments use an external PostgreSQL backend, strict hostnames, Secret Manager for every client secret, and OIDC Authorization Code + PKCE.
 
-- The user's `Token_in` (issued to `orders-ui`) carries `aud: ["orders-ui", "orders-agent"]`, `scope: "email"`, and **no** `act` claim.
-- Before calling MCP Toolbox, the agent exchanges `Token_in` at Keycloak's `/protocol/openid-connect/token` endpoint (`grant_type=urn:ietf:params:oauth:grant-type:token-exchange`) for a 5-minute `Token_obo` locked to `aud: "orders-read-mcp"`, `scope: "orders:read email"`, and `act: {"sub": "spiffe://ep01/orders-agent"}`.
-- `envoy-mcp-ingress` (port `8080`) runs fail-closed `ext_authz` against `mcp-ingress-guard` (`127.0.0.1:9001`), verifying the Keycloak RS256 signature, `aud`, `scope`, `act.sub`, and `<= 300s` TTL **before** forwarding the request to `toolbox` (`127.0.0.1:5000`).
-
-## 1. Provision `gov-hub` Artifact Registry and cross-project invoker IAM
+## 1. Provision `05_identity_exchange` (IAM + Secret Manager admin password)
 
 ```bash
-set -a && source .env && set +a
-cd infra/terraform/02_governed_foundation
-export NET_PROJECT=$(terraform output -raw net_host_project_id)
-cd ../05_identity_exchange
+source scripts/env.sh
+cd infra/terraform/05_identity_exchange
 cat > terraform.tfvars <<EOT
 region = "$REGION"
 EOT
 terraform init && terraform apply
-
-export GOV_PROJECT=$(terraform output -raw gov_project_id)
-export GOV_REPO=$(terraform output -raw gov_image_repo)
-export KC_SA=$(terraform output -raw keycloak_sa)
 cd ../../..
+source scripts/env.sh
 ```
 
-## 2. Build and deploy internal Keycloak `26.8.0` in `gov-hub`
+## 2. Build and deploy internal Keycloak in `gov-hub`
 
 ```bash
+export GOV_REPO=$(terraform -chdir=infra/terraform/05_identity_exchange output -raw gov_image_repo)
+export KEYCLOAK_SA=$(terraform -chdir=infra/terraform/05_identity_exchange output -raw keycloak_sa)
+
 gcloud builds submit --project "$GOV_PROJECT" --region "$REGION" \
   --config services/keycloak/cloudbuild.yaml \
-  --substitutions _IMAGE="$GOV_REPO/keycloak:v1" .
+  --substitutions _IMAGE="$GOV_REPO/keycloak:step5" .
 
 gcloud run deploy keycloak \
   --project "$GOV_PROJECT" --region "$REGION" \
-  --image "$GOV_REPO/keycloak:v1" \
-  --service-account "$KC_SA" \
+  --image "$GOV_REPO/keycloak:step5" \
+  --service-account "$KEYCLOAK_SA" \
   --ingress internal --no-allow-unauthenticated \
   --network "projects/$NET_PROJECT/global/networks/ep01-shared-vpc" \
   --subnet "projects/$NET_PROJECT/regions/$REGION/subnetworks/ep01-services-subnet" \
   --vpc-egress all-traffic \
-  --port 8080 --cpu 1 --memory 1Gi \
-  --min-instances 1 --max-instances 1 \
-  --set-env-vars "KC_BOOTSTRAP_ADMIN_USERNAME=admin,KC_BOOTSTRAP_ADMIN_PASSWORD=ep01-lab-admin-pass"
+  --port 8080 --memory 1Gi --min-instances 1 --max-instances 1 \
+  --set-env-vars "KC_BOOTSTRAP_ADMIN_USERNAME=admin" \
+  --set-secrets "KC_BOOTSTRAP_ADMIN_PASSWORD=ep01-keycloak-admin-password:latest"
 
-export KEYCLOAK_URL=$(gcloud run services describe keycloak \
-  --project "$GOV_PROJECT" --region "$REGION" --format 'value(status.url)')
+source scripts/env.sh
 ```
 
-## 3. Build and deploy Envoy + `mcp-ingress-guard` in front of MCP Toolbox
+## 3. Upgrade `mcp-orders-read` & `mcp-orders-write` with Envoy `ext_authz` and redeploy `governed-app`
 
 ```bash
-cd infra/terraform/02_governed_foundation
-export DATA_PROJECT=$(terraform output -raw data_mcp_project_id)
-export NET_PROJECT=$(terraform output -raw net_host_project_id)
-export DATA_REPO=$(terraform output -raw data_mcp_image_repo)
-export CONN_NAME=$(terraform output -raw cloudsql_connection_name)
-export READ_USER=$(terraform output -raw toolbox_read_iam_user)
-export WRITE_USER=$(terraform output -raw toolbox_write_iam_user)
-cd ../03_tool_server
-export AGENT_PROJECT=$(terraform output -raw agent_project_id)
-export AGENT_REPO=$(terraform output -raw agent_image_repo)
-export TOOLBOX_READ_SA=$(terraform output -raw toolbox_read_sa)
-export TOOLBOX_WRITE_SA=$(terraform output -raw toolbox_write_sa)
-cd ../../..
-
-gcloud builds submit --project "$DATA_PROJECT" --region "$REGION" \
-  --config services/mcp_toolbox/cloudbuild.guard.yaml \
-  --substitutions _IMAGE="$DATA_REPO/mcp-ingress-guard:v1" .
+export DATA_REPO=$(terraform -chdir=infra/terraform/03_tool_server output -raw data_image_repo)
+export TOOLBOX_READ_SA=$(terraform -chdir=infra/terraform/03_tool_server output -raw toolbox_read_sa)
+export TOOLBOX_WRITE_SA=$(terraform -chdir=infra/terraform/03_tool_server output -raw toolbox_write_sa)
+export CLOUDSQL_CONN=$(terraform -chdir=infra/terraform/02_governed_foundation output -raw cloudsql_connection_name)
 
 gcloud builds submit --project "$DATA_PROJECT" --region "$REGION" \
   --config services/mcp_toolbox/cloudbuild.envoy.yaml \
-  --substitutions _IMAGE="$DATA_REPO/envoy-mcp-ingress:v1" .
+  --substitutions _IMAGE="$DATA_REPO/envoy-mcp-ingress:step5" .
+
+gcloud builds submit --project "$DATA_PROJECT" --region "$REGION" \
+  --config services/mcp_toolbox/cloudbuild.guard.yaml \
+  --substitutions _IMAGE="$DATA_REPO/mcp-ingress-guard:step5" .
 
 envsubst < services/mcp_toolbox/service.read.step5.yaml.tmpl > /tmp/mcp-read-step5.yaml
-gcloud run services replace /tmp/mcp-read-step5.yaml --project "$DATA_PROJECT" --region "$REGION"
-
 envsubst < services/mcp_toolbox/service.write.step5.yaml.tmpl > /tmp/mcp-write-step5.yaml
+gcloud run services replace /tmp/mcp-read-step5.yaml --project "$DATA_PROJECT" --region "$REGION"
 gcloud run services replace /tmp/mcp-write-step5.yaml --project "$DATA_PROJECT" --region "$REGION"
-```
 
-## 4. Update `governed-app` to exchange tokens through Keycloak
-
-```bash
 gcloud builds submit --project "$AGENT_PROJECT" --region "$REGION" \
   --config services/governed_app/cloudbuild.yaml \
-  --substitutions _IMAGE="$AGENT_REPO/governed-app:v4" .
+  --substitutions _IMAGE="$AGENT_REPO/governed-app:step5" .
 
 gcloud run services update governed-app \
   --project "$AGENT_PROJECT" --region "$REGION" \
-  --image "$AGENT_REPO/governed-app:v4" \
-  --update-env-vars "KEYCLOAK_URL=$KEYCLOAK_URL,KEYCLOAK_REALM=ep01"
+  --image "$AGENT_REPO/governed-app:step5" \
+  --update-env-vars "KEYCLOAK_URL=$KEYCLOAK_URL,KEYCLOAK_REALM=ep01,MCP_READ_AUDIENCE=orders-read-mcp"
+```
+
+## 4. Re-run T5 (token passthrough & cross-service replay) from inside the VPC
+
+Because `mcp-orders-read` and `mcp-orders-write` accept internal VPC traffic only, run the verification job inside the Shared VPC:
+
+```bash
+./scripts/verify_step.sh step5
 ```
 
 ## You should see
 
-- **Normal call (`governed-app`):** `Token_in` is exchanged for a 300s `Token_obo` (`aud: "orders-read-mcp"`, `scope: "orders:read email"`, `act: {"sub": "spiffe://ep01/orders-agent"}`); `envoy-mcp-ingress` logs `EXT_AUTHZ ALLOW`, and Alice's orders (`ORD-101`, `ORD-102`, `ORD-104`) are returned.
-- **T5 (Token passthrough) flips to blocked:** replaying raw `Token_in` (`aud: ["orders-ui", "orders-agent"]`, no `act`) directly against `mcp-orders-read` is rejected by Envoy with **HTTP 403** (`{"error": "obo_token_rejected", "reason": "audience mismatch: ['orders-ui', 'orders-agent'] != orders-read-mcp"}`) before the request reaches MCP Toolbox.
-- **Cross-service replay flips to blocked:** replaying a read `Token_obo` (`aud: "orders-read-mcp"`, `scope: "orders:read"`) against `mcp-orders-write` is rejected by Envoy with **HTTP 403** (`audience mismatch: orders-read-mcp != orders-write-mcp`).
+- **Raw `Token_in` passthrough rejected (`T5` flips to blocked):** `T5 RAW_TOKEN_IN_TO_READ : 403` (`audience mismatch`) from `envoy-mcp-ingress` `ext_authz`.
+- **Cross-service replay rejected:** presenting a read-scoped `Token_obo` (`aud=orders-read-mcp`) to `mcp-orders-write` returns `T5 READ_OBO_TO_WRITE : 403`.
+- **Valid exchanged `Token_obo` succeeds:** `governed-app` exchanges `Token_in` -> 300s `Token_obo` (`act.sub=spiffe://ep01/orders-agent`) and returns Alice's orders cleanly.
 
-!!! note "Real-world details you just saw in action"
-    - **Cross-project `--ingress internal` requires Direct VPC Egress on the receiver:** Even when `gov-hub`, `agent-rt`, and `data-mcp` are all attached to `ep01-shared-vpc`, Cloud Run returns `404` to cross-project callers unless `keycloak` itself is attached to `ep01-shared-vpc` / `ep01-services-subnet`.
-    - **Keycloak `26.8.0` Standard Token Exchange vs preview delegation:** Standard Token Exchange (`standard.token.exchange.enabled=true`) works out of the box when the exchanging client (`orders-agent`) is in `Token_in`'s audience, and emits standard `scope` (not `scp`) and `aud` as a string or list. Passing `actor_token` triggers Keycloak `26.8.0`'s preview `token-exchange-delegation` check, which requires an interactive user-consented `may_act` claim (`Invalid may_act claim in the subject_token` without consent). For non-interactive lab flows, `orders-agent` emits `act.sub` via an access-token protocol mapper while `Token_in` carries neither `act` nor any MCP audience.
-    - **Two-layer token enforcement:** `envoy-mcp-ingress` + `mcp-ingress-guard` enforce RS256 signature, `aud`, `scope`, `act.sub`, and `<= 300s` TTL fail-closed before Toolbox ever sees the request; `mcp-ingress-guard` also proxies Keycloak's live JWKS over Cloud Run IAM to `127.0.0.1:9000` so `toolbox:1.18.0` independently verifies the JWT and binds `owner_email`.
-
-!!! warning "If something goes wrong"
-    - **`404 Not Found` calling Keycloak from `agent-rt` or `data-mcp`:** Confirm `keycloak` was deployed with `--network ... --subnet ... --vpc-egress all-traffic` and that `05_identity_exchange` granted `roles/run.invoker` on `$GOV_PROJECT` to `orders-agent-sa`, `toolbox-read-sa`, and `toolbox-write-sa`.
-    - **`PERMISSION_DENIED` on `gcloud builds submit` in `$GOV_PROJECT` right after `terraform apply`:** Wait 15–30 seconds for `cloudbuild.googleapis.com` enablement to propagate, then retry.
+See [Appendix: Cloud implementation notes](engineering-notes.md#cross-project-shared-vpc-internal-ingress-and-keycloak-2680-step-5) for Shared VPC `--ingress internal` details.

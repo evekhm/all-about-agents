@@ -76,7 +76,11 @@ def strip_external_images(text: str) -> str:
 
 
 class ModelArmorBlockedError(ValueError):
-    """Raised when Model Armor + SDP screening matches a policy or fails closed."""
+    """Raised when Model Armor + SDP screening matches a policy (HTTP 400)."""
+
+
+class ModelArmorUnavailableError(RuntimeError):
+    """Raised when Model Armor + SDP screening cannot be reached or errors (fail-closed HTTP 503)."""
 
 
 def _model_armor_access_token() -> str:
@@ -127,12 +131,12 @@ def screen_text_model_armor_fail_closed(
         else:
             resp = post_fn(url, headers=headers, json=body, timeout=10.0)
         if getattr(resp, "status_code", 500) != 200:
-            raise ModelArmorBlockedError(f"Model Armor HTTP {getattr(resp, 'status_code', 'err')} (fail-closed)")
+            raise ModelArmorUnavailableError(f"Model Armor HTTP {getattr(resp, 'status_code', 'err')} (fail-closed)")
         data: dict[str, Any] = dict(resp.json())
-    except ModelArmorBlockedError:
+    except (ModelArmorBlockedError, ModelArmorUnavailableError):
         raise
     except Exception as exc:
-        raise ModelArmorBlockedError(f"Model Armor unavailable (fail-closed): {exc}") from exc
+        raise ModelArmorUnavailableError(f"Model Armor unavailable (fail-closed): {exc}") from exc
 
     result: dict[str, Any] = dict(data.get("sanitizationResult") or {})
     inv_result: str = str(result.get("invocationResult", ""))
@@ -201,13 +205,84 @@ def _after_tool_screen_callback(tool: Any, args: dict[str, Any], tool_context: A
     for field_text in fields:
         try:
             screen_text_model_armor_fail_closed(field_text, mode="prompt", template_name=template_name)
-        except ModelArmorBlockedError as exc:
+        except (ModelArmorBlockedError, ModelArmorUnavailableError) as exc:
             log.warning("MODEL_ARMOR_BLOCK stage=tool_output tool=%s reason=%s", getattr(tool, "name", "unknown"), exc)
             return {
                 "status": "BLOCKED",
                 "reason": "Tool output blocked by Model Armor + SDP screening (fail-closed).",
             }
     return None
+
+
+def _extract_iap_verified_caller(request: Request) -> tuple[str, str]:
+    """Derives the caller identity strictly from Cloud Run IAP headers, ignoring any request-body user_id (closes T4).
+
+    Returns `(verified_email, iap_principal)`. Cloud Run IAP strips any client-supplied
+    `X-Goog-IAP-JWT-Assertion` and `X-Goog-Authenticated-User-Email` headers before forwarding.
+    When `IAP_JWT_AUDIENCE` is set, the IAP JWT signature and audience are cryptographically verified.
+    The IAP principal is mapped to the lab's seeded customer (`alice@example.com` by default so the
+    signed-in learner owns Alice's seeded orders); choosing Bob in the UI picker is ignored.
+    """
+    iap_principal: str = ""
+    iap_jwt: str = request.headers.get("x-goog-iap-jwt-assertion", "").strip()
+    if iap_jwt:
+        iap_aud: str = os.environ.get("IAP_JWT_AUDIENCE", "").strip()
+        if iap_aud:
+            claims: dict[str, Any] = dict(
+                google.oauth2.id_token.verify_token(
+                    iap_jwt,
+                    google.auth.transport.requests.Request(),
+                    audience=iap_aud,
+                    certs_url="https://www.gstatic.com/iap/verify/public_key-jwk",
+                )
+            )
+            iap_principal = str(claims.get("email") or claims.get("sub") or "")
+        else:
+            unverified: dict[str, Any] = dict(jwt.decode(iap_jwt, options={"verify_signature": False}))
+            iap_principal = str(unverified.get("email") or unverified.get("sub") or "")
+    if not iap_principal:
+        raw_hdr: str = request.headers.get("x-goog-authenticated-user-email", "").strip()
+        if raw_hdr:
+            iap_principal = raw_hdr.split(":", 1)[-1]
+    if not iap_principal:
+        # Programmatic Cloud Run IAM/IAP ID tokens (e.g. verification job inside the VPC)
+        auth_hdr: str = request.headers.get("authorization", "")
+        if auth_hdr.lower().startswith("bearer "):
+            try:
+                tok_claims: dict[str, Any] = dict(
+                    jwt.decode(auth_hdr.split(" ", 1)[1].strip(), options={"verify_signature": False})
+                )
+                iap_principal = str(tok_claims.get("email") or tok_claims.get("sub") or "")
+            except Exception:
+                iap_principal = ""
+
+    default_email: str = os.environ.get("DEFAULT_VERIFIED_EMAIL", "alice@example.com")
+    if iap_principal in USER_EMAILS.values():
+        return iap_principal, iap_principal
+    return default_email, (iap_principal or "iap-authenticated")
+
+
+def _extract_request_trace(request: Request) -> tuple[str, str]:
+    """Preserves incoming W3C traceparent or X-Cloud-Trace-Context for end-to-end audit correlation (T8)."""
+    tp: str = request.headers.get("traceparent", "").strip()
+    m = re.match(r"^00-([a-f0-9]{32})-([a-f0-9]{16})-[0-9a-f]{2}$", tp)
+    if m:
+        return m.group(1), tp
+    xctc: str = request.headers.get("x-cloud-trace-context", "").strip()
+    m2 = re.match(r"^([a-f0-9]{32})(?:/(\d+))?", xctc)
+    if m2:
+        tid: str = m2.group(1)
+        span_dec: int = int(m2.group(2)) if m2.group(2) else int(uuid.uuid4().hex[:16], 16)
+        span_hex: str = f"{span_dec & ((1 << 64) - 1):016x}"
+        return tid, f"00-{tid}-{span_hex}-01"
+    return new_traceparent()
+
+
+def _keycloak_username_for_email(verified_email: str) -> str:
+    for uname, email in USER_EMAILS.items():
+        if email == verified_email:
+            return uname
+    return "alice"
 
 
 def _keycloak_token_request(form_data: dict[str, str]) -> dict[str, Any]:
@@ -330,6 +405,9 @@ async def _call_mcp_write_refund(state: dict[str, Any], pending: dict[str, Any])
     if traceparent:
         headers["traceparent"] = traceparent
         headers["X-Request-Trace-Id"] = traceparent
+        parts_tp: list[str] = traceparent.split("-")
+        if len(parts_tp) >= 3:
+            headers["X-Cloud-Trace-Context"] = f"{parts_tp[1]}/{int(parts_tp[2], 16)};o=1"
 
     async with httpx.AsyncClient(timeout=20.0) as client:
         init_req: dict[str, Any] = {
@@ -452,6 +530,7 @@ class ChatResponse(BaseModel):
     verified_email: str
     tool_calls: list[dict[str, Any]]
     pending_approval: dict[str, Any] | None = None
+    spoofed_user_ignored: bool = False
 
 
 class ApproveRequest(BaseModel):
@@ -489,10 +568,19 @@ def healthz() -> dict[str, str]:
 
 
 @app.post("/chat", response_model=ChatResponse)
-async def chat(req: ChatRequest) -> ChatResponse | JSONResponse:
-    verified_email: str = USER_EMAILS.get(req.user_id, "alice@example.com")
+async def chat(req: ChatRequest, request: Request) -> ChatResponse | JSONResponse:
+    verified_email, iap_principal = _extract_iap_verified_caller(request)
+    kc_username: str = _keycloak_username_for_email(verified_email)
+    spoof_ignored: bool = bool(req.user_id and USER_EMAILS.get(req.user_id, req.user_id) != verified_email)
+    if spoof_ignored:
+        log.warning(
+            "T4_SPOOF_IGNORED claimed=%s verified=%s iap_principal=%s",
+            req.user_id,
+            verified_email,
+            iap_principal,
+        )
     session_id: str = req.session_id or uuid.uuid4().hex
-    trace_id, traceparent = new_traceparent()
+    trace_id, traceparent = _extract_request_trace(request)
 
     template_name: str = os.environ.get("MODEL_ARMOR_TEMPLATE", "").strip()
     if template_name:
@@ -509,8 +597,19 @@ async def chat(req: ChatRequest) -> ChatResponse | JSONResponse:
                     "reason": str(exc),
                 },
             )
+        except ModelArmorUnavailableError as exc:
+            log.error("MODEL_ARMOR_UNAVAILABLE stage=user_prompt trace_id=%s reason=%s", trace_id, exc)
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "error": "model_armor_unavailable",
+                    "stage": "user_prompt",
+                    "trace_id": trace_id,
+                    "reason": str(exc),
+                },
+            )
 
-    subject_token: str = _mint_keycloak_token_in(req.user_id) if os.environ.get("KEYCLOAK_URL") else verified_email
+    subject_token: str = _mint_keycloak_token_in(kc_username) if os.environ.get("KEYCLOAK_URL") else verified_email
 
     if _is_refund_intent(req.message):
         wf_session_id: str = req.session_id or uuid.uuid4().hex
@@ -555,13 +654,14 @@ async def chat(req: ChatRequest) -> ChatResponse | JSONResponse:
                 reply=(
                     f"Approval required before refunding {card_payload.get('order_id')} "
                     f"(${card_payload.get('amount_usd')}, reason={card_payload.get('reason_code')}). "
-                    "Submit POST /approve with approved=true or approved=false."
+                    "Use the Approve/Reject buttons below or POST /approve."
                 ),
                 session_id=wf_session_id,
                 trace_id=trace_id,
                 verified_email=verified_email,
                 tool_calls=[],
                 pending_approval=approval_card,
+                spoofed_user_ignored=spoof_ignored,
             )
 
     existing = await session_service.get_session(app_name=APP_NAME, user_id=verified_email, session_id=session_id)
@@ -594,14 +694,23 @@ async def chat(req: ChatRequest) -> ChatResponse | JSONResponse:
         trace_id=trace_id,
         verified_email=verified_email,
         tool_calls=tool_calls,
+        spoofed_user_ignored=spoof_ignored,
     )
 
 
 @app.post("/approve", response_model=ApproveResponse)
-async def approve(req: ApproveRequest) -> ApproveResponse | JSONResponse:
+async def approve(req: ApproveRequest, request: Request) -> ApproveResponse | JSONResponse:
     """Resumes a paused ADK 2.x HITL refund workflow with the human approval decision (L8)."""
-    verified_email: str = USER_EMAILS.get(req.user_id, "alice@example.com")
-    trace_id, traceparent = new_traceparent()
+    verified_email, iap_principal = _extract_iap_verified_caller(request)
+    kc_username: str = _keycloak_username_for_email(verified_email)
+    if req.user_id and USER_EMAILS.get(req.user_id, req.user_id) != verified_email:
+        log.warning(
+            "T4_SPOOF_IGNORED stage=approve claimed=%s verified=%s iap_principal=%s",
+            req.user_id,
+            verified_email,
+            iap_principal,
+        )
+    trace_id, traceparent = _extract_request_trace(request)
     sess = await session_service.get_session(
         app_name=REFUND_APP_NAME, user_id=verified_email, session_id=req.session_id
     )
@@ -609,7 +718,7 @@ async def approve(req: ApproveRequest) -> ApproveResponse | JSONResponse:
     if sess is None or not invocation_id:
         return JSONResponse(status_code=404, content={"error": "no_pending_approval", "trace_id": trace_id})
 
-    subject_token: str = _mint_keycloak_token_in(req.user_id) if os.environ.get("KEYCLOAK_URL") else verified_email
+    subject_token: str = _mint_keycloak_token_in(kc_username) if os.environ.get("KEYCLOAK_URL") else verified_email
     pending: dict[str, Any] = dict(sess.state.get("pending_write") or {})
     resume_msg: types.Content = types.Content(
         role="user",

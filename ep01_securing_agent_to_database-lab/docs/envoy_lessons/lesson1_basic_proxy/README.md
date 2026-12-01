@@ -1,7 +1,7 @@
 # Lesson 1: Listener → HttpConnectionManager → Router → Cluster
 
 **Estimated time:** 10 minutes  
-**Episode 01 context:** [Stage 6](../../../ep01_securing_agent_to_database.html#part-06) · [Envoy & Agent Gateway Mechanics](../../02_ENVOY_AND_AGENT_GATEWAY_MECHANICS.md)
+**Episode 01 context:** [Stage 6](../../../../ep01_securing_agent_to_database.html#part-06) · [Envoy & Agent Gateway Mechanics](../../02_ENVOY_AND_AGENT_GATEWAY_MECHANICS.md)
 
 ---
 

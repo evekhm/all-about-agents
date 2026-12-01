@@ -1,10 +1,36 @@
 # Step 5 · Keycloak IdP in gov-hub + cross-project Cloud Run invoker IAM for token exchange.
 
 resource "google_project_service" "gov_hub_apis" {
-  for_each           = toset(["artifactregistry.googleapis.com", "cloudbuild.googleapis.com", "run.googleapis.com"])
+  for_each           = toset(["artifactregistry.googleapis.com", "cloudbuild.googleapis.com", "run.googleapis.com", "secretmanager.googleapis.com"])
   project            = local.gov_project
   service            = each.value
   disable_on_destroy = false
+}
+
+resource "random_password" "keycloak_admin" {
+  length  = 24
+  special = false
+}
+
+resource "google_secret_manager_secret" "keycloak_admin_password" {
+  project    = local.gov_project
+  secret_id  = "ep01-keycloak-admin-password"
+  replication {
+    auto {}
+  }
+  depends_on = [google_project_service.gov_hub_apis]
+}
+
+resource "google_secret_manager_secret_version" "keycloak_admin_password" {
+  secret      = google_secret_manager_secret.keycloak_admin_password.id
+  secret_data = random_password.keycloak_admin.result
+}
+
+resource "google_secret_manager_secret_iam_member" "keycloak_reads_admin_secret" {
+  project   = local.gov_project
+  secret_id = google_secret_manager_secret.keycloak_admin_password.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.keycloak.email}"
 }
 
 resource "google_artifact_registry_repository" "gov_hub" {

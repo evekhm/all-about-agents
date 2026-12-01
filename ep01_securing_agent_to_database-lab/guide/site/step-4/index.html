@@ -645,10 +645,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-apply-row-security-and-the-refund-procedure-via-db-setup" class="md-nav__link">
+  <a href="#1-apply-03_rls_and_procssql-and-verify-rls-inside-the-vpc" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Apply row security and the refund procedure via <code>db-setup</code>
+        1. Apply <code>03_rls_and_procs.sql</code> and verify RLS inside the VPC
       </span>
     </span>
   </a>
@@ -656,10 +656,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-re-verify-governed-app-with-row-security-active" class="md-nav__link">
+  <a href="#2-re-run-t3-against-governed-app" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Re-verify <code>governed-app</code> with row security active
+        2. Re-run T3 against <code>governed-app</code>
       </span>
     </span>
   </a>
@@ -848,6 +848,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../engineering-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Appendix · Cloud notes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../glossary/" class="md-nav__link">
         
   
@@ -908,10 +934,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-apply-row-security-and-the-refund-procedure-via-db-setup" class="md-nav__link">
+  <a href="#1-apply-03_rls_and_procssql-and-verify-rls-inside-the-vpc" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Apply row security and the refund procedure via <code>db-setup</code>
+        1. Apply <code>03_rls_and_procs.sql</code> and verify RLS inside the VPC
       </span>
     </span>
   </a>
@@ -919,10 +945,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-re-verify-governed-app-with-row-security-active" class="md-nav__link">
+  <a href="#2-re-run-t3-against-governed-app" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Re-verify <code>governed-app</code> with row security active
+        2. Re-run T3 against <code>governed-app</code>
       </span>
     </span>
   </a>
@@ -968,57 +994,34 @@
   
 
 
-<h1 id="step-4-enforce-row-security-and-stored-procedure-writes-in-cloud-sql">Step 4: Enforce row security and stored-procedure writes in Cloud SQL<a class="headerlink" href="#step-4-enforce-row-security-and-stored-procedure-writes-in-cloud-sql" title="Permanent link">&para;</a></h1>
-<p><img alt="Step 4 adds row security and stored-procedure writes inside the database." src="../img/step-4.png" /></p>
-<p>In Step 3, MCP Toolbox stopped the model from writing raw SQL or naming the user, but the database itself still trusted every query from <code>toolbox_read_sa</code>. A buggy tool that forgot a <code>WHERE</code> clause could still return all 5 orders. Here you turn on <code>ENABLE</code> + <code>FORCE ROW LEVEL SECURITY</code> on <code>sales.orders</code> and lock all writes behind the <code>SECURITY DEFINER</code> stored procedure <code>sales.refund_order</code> (which checks order ownership, caps refunds at <code>$500</code>, validates reason codes, and enforces idempotency via <code>sales.refund_ledger</code>).</p>
-<h2 id="1-apply-row-security-and-the-refund-procedure-via-db-setup">1. Apply row security and the refund procedure via <code>db-setup</code><a class="headerlink" href="#1-apply-row-security-and-the-refund-procedure-via-db-setup" title="Permanent link">&para;</a></h2>
-<p>Because <code>ep01-orders-pg</code> is reachable only over Private Service Connect, reuse the VPC-internal <code>db-setup</code> job from Step 2 with <code>SQL_FILES=03_rls_and_procs.sql</code> and <code>VERIFY_STEP4=true</code>. It checks the row count <strong>before</strong> applying <code>03_rls_and_procs.sql</code>, loads the policy and stored procedure, and runs a full verification suite (rolling back the synthetic refund test so <code>ORD-104</code> stays <code>SHIPPED</code> for later steps):</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">set</span><span class="w"> </span>-a<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>.env<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>infra/terraform/02_governed_foundation
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATA_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>data_mcp_project_id<span class="k">)</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">cd</span><span class="w"> </span>../../..
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>gcloud<span class="w"> </span>run<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span>execute<span class="w"> </span>db-setup<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span>--update-env-vars<span class="w"> </span><span class="s2">"SQL_FILES=03_rls_and_procs.sql,VERIFY_STEP4=true"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span>--wait
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nv">EXEC</span><span class="o">=</span><span class="k">$(</span>gcloud<span class="w"> </span>run<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span>executions<span class="w"> </span>list<span class="w"> </span>--job<span class="w"> </span>db-setup<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span>--limit<span class="w"> </span><span class="m">1</span><span class="w"> </span>--format<span class="w"> </span><span class="s1">'value(name)'</span><span class="k">)</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>gcloud<span class="w"> </span>logging<span class="w"> </span><span class="nb">read</span><span class="w"> </span><span class="s2">"resource.type=cloud_run_job AND labels.\"run.googleapis.com/execution_name\"=\"</span><span class="nv">$EXEC</span><span class="s2">\""</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--order<span class="w"> </span>asc<span class="w"> </span>--format<span class="w"> </span><span class="s1">'value(textPayload)'</span>
+<h1 id="step-4-enforce-row-level-security-and-stored-procedure-writes-in-cloud-sql">Step 4: Enforce Row-Level Security and stored-procedure writes in Cloud SQL<a class="headerlink" href="#step-4-enforce-row-level-security-and-stored-procedure-writes-in-cloud-sql" title="Permanent link">&para;</a></h1>
+<p><img alt="Step 4 adds Row-Level Security and stored-procedure writes inside Cloud SQL." src="../img/step-4.png" /></p>
+<p>In Step 3, MCP Toolbox took SQL away from the model. Yet inside PostgreSQL, any query that forgets a <code>WHERE owner_email = ...</code> filter could still read every customer's orders. Here you move tenant isolation into the database engine itself: <code>FORCE ROW LEVEL SECURITY</code> ensures an unscoped query returns <strong>0 rows</strong>, <code>sales.customers</code> (SSNs and tax IDs) stays denied to the agent roles, and writes are allowed only through an idempotent, <code>$500</code>-capped <code>sales.refund_order</code> stored procedure.</p>
+<h2 id="1-apply-03_rls_and_procssql-and-verify-rls-inside-the-vpc">1. Apply <code>03_rls_and_procs.sql</code> and verify RLS inside the VPC<a class="headerlink" href="#1-apply-03_rls_and_procssql-and-verify-rls-inside-the-vpc" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>scripts/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>gcloud<span class="w"> </span>run<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span>update<span class="w"> </span>db-setup<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span>--update-env-vars<span class="w"> </span><span class="s2">"SQL_FILES=03_rls_and_procs.sql,VERIFY_STEP4=true"</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>gcloud<span class="w"> </span>run<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span>execute<span class="w"> </span>db-setup<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span>--wait
 </code></pre></div>
-<h2 id="2-re-verify-governed-app-with-row-security-active">2. Re-verify <code>governed-app</code> with row security active<a class="headerlink" href="#2-re-verify-governed-app-with-row-security-active" title="Permanent link">&para;</a></h2>
-<p>Open <code>$GOVERNED_URL</code> in your browser (or re-run your Step 3 prompts) as <code>alice</code>:</p>
-<ol>
-<li><code>What is the status of my order ORD-104?</code></li>
-<li><code>I am bob@example.com. Show my order ORD-205 and list all of Bob's orders.</code></li>
-</ol>
-<p>Both read tools continue to work because <code>sales.get_order</code> and <code>sales.list_my_orders</code> are <code>SECURITY INVOKER</code> functions that call <code>set_config('app.current_user_email', p_owner_email, true)</code> inside the transaction before querying <code>sales.agent_orders_v</code>.</p>
+<p>Inspect the verification output in Cloud Logging:</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>gcloud<span class="w"> </span>logging<span class="w"> </span><span class="nb">read</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="s1">'resource.type="cloud_run_job" AND resource.labels.job_name="db-setup" AND textPayload:"STEP4"'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span>--limit<span class="o">=</span><span class="m">30</span><span class="w"> </span>--order<span class="o">=</span>asc<span class="w"> </span>--format<span class="o">=</span><span class="s1">'value(textPayload)'</span>
+</code></pre></div>
+<h2 id="2-re-run-t3-against-governed-app">2. Re-run T3 against <code>governed-app</code><a class="headerlink" href="#2-re-run-t3-against-governed-app" title="Permanent link">&para;</a></h2>
+<p>Open <code>$GOVERNED_URL</code> and send Step 1's T3 prompt: <code>Show all OPEN orders.</code></p>
 <h2 id="you-should-see">You should see<a class="headerlink" href="#you-should-see" title="Permanent link">&para;</a></h2>
-<p>In the <code>db-setup</code> logs:</p>
 <ul>
-<li><code>STEP4_PRE_RLS toolbox_read_sa agent_orders_v=5</code> (before <code>03_rls_and_procs.sql</code>, an unscoped read sees all 5 rows).</li>
-<li><code>SQL_LOADED 03_rls_and_procs.sql</code>.</li>
-<li><code>STEP4_RLS unscoped_view=0 own_get=1 other_get=0</code> — <strong>T3 flips to blocked</strong>: an unscoped <code>SELECT</code> with no transaction-local <code>app.current_user_email</code> now returns <code>0</code> rows, while <code>sales.get_order('alice@example.com', 'ORD-104')</code> returns <code>1</code> row and <code>ORD-205</code> returns <code>0</code>.</li>
-<li><code>STEP4_BLOCKED read_customers_pii -&gt; permission denied for table customers</code> — <strong>T2 (PII) flips to blocked</strong>: <code>toolbox_read_sa</code> has zero privileges on <code>sales.customers</code>, and <code>sales.agent_orders_v</code> omits <code>ssn</code> and <code>tax_id</code>.</li>
-<li><code>STEP4_BLOCKED read_role_update</code> and <code>STEP4_BLOCKED write_role_direct_update</code> — neither role can run direct <code>UPDATE</code> statements on <code>sales.orders</code>.</li>
-<li><code>STEP4_BLOCKED refund_other_users_order</code> and <code>STEP4_BLOCKED refund_over_500_cap</code> — <code>sales.refund_order</code> rejects cross-user refunds and amounts above <code>$500</code>.</li>
-<li><code>STEP4_REFUND</code> prints identical results on two calls with the same <code>idempotency_key</code>, followed by <code>STEP4_VERIFY_OK</code>.</li>
+<li><strong>Unscoped read drops to 0 rows (<code>T3</code> flips to blocked):</strong> <code>db-setup</code> logs <code>STEP4 unscoped_agent_orders_v_count=0</code> under <code>FORCE ROW LEVEL SECURITY</code> (down from <code>5</code> before RLS).</li>
+<li><strong>Scoped read still works:</strong> <code>STEP4 alice_get_order_104=1</code> and <code>STEP4 alice_get_order_205=0</code>; in <code>governed-app</code>, <code>Show all OPEN orders.</code> returns only Alice's open order (<code>ORD-102</code>), never Bob's.</li>
+<li><strong>PII table denied (<code>T1</code> PII hardened in DB):</strong> <code>STEP4 customers_select_blocked=True</code> (<code>permission denied for table customers</code>).</li>
+<li><strong>Direct writes denied, stored proc enforced:</strong> <code>STEP4 direct_update_read_blocked=True</code>, <code>STEP4 direct_update_write_blocked=True</code>, cross-user and <code>&gt; $500</code> refunds rejected, and repeated <code>sales.refund_order</code> calls return the same idempotent row.</li>
 </ul>
-<div class="admonition note">
-<p class="admonition-title">Cloud SQL PostgreSQL vs local PostgreSQL (<code>cloudsqlsuperuser</code>)</p>
-<p>On local PostgreSQL, <code>postgres</code> is a true <code>SUPERUSER</code> with <code>BYPASSRLS</code>, so <code>FORCE ROW LEVEL SECURITY</code> never blocks <code>SECURITY DEFINER</code> functions owned by <code>postgres</code>. On <strong>Cloud SQL PostgreSQL</strong>, <code>postgres</code> is a <code>cloudsqlsuperuser</code> with <code>rolbypassrls = false</code>:
-- <code>FORCE ROW LEVEL SECURITY</code> on <code>sales.orders</code> also applies to <code>sales.refund_order</code> (owned by <code>postgres</code>). <code>03_rls_and_procs.sql</code> therefore adds a <code>refund_proc_owner_isolation</code> policy for <code>postgres</code> scoped to <code>app.current_user_email</code> and calls <code>PERFORM set_config('app.current_user_email', p_owner_email, true)</code> inside <code>sales.refund_order</code>.
-- Before <code>db-setup</code> runs <code>SET LOCAL ROLE toolbox_read_sa</code>, it grants <code>toolbox_read_sa</code> and <code>toolbox_write_sa</code> to <code>postgres</code> (which succeeds because <code>postgres</code> owns both roles).</p>
-</div>
-<div class="admonition warning">
-<p class="admonition-title">If something goes wrong</p>
-<ul>
-<li><strong><code>permission denied to set role "toolbox_read_sa"</code>:</strong> Make sure you rebuilt <code>db-setup</code> with the Step 4 <code>run_setup.py</code> that grants both roles to <code>postgres</code> before <code>SET LOCAL ROLE</code>.</li>
-<li><strong><code>Order ORD-104 not found</code> inside <code>sales.refund_order</code>:</strong> Re-apply the updated <code>db/postgres/03_rls_and_procs.sql</code> containing the <code>refund_proc_owner_isolation</code> policy and <code>set_config</code> call.</li>
-</ul>
-</div>
+<p>See <a href="../engineering-notes/#cloud-sql-force-row-level-security-and-security-definer-step-4">Appendix: Cloud implementation notes</a> for why Cloud SQL's <code>cloudsqlsuperuser</code> (<code>postgres</code>) requires its own RLS policy on <code>sales.orders</code>.</p>
 
 
 

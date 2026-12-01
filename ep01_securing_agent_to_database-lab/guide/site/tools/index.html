@@ -861,6 +861,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../engineering-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Appendix · Cloud notes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../glossary/" class="md-nav__link">
         
   
@@ -1071,13 +1097,18 @@
 <td><code>python3 --version</code></td>
 </tr>
 <tr>
+<td><code>envsubst</code></td>
+<td>from the <code>gettext</code> package (used from Step 3 onward)</td>
+<td><code>envsubst --version</code></td>
+</tr>
+<tr>
 <td>Git</td>
 <td>any</td>
 <td><code>git --version</code></td>
 </tr>
 <tr>
 <td>Docker</td>
-<td>optional, only for the Envoy lessons</td>
+<td>optional, only for the local Envoy lessons</td>
 <td><code>docker info</code></td>
 </tr>
 </tbody>
@@ -1085,9 +1116,7 @@
 <p>If <code>gcloud</code> is old, run <code>gcloud components update</code>.</p>
 <h2 id="get-the-code">Get the code<a class="headerlink" href="#get-the-code" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/evekhm/all-about-agents.git
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>all-about-agents
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git<span class="w"> </span>checkout<span class="w"> </span>ep01-proofread<span class="w">   </span><span class="c1"># until it's merged into main</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">cd</span><span class="w"> </span>ep01_securing_agent_to_database-lab
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>all-about-agents/ep01_securing_agent_to_database-lab
 </code></pre></div>
 <h2 id="sign-in-twice">Sign in twice<a class="headerlink" href="#sign-in-twice" title="Permanent link">&para;</a></h2>
 <p>Once for your own commands, once for Terraform:</p>

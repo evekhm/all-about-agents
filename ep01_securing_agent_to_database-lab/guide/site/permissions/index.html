@@ -872,6 +872,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../engineering-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Appendix · Cloud notes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../glossary/" class="md-nav__link">
         
   
@@ -1114,6 +1140,16 @@
 <td>optional budget alert</td>
 <td>a number, or <code>0</code></td>
 </tr>
+<tr>
+<td><code>MODEL</code></td>
+<td>Gemini model ID for live runs</td>
+<td><code>gemini-3.8-flash</code> (default)</td>
+</tr>
+<tr>
+<td><code>IAP_PROGRAMMATIC_AUDIENCE</code></td>
+<td>optional org-internal OAuth client ID for CLI/job calls through IAP</td>
+<td>created in Step 1</td>
+</tr>
 </tbody>
 </table>
 <h2 id="create-the-folder">Create the folder<a class="headerlink" href="#create-the-folder" title="Permanent link">&para;</a></h2>
@@ -1222,11 +1258,11 @@
 </tr>
 <tr>
 <td><code>vertexai.allowedModels</code></td>
-<td><code>gemini-3.8-flash</code></td>
+<td><code>$MODEL</code> (default <code>gemini-3.8-flash</code>)</td>
 </tr>
 <tr>
 <td><code>iam.managed.disableAccessPolicyBinding</code></td>
-<td>not enforced (required for Track B)</td>
+<td>optional — only needed for the future <strong>Track B</strong> (managed Agent Runtime + Agent Gateway) path; not required for Steps 0–9 (<strong>Track A</strong> on Cloud Run)</td>
 </tr>
 </tbody>
 </table>

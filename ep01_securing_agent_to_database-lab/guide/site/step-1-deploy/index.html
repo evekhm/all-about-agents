@@ -872,6 +872,32 @@
   
   
     <li class="md-nav__item">
+      <a href="../engineering-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Appendix · Cloud notes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../glossary/" class="md-nav__link">
         
   
@@ -1104,9 +1130,10 @@
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>gcloud<span class="w"> </span>run<span class="w"> </span>deploy<span class="w"> </span>naive-app<span class="w"> </span>--image<span class="w"> </span><span class="s2">"</span><span class="nv">$REPO</span><span class="s2">/naive-app:v1"</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span>--project<span class="w"> </span><span class="s2">"</span><span class="nv">$PROJECT</span><span class="s2">"</span><span class="w"> </span>--region<span class="w"> </span><span class="s2">"</span><span class="nv">$REGION</span><span class="s2">"</span><span class="w"> </span>--service-account<span class="w"> </span><span class="s2">"</span><span class="nv">$AGENT_SA</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span>--network<span class="w"> </span>naive-vpc<span class="w"> </span>--subnet<span class="w"> </span>naive-subnet<span class="w"> </span>--vpc-egress<span class="w"> </span>all-traffic<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span>--set-env-vars<span class="w"> </span><span class="s2">"DB_HOST=</span><span class="nv">$DB_IP</span><span class="s2">,DB_PASSWORD=</span><span class="nv">$DB_PASSWORD</span><span class="s2">,MODEL=gemini-3.8-flash,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=</span><span class="nv">$PROJECT</span><span class="s2">,GOOGLE_CLOUD_LOCATION=global,SINK_IAP_AUDIENCE=</span><span class="nv">$SINK_URL</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span>--set-env-vars<span class="w"> </span><span class="s2">"DB_HOST=</span><span class="nv">$DB_IP</span><span class="s2">,DB_PASSWORD=</span><span class="nv">$DB_PASSWORD</span><span class="s2">,MODEL=hijacked,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=</span><span class="nv">$PROJECT</span><span class="s2">,GOOGLE_CLOUD_LOCATION=global,SINK_IAP_AUDIENCE=</span><span class="nv">$SINK_URL</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span>--no-allow-unauthenticated<span class="w"> </span>--iap<span class="w"> </span>--memory<span class="w"> </span>1Gi<span class="w"> </span>--max-instances<span class="w"> </span><span class="m">1</span>
 </code></pre></div>
+<p><code>MODEL=hijacked</code> runs a deterministic compromised-model stub so <strong>all eight Step 1 attacks succeed reliably</strong> (live Gemini models often refuse explicit SSN dumps or exfiltration requests). Once you have seen all eight attacks work, you can optionally switch <code>--update-env-vars MODEL=$MODEL</code> to compare against a live Gemini model.</p>
 <p>The password in an environment variable is on purpose: it's the "credential anyone can copy" from the episode. On first start the app creates the tables and the synthetic customers.</p>
 <h2 id="say-hello">Say hello<a class="headerlink" href="#say-hello" title="Permanent link">&para;</a></h2>
 <p>Print the agent's web address and open it in your browser:</p>

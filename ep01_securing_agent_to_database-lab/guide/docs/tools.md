@@ -14,8 +14,9 @@ Before anything runs, Google Cloud needs three answers: **where** the lab lives 
 | Google Cloud CLI | recent enough for `gcloud run deploy --iap` | `gcloud version` |
 | Terraform | 1.8 or later | `terraform version` |
 | Python | 3.12 or later | `python3 --version` |
+| `envsubst` | from the `gettext` package (used from Step 3 onward) | `envsubst --version` |
 | Git | any | `git --version` |
-| Docker | optional, only for the Envoy lessons | `docker info` |
+| Docker | optional, only for the local Envoy lessons | `docker info` |
 
 If `gcloud` is old, run `gcloud components update`.
 
@@ -23,9 +24,7 @@ If `gcloud` is old, run `gcloud components update`.
 
 ```bash
 git clone https://github.com/evekhm/all-about-agents.git
-cd all-about-agents
-git checkout ep01-proofread   # until it's merged into main
-cd ep01_securing_agent_to_database-lab
+cd all-about-agents/ep01_securing_agent_to_database-lab
 ```
 
 ## Sign in twice

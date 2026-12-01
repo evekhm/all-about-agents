@@ -786,10 +786,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-generate-live-readwrite-traffic-and-query-the-400-day-bigquery-audit-tables" class="md-nav__link">
+  <a href="#2-generate-traffic-and-run-the-bigquery-correlation-query" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Generate live read/write traffic and query the 400-day BigQuery audit tables
+        2. Generate traffic and run the BigQuery correlation query
       </span>
     </span>
   </a>
@@ -797,10 +797,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-test-the-emergency-kill-switch-apply-and-revert" class="md-nav__link">
+  <a href="#3-test-the-emergency-kill-switch-apply-verify-failure-and-revert" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Test the emergency kill switch (apply and revert)
+        3. Test the emergency kill switch (apply, verify failure, and revert)
       </span>
     </span>
   </a>
@@ -841,6 +841,32 @@
     
   
   Clean up
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../engineering-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Appendix · Cloud notes
 
     
   </span>
@@ -930,10 +956,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-generate-live-readwrite-traffic-and-query-the-400-day-bigquery-audit-tables" class="md-nav__link">
+  <a href="#2-generate-traffic-and-run-the-bigquery-correlation-query" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Generate live read/write traffic and query the 400-day BigQuery audit tables
+        2. Generate traffic and run the BigQuery correlation query
       </span>
     </span>
   </a>
@@ -941,10 +967,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-test-the-emergency-kill-switch-apply-and-revert" class="md-nav__link">
+  <a href="#3-test-the-emergency-kill-switch-apply-verify-failure-and-revert" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Test the emergency kill switch (apply and revert)
+        3. Test the emergency kill switch (apply, verify failure, and revert)
       </span>
     </span>
   </a>
@@ -990,91 +1016,80 @@
   
 
 
-<h1 id="step-9-enable-400-day-chain-of-custody-audit-sinks-emergency-kill-switch-and-vpc-sc-perimeter">Step 9: Enable 400-day chain-of-custody audit sinks, emergency kill switch, and VPC-SC perimeter<a class="headerlink" href="#step-9-enable-400-day-chain-of-custody-audit-sinks-emergency-kill-switch-and-vpc-sc-perimeter" title="Permanent link">&para;</a></h1>
+<h1 id="step-9-enable-400-day-audit-sinks-emergency-kill-switch-and-vpc-sc-perimeter">Step 9: Enable 400-day audit sinks, emergency kill switch, and VPC-SC perimeter<a class="headerlink" href="#step-9-enable-400-day-audit-sinks-emergency-kill-switch-and-vpc-sc-perimeter" title="Permanent link">&para;</a></h1>
 <p><img alt="Step 9 adds a VPC Service Controls perimeter, a 400-day audit sink, and a kill switch." src="../img/step-9.png" /></p>
-<p>In Step 1, <strong>T8</strong> showed that <code>naive-app</code> left raw <code>execute_sql:</code> log lines with zero database Data Access audit trail (<code>0</code> entries for <code>cloudsql.googleapis.com</code>) and zero way to sever the agent's database access cleanly during an incident.</p>
-<p>Here you close <strong>T8</strong> with three operational controls:</p>
-<ol>
-<li><strong>Cloud SQL Data Access audit logs + 400-day BigQuery sinks (<code>infra/terraform/09_audit_and_perimeter/</code>):</strong> enables <code>ADMIN_READ</code>, <code>DATA_READ</code>, and <code>DATA_WRITE</code> audit logs for <code>cloudsql.googleapis.com</code> in <code>data-mcp</code> and routes both Cloud SQL <code>pgAudit</code> statements and <code>governed-app</code> structured audit events (<code>governed_chat</code>, <code>HITL_PAUSE</code>, <code>HITL_DECISION</code>, <code>MODEL_ARMOR_BLOCK</code>, <code>QUARANTINE_RESULT</code>) into day-partitioned, 400-day retention (<code>expirationMs: 34560000000</code>) tables in <code>gov-hub</code>'s <code>security_telemetry</code> BigQuery dataset.</li>
-<li><strong>Emergency kill switch (<code>scripts/kill_switch.sh</code>):</strong> atomically revokes (<code>apply</code>) or restores (<code>revert</code>) <code>roles/run.invoker</code> for <code>orders-agent-sa</code> on the <code>data-mcp</code> project, cutting off every agent call to <code>mcp-orders-read</code> and <code>mcp-orders-write</code> in seconds without touching database state or user sessions.</li>
-<li><strong>Optional org-level VPC Service Controls dry-run perimeter (<code>vpc_sc.tf</code>):</strong> defines a dry-run perimeter (<code>use_explicit_dry_run_spec = true</code>) protecting <code>agent-runtime</code> and <code>data-mcp</code> across <code>sqladmin</code>, <code>bigquery</code>, <code>storage</code>, <code>secretmanager</code>, <code>aiplatform</code>, and <code>modelarmor</code> APIs (gated behind <code>enable_vpc_sc_dry_run = false</code> by default so you can apply the project-level audit controls immediately and enable the org perimeter when you have an Access Context Manager policy ID).</li>
-</ol>
+<p>In Step 1, <code>naive-app</code> left raw <code>execute_sql:</code> log lines with <strong>0</strong> Cloud SQL Data Access audit entries and no way to sever database access during an incident (<strong>T8</strong>). Here you turn on Cloud SQL Data Access audit logging (<code>ADMIN_READ</code>, <code>DATA_READ</code>, <code>DATA_WRITE</code>), route both database statements and <code>governed-app</code> audit events into a <strong>400-day</strong> BigQuery dataset (<code>security_telemetry</code>), and add a reversible emergency kill switch (<code>scripts/kill_switch.sh</code>).</p>
+<blockquote>
+<p><strong>Honest status of T8 (partly closed):</strong> Cloud SQL <code>pgAudit</code> logs the shared IAM database user (<code>toolbox_read_sa</code> / <code>toolbox_write_sa</code>), not the end user, and MCP Toolbox <code>1.18.0</code> starts its own sqlcommenter <code>traceparent</code> span unless full OpenTelemetry propagation is enabled on Toolbox. In this lab, agent turns (<code>user=alice@example.com</code>, <code>trace_id</code>) and Cloud SQL statements (<code>tool.name</code>, <code>executed_sql</code>) are correlated in BigQuery by <strong>timestamp window + tool name</strong> rather than a single shared <code>trace_id</code>.</p>
+</blockquote>
 <h2 id="1-apply-the-audit-config-and-400-day-bigquery-sinks">1. Apply the audit config and 400-day BigQuery sinks<a class="headerlink" href="#1-apply-the-audit-config-and-400-day-bigquery-sinks" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">set</span><span class="w"> </span>-a<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>.env<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>scripts/env.sh
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>infra/terraform/09_audit_and_perimeter
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cp<span class="w"> </span>terraform.tfvars.example<span class="w"> </span>terraform.tfvars
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>terraform<span class="w"> </span>init<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>terraform<span class="w"> </span>apply
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GOV_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>gov_project_id<span class="k">)</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATA_PROJECT</span><span class="o">=</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>data_project_id<span class="k">)</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nb">cd</span><span class="w"> </span>../../..
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>terraform.tfvars<span class="w"> </span><span class="s">&lt;&lt;EOT</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s">region                = "$REGION"</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s">enable_vpc_sc_dry_run = false</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s">access_policy_id      = ""</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="s">EOT</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>terraform<span class="w"> </span>init<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>terraform<span class="w"> </span>apply
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nb">cd</span><span class="w"> </span>../../..
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nb">source</span><span class="w"> </span>scripts/env.sh
 </code></pre></div>
-<p><em>(Optional — org-level VPC-SC dry-run perimeter)</em> If you have an Access Context Manager policy ID (<code>ACCESS_POLICY_ID</code>) and <code>accesscontextmanager.googleapis.com</code> enabled:</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd</span><span class="w"> </span>infra/terraform/09_audit_and_perimeter
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>terraform<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>-var<span class="o">=</span><span class="s2">"enable_vpc_sc_dry_run=true"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span>-var<span class="o">=</span><span class="s2">"access_policy_id=</span><span class="nv">$ACCESS_POLICY_ID</span><span class="s2">"</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nb">cd</span><span class="w"> </span>../../..
+<p><em>(Optional — org-level VPC-SC dry-run perimeter)</em> If you have <code>accesscontextmanager.googleapis.com</code> enabled and an org Access Policy ID (<code>ACCESS_POLICY_ID</code>):</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>terraform<span class="w"> </span>-chdir<span class="o">=</span>infra/terraform/09_audit_and_perimeter<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>-var<span class="o">=</span><span class="s2">"enable_vpc_sc_dry_run=true"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>-var<span class="o">=</span><span class="s2">"access_policy_id=</span><span class="nv">$ACCESS_POLICY_ID</span><span class="s2">"</span>
 </code></pre></div>
-<h2 id="2-generate-live-readwrite-traffic-and-query-the-400-day-bigquery-audit-tables">2. Generate live read/write traffic and query the 400-day BigQuery audit tables<a class="headerlink" href="#2-generate-live-readwrite-traffic-and-query-the-400-day-bigquery-audit-tables" title="Permanent link">&para;</a></h2>
-<p>Wait ~30–60 seconds after <code>terraform apply</code> for the new BigQuery sink writer IAM bindings to propagate, then send one read (<code>What is the status of my order ORD-104?</code>) and one approved refund (<code>ORD-101</code>, <code>$84.50</code>, <code>DAMAGED</code>) to <code>governed-app</code>.</p>
-<p>Check the partitioned tables and inspect the live Cloud SQL + agent audit rows in BigQuery:</p>
+<h2 id="2-generate-traffic-and-run-the-bigquery-correlation-query">2. Generate traffic and run the BigQuery correlation query<a class="headerlink" href="#2-generate-traffic-and-run-the-bigquery-correlation-query" title="Permanent link">&para;</a></h2>
+<p>Wait ~60 seconds for the new BigQuery sink writer IAM bindings to propagate, send one read (<code>What is the status of my order ORD-104?</code>) in <code>$GOVERNED_URL</code>, and query <code>security_telemetry</code>:</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>bq<span class="w"> </span>--project_id<span class="o">=</span><span class="s2">"</span><span class="nv">$GOV_PROJECT</span><span class="s2">"</span><span class="w"> </span>ls<span class="w"> </span>security_telemetry
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>bq<span class="w"> </span>--project_id<span class="o">=</span><span class="s2">"</span><span class="nv">$GOV_PROJECT</span><span class="s2">"</span><span class="w"> </span>--quiet<span class="w"> </span>query<span class="w"> </span>--use_legacy_sql<span class="o">=</span><span class="nb">false</span><span class="w"> </span>--format<span class="o">=</span>pretty<span class="w"> </span><span class="s2">"</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s2">SELECT 'AGENT' AS src, timestamp,</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="s2">  REGEXP_EXTRACT(textPayload, r'trace_id=([a-f0-9]{32})') AS trace_id,</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s2">  SUBSTR(textPayload, 1, 100) AS detail</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s2">FROM \`</span><span class="nv">$GOV_PROJECT</span><span class="s2">.security_telemetry.run_googleapis_com_stderr\`</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="s2">UNION ALL</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="s2">SELECT 'DB' AS src, timestamp,</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s2">  REGEXP_EXTRACT(JSON_VALUE(protopayload_auditlog.requestJson, '</span>$<span class="s2">.statement'),</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="s2">                 r\"traceparent='00-([a-f0-9]{32})-\") AS trace_id,</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="s2">  SUBSTR(JSON_VALUE(protopayload_auditlog.requestJson, '</span>$<span class="s2">.statement'), 1, 100) AS detail</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="s2">FROM \`</span><span class="nv">$GOV_PROJECT</span><span class="s2">.security_telemetry.cloudaudit_googleapis_com_data_access\`</span>
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="s2">WHERE JSON_VALUE(protopayload_auditlog.requestJson, '</span>$<span class="s2">.statement') LIKE '%traceparent%'</span>
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="s2">ORDER BY timestamp DESC</span>
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="s2">LIMIT 12</span>
-<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="s2">"</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s2">WITH agent_turns AS (</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="s2">  SELECT</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s2">    timestamp AS agent_ts,</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s2">    REGEXP_EXTRACT(textPayload, r'trace_id=([a-f0-9]{32})') AS agent_trace_id,</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="s2">    REGEXP_EXTRACT(textPayload, r'user=([^\s]+)') AS verified_human_caller,</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="s2">    REGEXP_EXTRACT(textPayload, r\"'tool': '([^']+)'\") AS agent_tool</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s2">  FROM \`</span><span class="nv">$GOV_PROJECT</span><span class="s2">.security_telemetry.run_googleapis_com_stderr\`</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="s2">  WHERE timestamp &gt;= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="s2">),</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="s2">db_sql AS (</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="s2">  SELECT</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="s2">    timestamp AS db_ts,</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="s2">    REGEXP_EXTRACT(JSON_VALUE(protopayload_auditlog.requestJson, '</span>$<span class="s2">.statement'), r\"traceparent='00-([a-f0-9]{32})-\") AS db_trace_id,</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="s2">    REGEXP_EXTRACT(JSON_VALUE(protopayload_auditlog.requestJson, '</span>$<span class="s2">.statement'), r\"tool\.name='([^']+)'\") AS db_tool</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="s2">  FROM \`</span><span class="nv">$GOV_PROJECT</span><span class="s2">.security_telemetry.cloudaudit_googleapis_com_data_access\`</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="s2">  WHERE timestamp &gt;= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="s2">    AND JSON_VALUE(protopayload_auditlog.requestJson, '</span>$<span class="s2">.statement') LIKE '%traceparent%'</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="s2">)</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="s2">SELECT</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="s2">  a.agent_ts, a.verified_human_caller, d.db_tool,</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="s2">  a.agent_trace_id, d.db_trace_id,</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="s2">  ABS(TIMESTAMP_DIFF(a.agent_ts, d.db_ts, SECOND)) AS delta_sec</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="s2">FROM agent_turns AS a</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="s2">JOIN db_sql AS d</span>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="s2">  ON ABS(TIMESTAMP_DIFF(a.agent_ts, d.db_ts, SECOND)) &lt;= 10</span>
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="s2">  AND (a.agent_tool IS NULL OR a.agent_tool = d.db_tool)</span>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="s2">ORDER BY a.agent_ts DESC</span>
+<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="s2">LIMIT 5</span>
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="s2">"</span>
 </code></pre></div>
-<h2 id="3-test-the-emergency-kill-switch-apply-and-revert">3. Test the emergency kill switch (apply and revert)<a class="headerlink" href="#3-test-the-emergency-kill-switch-apply-and-revert" title="Permanent link">&para;</a></h2>
+<h2 id="3-test-the-emergency-kill-switch-apply-verify-failure-and-revert">3. Test the emergency kill switch (apply, verify failure, and revert)<a class="headerlink" href="#3-test-the-emergency-kill-switch-apply-verify-failure-and-revert" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./scripts/kill_switch.sh<span class="w"> </span>apply
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>gcloud<span class="w"> </span>projects<span class="w"> </span>get-iam-policy<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>--flatten<span class="o">=</span><span class="s1">'bindings[].members'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>--filter<span class="o">=</span><span class="s1">'bindings.members:orders-agent-sa'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span>--format<span class="o">=</span><span class="s1">'table(bindings.role,bindings.members)'</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>./scripts/kill_switch.sh<span class="w"> </span>revert
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>gcloud<span class="w"> </span>projects<span class="w"> </span>get-iam-policy<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_PROJECT</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span>--flatten<span class="o">=</span><span class="s1">'bindings[].members'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span>--filter<span class="o">=</span><span class="s1">'bindings.members:orders-agent-sa'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span>--format<span class="o">=</span><span class="s1">'table(bindings.role,bindings.members)'</span>
 </code></pre></div>
+<p>Wait 1–2 minutes for IAM revocation to propagate, then send <code>What is the status of my order ORD-104?</code> in <code>$GOVERNED_URL</code> (or run <code>./scripts/verify_step.sh step9</code>): the agent's call to <code>mcp-orders-read</code> fails with <strong>HTTP 403</strong> (<code>roles/run.invoker</code> revoked on <code>data-mcp</code>). Restore normal operation with:</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>./scripts/kill_switch.sh<span class="w"> </span>revert
+</code></pre></div>
+<blockquote>
+<p><strong>Note:</strong> Because <code>infra/terraform/03_tool_server</code> owns this IAM binding, running <code>terraform apply</code> in <code>03_tool_server</code> will quietly restore it unless you remove it there as well.</p>
+</blockquote>
 <h2 id="you-should-see">You should see<a class="headerlink" href="#you-should-see" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>400-day BigQuery tables created automatically:</strong> <code>bq ls security_telemetry</code> lists both <code>cloudaudit_googleapis_com_data_access</code> and <code>run_googleapis_com_stderr</code> with <code>DAY (field: timestamp, expirationMs: 34560000000)</code>.</li>
-<li><strong>Live Cloud SQL Data Access + sqlcommenter rows (<code>T8</code> flips to blocked):</strong> <code>cloudaudit_googleapis_com_data_access</code> contains <code>cloudsql.instances.query</code> records whose <code>protoPayload.request.statement</code> carries MCP Toolbox's sqlcommenter tag:
-  <code>/*db.system.name='postgres',server='genai-toolbox%2F1.18.0...',tool.name='refund_order',traceparent='00-&lt;32-hex&gt;-&lt;16-hex&gt;-01'*/ SELECT * FROM sales.refund_order($1, $2, $3::numeric, $4, $5);</code></li>
-<li><strong>Live agent audit rows:</strong> <code>run_googleapis_com_stderr</code> records <code>governed_chat</code>, <code>HITL_PAUSE</code>, <code>HITL_DECISION</code>, <code>MODEL_ARMOR_BLOCK</code>, and <code>QUARANTINE_RESULT</code> with <code>trace_id</code> and <code>user=alice@example.com</code>.</li>
-<li><strong>Kill switch apply &amp; revert:</strong> <code>scripts/kill_switch.sh apply</code> removes <code>roles/run.invoker</code> for <code>orders-agent-sa</code> on <code>data-mcp</code> (empty table output), and <code>scripts/kill_switch.sh revert</code> restores <code>roles/run.invoker</code> immediately.</li>
+<li><strong>400-day BigQuery tables:</strong> <code>cloudaudit_googleapis_com_data_access</code> and <code>run_googleapis_com_stderr</code> with <code>DAY (field: timestamp, expirationMs: 34560000000)</code>.</li>
+<li><strong>Correlated audit rows:</strong> the BigQuery query joins <code>verified_human_caller</code> (<code>alice@example.com</code>) to <code>db_tool</code> (<code>get_order</code>, <code>list_my_orders</code>, <code>refund_order</code>) within a few seconds (<code>delta_sec &lt;= 10</code>).</li>
+<li><strong>Kill switch verified:</strong> <code>apply</code> cuts off agent-to-MCP calls (<code>HTTP 403</code>) after IAM propagation; <code>revert</code> restores access.</li>
 </ul>
-<div class="admonition note">
-<p class="admonition-title">Real-world details you just saw in action</p>
-<ul>
-<li><strong>BigQuery sink IAM propagation delay:</strong> Right after <code>terraform apply</code>, the sink creates the empty <code>cloudaudit_googleapis_com_data_access</code> table immediately, while BigQuery's IAM cache for the sink's <code>unique_writer_identity</code> (<code>service-&lt;number&gt;@gcp-sa-logging.iam.gserviceaccount.com</code>) takes ~30–60 seconds to accept rows. Waiting a minute before sending test traffic ensures the first batch lands cleanly.</li>
-<li><strong>Where <code>roles/run.invoker</code> lives for the kill switch:</strong> Step 3 (<code>03_tool_server</code>) grants <code>roles/run.invoker</code> to <code>orders-agent-sa</code> at the <code>data-mcp</code> <strong>project</strong> level rather than on individual Cloud Run services. <code>scripts/kill_switch.sh</code> therefore revokes and restores the project-level binding so one command cuts off both <code>mcp-orders-read</code> and <code>mcp-orders-write</code>.</li>
-<li><strong>W3C <code>traceparent</code> across Cloud Run GFE and MCP Toolbox:</strong> MCP Toolbox <code>1.18.0</code> automatically injects <code>tool.name</code> and <code>traceparent</code> into every PostgreSQL query via sqlcommenter (visible in <code>protoPayload.request.statement</code>). Because Cloud Run's Google Frontend (GFE) and Envoy sidecars start a fresh span when incoming OpenTelemetry trace propagation is not explicitly enabled, <code>governed-app</code>'s internal <code>trace_id</code> and Cloud SQL's <code>traceparent</code> trace ID appear as distinct 32-hex IDs at matching timestamps unless you also wire OpenTelemetry / Cloud Trace context propagation end-to-end across <code>governed-app</code>, Envoy, and Toolbox.</li>
-<li><strong>BigQuery SQL reserved keyword:</strong> In BigQuery Standard SQL, <code>ROWS</code> is a reserved keyword; alias row-count columns as <code>cnt</code> (<code>SELECT COUNT(*) AS cnt ...</code>).</li>
-</ul>
-</div>
-<div class="admonition warning">
-<p class="admonition-title">If something goes wrong</p>
-<ul>
-<li><strong><code>cloudaudit_googleapis_com_data_access</code> shows <code>0</code> rows right after <code>terraform apply</code>:</strong> Wait 60 seconds for the <code>roles/bigquery.dataEditor</code> IAM binding on <code>security_telemetry</code> to propagate, send one more read/write request to <code>governed-app</code>, and re-run the <code>bq query</code>.</li>
-<li><strong><code>scripts/kill_switch.sh</code> reports binding not found:</strong> Verify <code>orders-agent-sa</code> is bound at the <code>data-mcp</code> project level (<code>gcloud projects get-iam-policy "$DATA_PROJECT"</code>), matching <code>infra/terraform/03_tool_server/main.tf</code>.</li>
-<li><strong>Enabling VPC-SC dry-run fails with <code>SERVICE_DISABLED</code> for <code>accesscontextmanager.googleapis.com</code>:</strong> Enable <code>accesscontextmanager.googleapis.com</code> on your governance/quota project and ensure you have Organization Access Context Manager Editor permissions before setting <code>enable_vpc_sc_dry_run = true</code>.</li>
-</ul>
-</div>
+<p>See <a href="../engineering-notes/#cloud-sql-data-access-audit-logs-and-kill-switch-step-9">Appendix: Cloud implementation notes</a> for BigQuery sink IAM propagation and OpenTelemetry traceparent notes.</p>
 
 
 

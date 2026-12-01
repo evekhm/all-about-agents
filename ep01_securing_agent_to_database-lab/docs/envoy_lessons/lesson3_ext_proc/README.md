@@ -1,7 +1,7 @@
 # Lesson 3: `ext_proc` Header Mutation (`L2` / `L5`)
 
 **Estimated time:** 15 minutes  
-**Episode 01 context:** [Stage 6 (Token Exchange)](../../../ep01_securing_agent_to_database.html#part-06) · [Stage 8 (Screening)](../../../ep01_securing_agent_to_database.html#part-08) · [01 · Gateway Spike](../../01_GATEWAY_INJECTION_SPIKE.md)
+**Episode 01 context:** [Stage 6 (Token Exchange)](../../../../ep01_securing_agent_to_database.html#part-06) · [Stage 8 (Screening)](../../../../ep01_securing_agent_to_database.html#part-08) · [01 · Gateway Spike](../../01_GATEWAY_INJECTION_SPIKE.md)
 
 ---
 

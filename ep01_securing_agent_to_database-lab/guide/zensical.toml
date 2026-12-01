@@ -29,6 +29,7 @@ nav = [
   { "Step 8 · HITL workflow & quarantine" = "step-8.md" },
   { "Step 9 · Audit, perimeter & kill switch" = "step-9.md" },
   { "Clean up" = "clean-up.md" },
+  { "Appendix · Cloud notes" = "engineering-notes.md" },
   { "Glossary" = "glossary.md" },
 ]
 

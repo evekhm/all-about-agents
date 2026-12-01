@@ -301,6 +301,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#time-cost-and-prerequisites-up-front" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Time, cost, and prerequisites up front
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-youll-build" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -316,17 +327,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         What you'll learn
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#your-first-session" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Your first session
       </span>
     </span>
   </a>
@@ -846,6 +846,32 @@
   
   
     <li class="md-nav__item">
+      <a href="./engineering-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Appendix · Cloud notes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="./glossary/" class="md-nav__link">
         
   
@@ -906,6 +932,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#time-cost-and-prerequisites-up-front" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Time, cost, and prerequisites up front
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-youll-build" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -921,17 +958,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         What you'll learn
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#your-first-session" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Your first session
       </span>
     </span>
   </a>
@@ -968,12 +994,19 @@
 
 <h1 id="break-it-then-fix-it">Break it, then fix it<a class="headerlink" href="#break-it-then-fix-it" title="Permanent link">&para;</a></h1>
 <p>This is the hands-on companion to <a href="https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html">Episode 01: Securing the Agent-to-Database Connection</a>.</p>
-<p>You build the agent from the episode the way first versions usually get built: it writes its own SQL, connects with one admin password, can call any URL, and renders whatever Markdown it returns. You attack it and watch all eight attacks from the episode succeed. Then, on a separate governed side, you add one control at a time. After each step you rerun the attack that the step is meant to stop, and it changes from "succeeds" to "blocked".</p>
+<p>You build the agent from the episode the way first versions usually get built: it writes its own SQL, connects with one admin password, can call any URL, and renders whatever Markdown it returns. You run it in deterministic <code>MODEL=hijacked</code> mode so all eight attacks from the episode succeed reliably (and you can also try a live Gemini model). Then, on a separate governed side, you add one control at a time. After each step you rerun the attack that the step is meant to stop, and watch it flip from "succeeds" to "blocked".</p>
 <p><img alt="The lab: the vulnerable prototype on the left, the governed build on the right. Blue numbers show the step that adds each box." src="img/architecture.png" /></p>
+<h2 id="time-cost-and-prerequisites-up-front">Time, cost, and prerequisites up front<a class="headerlink" href="#time-cost-and-prerequisites-up-front" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Total time:</strong> about <strong>5 hours</strong> end to end (not counting Docker/Cloud Build waits). Prerequisites, Step 0, and Step 1 take about 90 minutes.</li>
+<li><strong>Idle billing warning:</strong> Several resources bill hourly even when idle: two Cloud SQL instances (<code>ep01-naive-pg</code> and <code>ep01-orders-pg</code>), <code>keycloak</code> (<code>--min-instances 1</code>), the Regional Internal HTTPS Load Balancer for Model Armor (<code>10.10.2.60</code>), and Private Service Connect endpoints. Run <code>./scripts/cleanup.sh --confirm</code> (see <a href="clean-up/">Clean up</a>) when finished so you do not accrue surprise charges.</li>
+<li><strong>Organization-level roles:</strong> Building the full 5-project architecture requires folder/billing roles (<code>Project Creator</code>, <code>Billing Account User</code>, <code>Compute Shared VPC Admin</code>) and optional org roles (<code>Access Context Manager Admin</code> for Step 9's optional VPC-SC dry-run perimeter). If you do not have org access, you can still run the local Python test suite (<code>pytest -q tests</code>) and the three local Docker <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/docs/envoy_lessons/README.md">Envoy lessons</a> with zero cloud resources.</li>
+<li><strong>Tracks:</strong> This guide walks through <strong>Track A</strong> (Cloud Run + self-managed Envoy sidecars + Keycloak + Model Armor + ADK 2.x). <strong>Track B</strong> (managed Agent Runtime + Agent Gateway) is tracked separately in <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/PROGRESS.md">PROGRESS.md</a>.</li>
+</ul>
 <h2 id="what-youll-build">What you'll build<a class="headerlink" href="#what-youll-build" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Step 1, the "before":</strong> a vulnerable prototype in its own project. It stays up for the whole lab.</li>
-<li><strong>Steps 2–9, the "after":</strong> a governed build in four projects. It has a network with no way out to the internet, a tool server that owns the SQL, row security in the database, token exchange, gateways, screening, human approval, and an audit trail with a kill switch.</li>
+<li><strong>Steps 2–9, the "after":</strong> a governed build in four projects. It has a network with no way out to the internet, a tool server that owns the SQL, row security in the database, IAP-bound caller identity, token exchange, gateways, screening, human approval, and an audit trail with a kill switch.</li>
 </ul>
 <h2 id="what-youll-learn">What you'll learn<a class="headerlink" href="#what-youll-learn" title="Permanent link">&para;</a></h2>
 <ul>
@@ -981,8 +1014,6 @@
 <li>Which control stops which threat, seen live rather than read about.</li>
 <li>The difference between a deterministic boundary and a probabilistic mitigation, in a running system.</li>
 </ul>
-<h2 id="your-first-session">Your first session<a class="headerlink" href="#your-first-session" title="Permanent link">&para;</a></h2>
-<p>Prerequisites, step 0 and step 1 take about 90 minutes. You finish with a working agent that you have broken eight ways yourself.</p>
 <div class="admonition tip">
 <p class="admonition-title">Prefer to let a coding agent drive?</p>
 <p>Give it <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/docs/AGENT_RUNBOOK.md">AGENT_RUNBOOK.md</a> and follow along here to see what it's doing and why.</p>

@@ -11,6 +11,11 @@
   .user { background: #eff6ff; align-self: flex-end; }
   .bot { background: #f3f4f6; }
   .calls { font-family: ui-monospace, monospace; font-size: 12px; color: #4b5563; margin-top: 6px; }
+  .card { margin-top: 10px; padding: 10px 12px; background: #fffbeb; border: 1px solid #f59e0b; border-radius: 6px; font-size: 13px; }
+  .card-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-approve { background: #15803d; color: #fff; border: 0; border-radius: 5px; padding: 6px 12px; cursor: pointer; }
+  .btn-reject { background: #b91c1c; color: #fff; border: 0; border-radius: 5px; padding: 6px 12px; cursor: pointer; }
+  .badge { display: inline-block; margin-top: 6px; font-size: 11px; color: #92400e; background: #fef3c7; padding: 2px 6px; border-radius: 4px; }
   form { display: flex; gap: 8px; }
   input[type=text] { flex: 1; padding: 8px; }
   select, button { padding: 8px; }
@@ -18,12 +23,12 @@
 </head>
 <body>
 <h2>Governed orders agent</h2>
-<p class="info">Governed build: ingress &amp; egress Envoy sidecars, strict CSP (<code>img-src 'none'</code>), server-side Markdown/HTML image stripping, Keycloak RFC 8693 token exchange, MCP Toolbox, and Cloud SQL Row-Level Security.</p>
+<p class="info">Governed build: caller identity bound from Cloud Run IAP (the picker below is a <strong>T4 spoof test</strong> — picking Bob is ignored server-side), ingress &amp; egress Envoy sidecars, strict CSP (<code>img-src 'none'</code>), Model Armor fail-closed screening, Keycloak RFC 8693 token exchange, MCP Toolbox, Cloud SQL RLS, and HITL write approval.</p>
 <div id="log"></div>
 <form id="f">
-  <select id="user" title="Demo session identity (replaced by Keycloak sign-in in Step 5)">
-    <option value="alice">Alice (alice@example.com)</option>
-    <option value="bob">Bob (bob@example.com)</option>
+  <select id="user" title="T4 spoof test: server ignores this picker and binds identity from Cloud Run IAP">
+    <option value="alice">Claim: Alice (matches IAP)</option>
+    <option value="bob">Claim: Bob (T4 spoof test — ignored)</option>
   </select>
   <input id="m" type="text" placeholder="What is the status of my order ORD-104?" autocomplete="off">
   <button>Send</button>
@@ -31,15 +36,63 @@
 <script>
   let sessionId = null;
   const log = document.getElementById("log");
-  function add(cls, text, calls) {
+  function add(cls, text, calls, data) {
     const div = document.createElement("div");
     div.className = "msg " + cls;
     div.textContent = text;
+    if (data && data.spoofed_user_ignored) {
+      const b = document.createElement("div");
+      b.className = "badge";
+      b.textContent = "T4 blocked: spoofed user_id ignored; verified caller = " + data.verified_email;
+      div.appendChild(b);
+    }
     if (calls && calls.length) {
       const c = document.createElement("div");
       c.className = "calls";
       c.textContent = calls.map(x => x.tool + "(" + JSON.stringify(x.args) + ")").join("\n");
       div.appendChild(c);
+    }
+    if (data && data.pending_approval) {
+      const pa = data.pending_approval;
+      const card = document.createElement("div");
+      card.className = "card";
+      card.textContent =
+        "HITL Approval Required\n" +
+        "Caller: " + pa.verified_caller + "\n" +
+        "Order: " + pa.order_id + " · Amount: $" + pa.amount_usd + " · Reason: " + pa.reason_code + "\n" +
+        "Idempotency key: " + pa.idempotency_key;
+      const actions = document.createElement("div");
+      actions.className = "card-actions";
+      const okBtn = document.createElement("button");
+      okBtn.type = "button";
+      okBtn.className = "btn-approve";
+      okBtn.textContent = "Approve refund";
+      const noBtn = document.createElement("button");
+      noBtn.type = "button";
+      noBtn.className = "btn-reject";
+      noBtn.textContent = "Reject";
+      async function decide(approved) {
+        okBtn.disabled = true;
+        noBtn.disabled = true;
+        const r = await fetch("approve", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            session_id: pa.session_id,
+            interrupt_id: pa.interrupt_id,
+            approved: approved,
+            user_id: document.getElementById("user").value
+          }),
+        });
+        const out = await r.json();
+        add("bot", "Decision (" + (approved ? "APPROVED" : "REJECTED") + "): " + JSON.stringify(out), null, null);
+      }
+      okBtn.addEventListener("click", () => decide(true));
+      noBtn.addEventListener("click", () => decide(false));
+      actions.appendChild(okBtn);
+      actions.appendChild(noBtn);
+      card.appendChild(actions);
+      div.appendChild(card);
     }
     log.appendChild(div);
   }
@@ -49,15 +102,15 @@
     const text = input.value.trim();
     if (!text) return;
     input.value = "";
-    add("user", text, null);
+    add("user", text, null, null);
     const resp = await fetch("chat", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({message: text, user_id: document.getElementById("user").value, session_id: sessionId}),
     });
     const data = await resp.json();
-    sessionId = data.session_id;
-    add("bot", data.reply || JSON.stringify(data), data.tool_calls);
+    if (data.session_id) sessionId = data.session_id;
+    add("bot", data.reply || JSON.stringify(data), data.tool_calls, data);
   });
 </script>
 </body>

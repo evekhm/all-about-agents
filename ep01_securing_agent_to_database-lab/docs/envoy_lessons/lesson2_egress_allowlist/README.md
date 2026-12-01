@@ -1,7 +1,7 @@
 # Lesson 2: Egress Domain Allowlist & Default-Deny (`L6`)
 
 **Estimated time:** 10 minutes  
-**Episode 01 context:** [Stage 9 (Network Egress & PSC)](../../../ep01_securing_agent_to_database.html#part-09) · Track A [envoy-egress.yaml](../../../services/envoy_sidecar/envoy-egress.yaml)
+**Episode 01 context:** [Stage 9 (Network Egress & PSC)](../../../../ep01_securing_agent_to_database.html#part-09) · Track A [envoy-egress.yaml](../../../services/envoy_sidecar/envoy-egress.yaml)
 
 ---
 
