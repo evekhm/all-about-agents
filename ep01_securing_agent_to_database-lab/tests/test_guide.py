@@ -64,6 +64,7 @@ def test_commands_match_the_deployed_code() -> None:
         "cd infra/terraform/02_governed_foundation",
         "cd ../03_tool_server",
         "services/mcp_toolbox/service.read.yaml.tmpl",
+        "SQL_FILES=03_rls_and_procs.sql,VERIFY_STEP4=true",
     ):
         assert fragment in text, fragment
     for path in ("services/naive_app/cloudbuild.yaml", "services/attacker_sink/Dockerfile", ".env.example",

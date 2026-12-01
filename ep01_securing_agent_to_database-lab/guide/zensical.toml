@@ -22,7 +22,8 @@ nav = [
   ] },
   { "Step 2 · Governed network" = "step-2.md" },
   { "Step 3 · MCP Toolbox" = "step-3.md" },
-  { "Steps 4–9 · What comes next" = "next.md" },
+  { "Step 4 · Row security & procs" = "step-4.md" },
+  { "Steps 5–9 · What comes next" = "next.md" },
   { "Clean up" = "clean-up.md" },
   { "Glossary" = "glossary.md" },
 ]

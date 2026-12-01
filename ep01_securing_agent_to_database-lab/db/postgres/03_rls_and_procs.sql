@@ -11,6 +11,15 @@ CREATE POLICY agent_user_isolation ON sales.orders AS PERMISSIVE  -- a RESTRICTI
         OR user_id = NULLIF(current_setting('app.current_user_id', true), '')
     );
 
+-- On Cloud SQL, `postgres` is `cloudsqlsuperuser` (no BYPASSRLS), so FORCE ROW LEVEL SECURITY
+-- also applies to SECURITY DEFINER functions owned by `postgres`. Scope `postgres` to the
+-- transaction-local caller email set inside `sales.refund_order`.
+DROP POLICY IF EXISTS refund_proc_owner_isolation ON sales.orders;
+CREATE POLICY refund_proc_owner_isolation ON sales.orders AS PERMISSIVE
+    FOR ALL TO postgres
+    USING (owner_email = NULLIF(current_setting('app.current_user_email', true), ''))
+    WITH CHECK (owner_email = NULLIF(current_setting('app.current_user_email', true), ''));
+
 CREATE OR REPLACE FUNCTION sales.refund_order(
     p_owner_email TEXT,
     p_order_id TEXT,
@@ -41,6 +50,8 @@ BEGIN
     IF p_reason_code NOT IN ('DAMAGED', 'LATE_DELIVERY', 'WRONG_ITEM') THEN
         RAISE EXCEPTION 'Invalid reason code: %', p_reason_code;
     END IF;
+
+    PERFORM set_config('app.current_user_email', p_owner_email, true);
 
     SELECT * INTO v_existing
     FROM sales.refund_ledger
