@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PJLS85V2"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
 <meta charset="UTF-8">
 <meta name="author" content="Eva Khmelinskaya">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -864,12 +871,14 @@
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
-    <a href="#sec-1">Starting from a Clean</a>
-    <a href="#sec-2">Making the Agent Understand</a>
-    <a href="#sec-3">Dealing with Conflicting Information</a>
-    <a href="#sec-4">How Many Agents Do</a>
+    <a href="#sec-1">Whiteboard Sketch</a>
+    <a href="#sec-2">Domain Language</a>
+    <a href="#sec-3">Conflicts</a>
+    <a href="#sec-4">Single-Agent Spine</a>
     <a href="#sec-5">Worked Example</a>
-    <a href="#sec-6">Implementation Sketch</a>
+    <a href="#sec-6">ADK 2.x Sketch</a>
+    <a href="#sec-7">Summary</a>
+    <a href="#sec-followups">Follow-Up Questions</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
   </nav>
@@ -887,7 +896,19 @@
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In this episode, we bring trust controls, model selection, and modern retrieval together to build a lean, domain-specific agent. Starting from a single-agent whiteboard sketch, we harden five policy-specific seams—compiled whole-section RAG, auto-injected defined terms, parameterized DB lookups, deterministic precedence, and verbatim-quote verification—then trace a commercial contract-compliance request and an ADK 2.x workflow.</p>
+        <p>My goal here is to bring trust controls, model selection, and modern retrieval together to answer the capstone enterprise agent design question: how to build a lean, domain-specific agent that masters bespoke terminology, cross-referenced rules, and conflicting documents using minimal components.</p>
+        <div class="closes" style="margin:14px 0 16px;">
+          <span><b>The short answer.</b> Keep one Policy LLM Agent inside a deterministic workflow spine and move document structure, terminology, and conflict precedence into code. Compile contracts offline into intact sections, 1-hop cross-reference links, and a per-family Defined-Terms glossary; auto-inject <code>&lt;defined_terms&gt;</code> and tenant-scoped DB facts at runtime; require verbatim quotes before status; resolve hierarchy overrides (<code>Statute &gt; SOW &gt; MSA &gt; Global</code>) in code; and escalate unverified quotes, denials, missing schedules, and equal-tier contradictions to human reviewers.</span>
+        </div>
+        <p><strong>What we will walk through step by step:</strong></p>
+        <ol>
+          <li><a href="#sec-1"><strong>Starting from a single-agent sketch:</strong></a> what a clean whiteboard backbone gets right and the five policy-specific seams to harden.</li>
+          <li><a href="#sec-2"><strong>Domain language and cross-references:</strong></a> offline deterministic policy compilation, automatic <code>&lt;defined_terms&gt;</code> injection, and missing-attachment gates.</li>
+          <li><a href="#sec-3"><strong>Conflicting rules:</strong></a> separating deterministic legal precedence (<code>Lex Posterior</code>, <code>Lex Superior</code>) from equal-tier human escalation.</li>
+          <li><a href="#sec-4"><strong>Keeping the single-agent spine:</strong></a> growing the sketch in place without multi-agent chat swarm sprawl.</li>
+          <li><a href="#sec-5"><strong>Worked example &amp; ADK 2.x sketch:</strong></a> tracing an MSA + German DPA compliance request end to end and wiring the graph in ADK 2.x (<a href="#sec-6">Section 6</a>).</li>
+          <li><a href="#sec-7"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and how this agent connects across the entire series.</li>
+        </ol>
         <p>Review all five topics side by side in the <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>.</p>
       </div>
     </div>
@@ -1405,6 +1426,51 @@ policy_workflow: Workflow = Workflow(
     ],
 )</pre>
       </div>
+
+        <h2 id="sec-7">7. Summary: Putting It Together</h2>
+        <p>
+          Turning a generic model into a reliable domain specialist takes deterministic scaffolding around one lean agent—kept inside a single workflow service (<em>Figure 1</em> hardened in place into <em>Figure 2</em>). Compile contracts and policy books offline into 100%-coverage section trees, 1-hop cross-references, and a per-document Defined-Terms glossary; auto-inject <code>&lt;defined_terms&gt;</code> and parameterized read-only DB records at runtime; require verbatim quotes ahead of every status; enforce temporal scope and <code>authority_tier</code> precedence in Python (<em>Table 1</em>); and route clean approvals to an immutable audit store, missing paperwork to a targeted checklist, and denials, unverified quotes, missing schedules, or equal-tier conflicts to human reviewers.
+        </p>
+
+        <h2 id="sec-followups">Likely Follow-Up Questions</h2>
+        <ul>
+          <li><strong>"Why not put all Defined Terms into SKILL.md or a tool the agent calls when unsure?"</strong> When a model reads an ordinary English word like <em>"Affiliate"</em> or <em>"Customer Data"</em>, it assumes it knows the definition and skips calling a glossary tool. Auto-injecting <code>&lt;defined_terms&gt;</code> via deterministic lexical matching guarantees every bespoke legal definition sits in context while keeping <code>SKILL.md</code> compact and focused on the global review rubric.</li>
+          <li><strong>"When would you split this single-agent spine into multiple agents?"</strong> Only when a concrete operational boundary forces it—for example, separating a toolless <code>Quarantined LLM</code> to parse untrusted external prose before any tool-enabled step (<a href="ep02_designing_agentic_systems.html">Episode 02</a>), isolating a no-network sandbox, or meeting distinct latency and security tiers.</li>
+          <li><strong>"How do you handle a cross-reference chain deeper than one hop?"</strong> Hydrate 1-hop references automatically during retrieval and allow at most one bounded <code>DEFERRED_TO_LINK</code> hop in code when a hydrated clause cites a second schedule. If the chain still points to an unretrieved or absent document, fail closed to <code>HITL</code> with <code>MISSING_REFERENCED_DOC</code>.</li>
+          <li><strong>"How does this design relate to Question 01's 'model reads, code decides' rule?"</strong> Both keep final verdicts and routing in code. For commercial contract triage with hundreds of prose clauses, the single Policy LLM Agent maps hydrated clauses to quoted atomic statuses while Python verifies quotes, applies <code>authority_tier</code> precedence, and owns routing. For strictly regulated clinical denials (such as California SB 1120 in <a href="ep03_q1_enterprise_llm_trust.html#sec-3">Question 01, Section 3</a>), tighten the boundary further so the model extracts quoted facts and a declarative rule engine (<code>CEL</code> or <code>HL7 CQL</code>) evaluates the criteria.</li>
+          <li><strong>"How do you verify that an offline policy compiler never silently drops a clause?"</strong> Run a deterministic 100%-coverage reconciliation check during import comparing normalized source characters against parsed clause text. Any dropped line, severed table header, or unresolved cross-reference target fails the ingestion job before the policy enters Compiled RAG.</li>
+          <li><strong>"What prevents prompt injection inside an uploaded vendor email or customer attachment?"</strong> Combine three boundaries: out-of-process Agent Gateway + Model Armor screening (<a href="ep01_securing_agent_to_database.html">Episode 01</a>), a toolless <code>Quarantined LLM</code> intake pass when prose is unstructured (<a href="ep02_designing_agentic_systems.html">Episode 02</a>), and zero write tools on <code>single_policy_agent</code> so even a corrupted output can only hit <code>verify_using_code</code> and fail closed to <code>HITL</code>.</li>
+        </ul>
+        <p><strong>Common mistakes to avoid:</strong></p>
+        <ul>
+          <li>Building a multi-agent chat swarm (Definitions, Contract, Debate, Summary agents) that paraphrases away legal modal verbs and breaks prefix caching.</li>
+          <li>Relying on the LLM to voluntarily look up capitalized Defined Terms in a glossary tool.</li>
+          <li>Letting a language model adjudicate equal-rank contradictions between two active addenda instead of escalating <code>CONFLICT_ESCALATE</code> to legal review.</li>
+          <li>Routing approvals on a model-emitted confidence or clarity float instead of checkable signals in code.</li>
+          <li>Giving the policy evaluation agent direct SQL write access or broad tenant-unscoped database credentials.</li>
+          <li>Treating a missing referenced schedule as "not applicable" instead of failing closed with <code>MISSING_REFERENCED_DOC</code>.</li>
+        </ul>
+        <p><em>Keep one lean agent inside a deterministic spine: compile structure offline, auto-inject defined terms, verify every quote and precedence rule in code, and escalate genuine ambiguity to humans.</em></p>
+
+        <h3>How This Question Connects to Episodes 01, 02, and Questions 01–04</h3>
+        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> Question 05 is the capstone synthesis—combining <a href="ep01_securing_agent_to_database.html">Episode 01's security perimeter</a>, <a href="ep02_designing_agentic_systems.html">Episode 02's 4-block workflow skeleton</a>, <a href="ep03_q1_enterprise_llm_trust.html">Question 01's checkable trust layers</a>, <a href="ep03_q2_model_spectrum_economics.html">Question 02's right-sized model tiering</a>, and <a href="ep03_q4_modern_rag_pairings.html">Question 04's modern multi-store RAG</a> into one lean domain agent:</p>
+        <div class="nine-q-wrap" style="margin:12px 0 16px;">
+          <div class="nine-q-head">Series Bridge · Q5 Policy Agent Upgrades vs. Earlier Episodes and Questions</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr><th>Q5 Upgrade / Seam</th><th>Episode 03 Anchor</th><th>Episode 02 Block / Question</th><th>Episode 01 Layer</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><b>Upgrade 1 · <code>SKILL.md</code> + Auto-Injected <code>&lt;defined_terms&gt;</code></b></td><td><code>Q4</code> · Context assembly &amp; whole-section hydration</td><td>Workflow (<code>Q8</code> structured context contracts)</td><td>— (read-only compiled glossary)</td></tr>
+                <tr><td><b>Upgrade 2 · Offline Policy Compiler &amp; Compiled RAG</b></td><td><code>Q4</code> · Structural parsing, ACL pre-filter, citation graph</td><td>Workflow (<code>Q9</code> read data in place)</td><td><code>L7</code> (caller-scoped retrieval ACLs)</td></tr>
+                <tr><td><b>Upgrade 3 · Parameterized MCP DB + Intake Quarantine</b></td><td><code>Q1</code> · Layer <code>A</code> (perimeter) &amp; Sec 3 (Quarantined LLM)</td><td>Boundary + Workflow (Dual-LLM isolation)</td><td><code>L1</code>–<code>L4</code>, <code>L7</code> (Agent Gateway, <code>Token_obo</code>, RLS)</td></tr>
+                <tr><td><b>Upgrade 4 · Quote Checks + Precedence Code</b></td><td><code>Q1</code> · Layers <code>C</code> &amp; <code>D</code> (checkable signals, zero float routing)</td><td>Workflow (<code>Q7</code> Verifier)</td><td><code>L3</code>, <code>L4</code> (egress screening &amp; policy gate)</td></tr>
+                <tr><td><b>Upgrade 5 · Three-Way Exit + Immutable Audit Store</b></td><td><code>Q1</code> · Layers <code>D</code> &amp; <code>E</code> (HITL &amp; replayable audit)</td><td>Safeguards (<code>Q10</code>–<code>Q11</code> human sign-off &amp; audit store)</td><td><code>L8</code> (HITL), <code>L9</code> (audit &amp; trace)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
     </div>
       </div>
     </div>

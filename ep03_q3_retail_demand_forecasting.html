@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PJLS85V2"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
 <meta charset="UTF-8">
 <meta name="author" content="Eva Khmelinskaya">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -864,9 +871,11 @@
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
-    <a href="#sec-1">The Four Mechanics That</a>
-    <a href="#sec-2">Why Text LLMs Fail</a>
-    <a href="#sec-3">Where Language and Multimodal</a>
+    <a href="#sec-1">Four Mechanics</a>
+    <a href="#sec-2">Numerical Core</a>
+    <a href="#sec-3">Scoped Sidecars</a>
+    <a href="#sec-4">Summary</a>
+    <a href="#sec-followups">Follow-Up Questions</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
   </nav>
@@ -884,7 +893,17 @@
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In this episode, we tackle a classic scoping question: whether a language model can run store-level SKU demand forecasting. We break down the four retail demand mechanics (stockout uncensoring, three SKU regimes, quantile safety stock, and hierarchical reconciliation), explain why LightGBM, TimesFM (BigQuery AI.FORECAST), and count models own the numerical core, and place language models in three backtest-gated sidecars.</p>
+        <p>My goal here is to answer a classic scoping question in enterprise AI interviews: a retail executive asks whether a language model can run store-level SKU demand forecasting. We work from the physical mechanics of retail replenishment up to the production model ensemble and the exact bounded roles where language and multimodal models add verified lift.</p>
+        <div class="closes" style="margin:14px 0 16px;">
+          <span><b>The short answer.</b> Keep text LLMs off raw numerical time-series prediction. Uncensor stockout zeros from POS history first, let specialized numerical models (LightGBM/XGBoost for dense promo-driven SKUs, pretrained TimesFM via BigQuery <code>AI.FORECAST</code> for zero-shot/short-history baselines, and discrete count/hurdle models for intermittent tail SKUs) compute hierarchically reconciled lead-time quantiles, and scope LLMs to three backtest-gated sidecars: unstructured feature extraction, human-approved shock cards, and a SHAP-grounded merchandiser copilot.</span>
+        </div>
+        <p><strong>What we will walk through step by step:</strong></p>
+        <ol>
+          <li><a href="#sec-1"><strong>The four retail mechanics:</strong></a> stockout censoring, three SKU velocity regimes, asymmetric Newsvendor quantiles, and hierarchical reconciliation.</li>
+          <li><a href="#sec-2"><strong>The numerical core:</strong></a> why text LLMs fail on raw time series, how the three-part numerical ensemble divides the catalog, and a BigQuery <code>AI.FORECAST</code> SQL sketch.</li>
+          <li><a href="#sec-3"><strong>Scoped LLM sidecars and honest framing:</strong></a> three bounded sidecars, a worked Newsvendor safety-stock check, and how to answer executive pitches honestly.</li>
+          <li><a href="#sec-4"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and how forecasting connects to the rest of the series.</li>
+        </ol>
         <p>Next in Episode 03: <a href="ep03_q4_modern_rag_pairings.html">Question 04 · Modern RAG and Multi-Store Context Engineering</a> (or view the <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>).</p>
       </div>
     </div>
@@ -1127,8 +1146,59 @@
           </div>
         </div>
 
-        <div class="closes">
-          <span><b>Takeaway:</b> Uncensor stockouts first, let LightGBM, TimesFM, and count models own reconciled quantiles, and keep LLMs in backtest-gated feature extraction and planner decision support.</span>
+        <h3>Worked Newsvendor Check &amp; Google Cloud Stack</h3>
+        <p>
+          Two SKUs sharing the same 7-day supplier lead time illustrate why quantile choice changes replenishment orders dramatically:
+        </p>
+        <ul>
+          <li><strong>Perishable Cut Fruit (48-hour shelf life):</strong> Unit margin (underage cost <code>c_u</code>) is <code>$2.20</code> and spoilage write-off (overage cost <code>c_o</code>) is <code>$1.80</code>. The critical fractile <code>c_u / (c_u + c_o)</code> lands at <code>0.55</code>, so the optimizer orders to the <code>P55</code> cumulative lead-time quantile.</li>
+          <li><strong>Shelf-Stable AA Batteries (negligible holding cost):</strong> Lost-sale margin (<code>c_u</code>) is <code>$4.50</code> and weekly carrying cost (<code>c_o</code>) is <code>$0.50</code>. The critical fractile lands at <code>0.90</code>, so the optimizer orders to the <code>P90</code> cumulative 7-day quantile computed directly over the 7-day window.</li>
+        </ul>
+        <p>
+          On Google Cloud, <strong>BigQuery</strong> stores the uncensored POS + daily inventory panel and runs zero-shot TimesFM baselines in SQL via <code>AI.FORECAST</code>; managed batch training pipelines run global <strong>LightGBM / XGBoost</strong> and hurdle models with <strong>MinT</strong> reconciliation; <strong>OR-Tools</strong> converts lead-time quantiles into pallet and purchase-order quantities; and <strong>Gemini Enterprise Agent Platform</strong> (Agent Platform) hosts Sidecars A–C with strict read-only tool scopes and backtest gates.
+        </p>
+
+        <h2 id="sec-4">4. Summary: Putting It Together</h2>
+        <p>
+          Honest scoping starts with the domain mechanics before picking a model family. Uncensor out-of-stock zeros from POS logs first so the pipeline learns true demand, route each of the three SKU regimes to the numerical engine built for it (LightGBM/XGBoost, TimesFM via BigQuery <code>AI.FORECAST</code>, and Croston-TSB/hurdle count models), reconcile forecasts hierarchically with MinT, and order to lead-time quantiles matched to Newsvendor economics (<em>Figure 1</em>). Keep language and multimodal models in three bounded sidecars—upstream feature extraction behind a walk-forward WAPE gate, human-approved shock cards for unprecedented disruptions, and a SHAP-grounded planner copilot (<em>Table 1</em>).
+        </p>
+
+        <h2 id="sec-followups">Likely Follow-Up Questions</h2>
+        <ul>
+          <li><strong>"Why not fine-tune a small open-weight LLM on our historical sales tables?"</strong> Tokenizing continuous numbers into text subwords discards numeric scale and periodic lag structure while inflating compute cost by orders of magnitude. Global GBDTs and pretrained patch-decoder time-series models (TimesFM) natively capture seasonality, price elasticity, and calibrated pinball-loss quantiles at millisecond latency (<a href="ep03_q2_model_spectrum_economics.html">Question 02, Tier 0</a>).</li>
+          <li><strong>"How do you impute latent demand when a store sells out mid-day?"</strong> Join intraday POS timestamps or daily <code>inventory_on_hand == 0</code> flags to mark stockout intervals as right-censored, then estimate unconstrained demand using pre-stockout intraday velocity curves, sibling-store demand ratios in the same cluster, or Tobit/censored-likelihood regression before training the forecasting ensemble.</li>
+          <li><strong>"Why can't we sum seven daily P90 forecasts for a 7-day supplier lead time?"</strong> Daily P90 values are marginal quantiles. Summing them assumes every single day in the week hits a simultaneous 90th-percentile spike (perfect positive correlation), which severely inflates safety stock and warehouse holding cost. Forecast directly over the 7-day cumulative window or simulate correlated multi-day trajectories.</li>
+          <li><strong>"Why use WAPE instead of MAPE for retail SKU accuracy?"</strong> Standard MAPE divides by actual sales on each day, causing division-by-zero errors on slow-moving intermittent SKUs and blowing up percentage error when actual sales equal <code>1</code> unit. WAPE (<code>sum(|actual - forecast|) / sum(actual)</code>) weights errors by unit volume and pairs cleanly with Forecast Bias and Pinball Loss.</li>
+          <li><strong>"How do you prevent Sidecar A's LLM-extracted features from adding noise or leakage?"</strong> Enforce two automated gates on historical walk-forward backtests: the feature must reduce out-of-sample WAPE by a predefined threshold (for example, <code>&gt;= 3%</code>) and pass a timestamp-shuffle test confirming future promo emails or news articles never leaked into past evaluation windows.</li>
+          <li><strong>"How does Sidecar C prevent the merchandiser copilot from fabricating forecast numbers?"</strong> Every number comes from parameterized read-only tool calls to the BigQuery forecast table, SHAP attribution store, and GBDT/TimesFM what-if service—matching <a href="ep01_securing_agent_to_database.html">Episode 01</a> and <a href="ep03_q1_enterprise_llm_trust.html#layer-b">Question 01, Layer B</a> so the copilot explains verified outputs.</li>
+        </ul>
+        <p><strong>Common mistakes to avoid:</strong></p>
+        <ul>
+          <li>Training forecasting models on raw POS sales without masking out-of-stock zeros first.</li>
+          <li>Pitching a text LLM to replace LightGBM or TimesFM on store-SKU numerical prediction.</li>
+          <li>Ordering to a point median (<code>P50</code>) or summing daily marginal <code>P90</code> values across multi-day lead times.</li>
+          <li>Allowing unverified social-media sentiment or LLM shock adjustments to trigger automated purchase orders without human sign-off and volume clamps.</li>
+          <li>Reporting MAPE across a catalog where 50%–70% of SKUs sit in the intermittent zero-heavy tail.</li>
+        </ul>
+        <p><em>Uncensor stockouts first, let specialized numerical models own reconciled lead-time quantiles, and gate every LLM sidecar on out-of-sample WAPE lift and human sign-off.</em></p>
+
+        <h3>How This Question Connects to Episodes 01, 02, and Questions 01–02</h3>
+        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> This question is a concrete example of <a href="ep03_q2_model_spectrum_economics.html">Question 02's Tier-0 classical ML rule</a> combined with <a href="ep03_q1_enterprise_llm_trust.html">Question 01's trust boundaries</a>, <a href="ep02_designing_agentic_systems.html">Episode 02's deterministic workflow separation</a>, and <a href="ep01_securing_agent_to_database.html">Episode 01's read-only data access</a>:</p>
+        <div class="nine-q-wrap" style="margin:12px 0 16px;">
+          <div class="nine-q-head">Series Bridge · Q3 Forecasting Architecture vs. Q2, Q1, Episode 02, and Episode 01</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr><th>Q3 Component</th><th>Question 02 Tier</th><th>Question 01 Layer</th><th>Episode 02 / Episode 01 Anchor</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><b>LightGBM, TimesFM &amp; Count Core</b></td><td><code>Tier 0</code> · Classical ML &amp; Time-Series FM</td><td><code>C</code> · Keep numerical decisions in deterministic / calibrated engines</td><td>Episode 02 Workflow (code / solver owns math)</td></tr>
+                <tr><td><b>Sidecar A · Backtest-Gated Feature Extraction</b></td><td><code>Tier 2</code> · Workhorse multimodal extraction (async batch)</td><td><code>F</code> · Offline golden/backtest gate</td><td>Episode 02 Safeguards (<code>Q11</code> eval gate)</td></tr>
+                <tr><td><b>Sidecar B · Bounded Shock Proposal Card</b></td><td><code>Tier 2 / 4</code> · Structured proposal card</td><td><code>D</code> · Route by risk (human sign-off)</td><td>Episode 01 <code>L8</code> (HITL approval)</td></tr>
+                <tr><td><b>Sidecar C · Merchandiser Copilot</b></td><td><code>Tier 2</code> · Parameterized tool calls</td><td><code>B</code> · Ground in verified forecast &amp; SHAP tables</td><td>Episode 01 <code>L3</code>, <code>L7</code> (read-only parameterized SQL)</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
