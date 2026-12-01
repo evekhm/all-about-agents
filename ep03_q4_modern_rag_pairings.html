@@ -867,7 +867,7 @@
 <body>
 
 <header class="topbar">
-  <a class="brand" id="brand-home-link" href="index.html">All About Agents · Episode 03 · Q4</a>
+  <span class="brand"><a id="brand-home-link" href="index.html" style="color:inherit;text-decoration:none;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:none;">Episode 03</a> · Q4</span>
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
@@ -890,15 +890,14 @@
   <section class="hero" id="intro">
     <div class="hero-card">
       <div class="hero-top">
-        <span class="eyebrow">All About Agents · Episode 03 · Question 04</span>
+        <span class="eyebrow"><a href="index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03</a> · Question 04</span>
         <h1>Modern RAG and Multi-Store Context Engineering</h1>
         <p>Moving beyond fixed-window vector chunking to understand how modern retrieval works and which complementary data engines it pairs with in production.</p>
       </div>
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In this question, we look at how Retrieval-Augmented Generation works, how it grew from 2020 research into the multi-store systems teams run in 2026, and why million-token context windows changed where retrieval sits in the design. We start with a short refresher and the history, answer the long-context question with current evidence and cost arithmetic, and then walk through the six engineering shifts behind modern RAG, the data engines it pairs with in production, the controls that keep answers correct, the backend choices on Google Cloud, and how to measure the whole system.</p>
-        <p>Next in Episode 03: <a href="ep03_q5_domain_specific_agent.html">Question 05 · Building a Lean, Domain-Specific Agent</a> (or view the <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>).</p>
+        <p>In this question, we look at how Retrieval-Augmented Generation works, how it grew from 2020 research into the multi-store systems teams run in 2026, and why million-token context windows changed where retrieval sits in the design. We start with a quick refresher on how RAG works and how it got here. Then we tackle the question customers ask most often: do we still need retrieval when a model can read a million tokens? The rest of the article is about building RAG well in production on Google Cloud and measuring whether it actually works.</p>
       </div>
     </div>
   </section>
@@ -915,6 +914,21 @@
         <p>
           The question usually arrives in one of two forms. A customer asks, <em>"With one- and two-million-token context windows, do we still need RAG?"</em>, or an interviewer asks, <em>"How would you design retrieval over our enterprise data in 2026?"</em> Both have the same short answer: retrieval narrows the enterprise corpus to the right material for this user, long context reads that material whole, and caching pays for the parts of the prompt that stay the same. The rest of this question explains why, starting from the basics.
         </p>
+
+        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+          <div class="nine-q-head">Quick Refresher · Core Modern RAG &amp; Multi-Store Concepts</div>
+          <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
+            <p style="margin:0 0 8px;">This guide builds around six retrieval and context-engineering primitives covered in detail below:</p>
+            <ul style="margin:0;padding-left:20px;">
+              <li><strong>Structural Parsing &amp; Contextual Prefaces:</strong> Preserving headings, tables, and clause boundaries during ingestion and prepending document-level context to every chunk before embedding.</li>
+              <li><strong>Inline Document ACLs:</strong> Indexing user and group permission tokens alongside every chunk so retrieval enforces access controls before chunks ever enter the prompt.</li>
+              <li><strong>Hybrid Retrieval (<code>BM25</code> + Dense Vectors + <code>RRF</code>):</strong> Combining exact keyword matching with semantic embeddings via Reciprocal Rank Fusion to catch both exact IDs and paraphrased concepts.</li>
+              <li><strong>Cross-Encoder Reranking &amp; Section Hydration:</strong> Scoring top candidates jointly against the query and expanding winning snippets back to full parent sections for complete context.</li>
+              <li><strong>Two-Level Caching:</strong> Pairing LLM prompt prefix caching (reusing KV state across shared instructions/docs) with semantic retrieval caching to cut latency and token spend.</li>
+              <li><strong>Multi-Store Pairings:</strong> Combining vector/search indexes with SQL engines for live aggregates, knowledge graphs for multi-hop relations, and managed memory for cross-session state.</li>
+            </ul>
+          </div>
+        </div>
 
         <h2 id="sec-1">1. RAG in Five Minutes: A Refresher</h2>
         <p>
@@ -1644,9 +1658,11 @@
           <li>Google Cloud, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes" target="_blank" rel="noopener">Gemini Enterprise Agent Platform Name Changes</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview" target="_blank" rel="noopener">Agent Retrieval</a>, <a href="https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-search" target="_blank" rel="noopener">BigQuery AI.SEARCH</a>, <a href="https://cloud.google.com/blog/products/databases/alloydb-scann-index-four-level-tree-improves-vector-search" target="_blank" rel="noopener">How AlloyDB ScaNN Scales Vector Search to 10 Billion Vectors</a> (August 20, 2026), <a href="https://docs.cloud.google.com/spanner/docs/vector-search-overview" target="_blank" rel="noopener">Spanner Vector Search</a>, <a href="https://docs.cloud.google.com/sql/docs/postgres/generate-manage-vector-embeddings" target="_blank" rel="noopener">Cloud SQL Vector Embeddings</a>, and <a href="https://firebase.google.com/docs/firestore/vector-search" target="_blank" rel="noopener">Firestore Vector Search</a>, 2026.</li>
         </ol>
         <div class="back-home">
-          <a href="https://evekhm.github.io/all-about-agents/#interview-label">← All About Agents · AI System Design Interviews</a>
+          <a href="ep03_foundational_questions.html">← Episode 03 · Foundational Questions</a>
           &nbsp;·&nbsp;
-          <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>
+          <a href="index.html">All About Agents Home</a>
+          &nbsp;·&nbsp;
+          <a href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>
         </div>
       </div>
     </div>
