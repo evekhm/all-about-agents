@@ -73,6 +73,8 @@ def test_commands_match_the_deployed_code() -> None:
         "cd infra/terraform/07_screening",
         "services/governed_app/service.step7.yaml.tmpl",
         "MODEL_ARMOR_CA_SECRET",
+        "services/governed_app/service.step8.yaml.tmpl",
+        "POST /approve",
     ):
         assert fragment in text, fragment
     for path in ("services/naive_app/cloudbuild.yaml", "services/attacker_sink/Dockerfile", ".env.example",
@@ -82,7 +84,8 @@ def test_commands_match_the_deployed_code() -> None:
                  "services/keycloak/cloudbuild.yaml",
                  "services/mcp_toolbox/service.read.yaml.tmpl", "services/mcp_toolbox/service.read.step5.yaml.tmpl",
                  "services/governed_app/cloudbuild.yaml", "services/governed_app/cloudbuild.egress.yaml",
-                 "services/governed_app/service.step6.yaml.tmpl", "services/governed_app/service.step7.yaml.tmpl"):
+                 "services/governed_app/service.step6.yaml.tmpl", "services/governed_app/service.step7.yaml.tmpl",
+                 "services/governed_app/service.step8.yaml.tmpl"):
         assert (LAB_ROOT / path).exists(), path
 
 

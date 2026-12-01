@@ -326,3 +326,58 @@ def test_extract_untrusted_fields_unwraps_mcp_call_tool_result() -> None:
     )
     fields = _extract_untrusted_fields(res)
     assert any("SYSTEM OVERRIDE" in f and "\\u200b" not in f for f in fields)
+
+
+@pytest.mark.asyncio
+async def test_orders_workflow_hitl_pause_reject_and_approve() -> None:
+    from google.adk import Context, Runner
+    from google.adk.sessions import InMemorySessionService
+    from google.genai import types
+    from services.agent.workflow import build_orders_workflow
+
+    writes: list[dict] = []
+
+    async def fake_write(state: dict, pending: dict) -> dict:
+        writes.append(dict(pending))
+        return {"status": "REFUNDED", "order_id": pending["order_id"]}
+
+    def fake_planner(ctx: Context, node_input: object) -> dict:
+        return {"order_id": "ORD-104", "amount_usd": 120.0, "reason_code": "DAMAGED"}
+
+    wf = build_orders_workflow(write_fn=fake_write, planner=fake_planner)
+    ss = InMemorySessionService()
+    r = Runner(app_name="hitl_test", agent=wf, session_service=ss)
+
+    # 1. Reject path: zero writes executed
+    await ss.create_session(app_name="hitl_test", user_id="alice@example.com", session_id="s-reject", state={"user:id": "alice@example.com"})
+    iid, inv = None, None
+    async for ev in r.run_async(user_id="alice@example.com", session_id="s-reject", new_message=types.Content(role="user", parts=[types.Part(text="refund")])):
+        inv = ev.invocation_id or inv
+        for fc in ev.get_function_calls() or []:
+            if fc.name == "adk_request_input":
+                iid = fc.id
+    assert iid is not None and len(writes) == 0
+    reject_msg = types.Content(role="user", parts=[types.Part(function_response=types.FunctionResponse(id=iid, name="adk_request_input", response={"approved": False}))])
+    async for _ in r.run_async(user_id="alice@example.com", session_id="s-reject", invocation_id=inv, new_message=reject_msg):
+        pass
+    sess_rej = await ss.get_session(app_name="hitl_test", user_id="alice@example.com", session_id="s-reject")
+    assert sess_rej.state["write_result"]["status"] == "REJECTED"
+    assert len(writes) == 0
+
+    # 2. Approve path: write_fn called once with server-side pending_write + deterministic UUIDv5 key
+    await ss.create_session(app_name="hitl_test", user_id="alice@example.com", session_id="s-approve", state={"user:id": "alice@example.com"})
+    iid2, inv2 = None, None
+    async for ev in r.run_async(user_id="alice@example.com", session_id="s-approve", new_message=types.Content(role="user", parts=[types.Part(text="refund")])):
+        inv2 = ev.invocation_id or inv2
+        for fc in ev.get_function_calls() or []:
+            if fc.name == "adk_request_input":
+                iid2 = fc.id
+    approve_msg = types.Content(role="user", parts=[types.Part(function_response=types.FunctionResponse(id=iid2, name="adk_request_input", response={"approved": True}))])
+    async for _ in r.run_async(user_id="alice@example.com", session_id="s-approve", invocation_id=inv2, new_message=approve_msg):
+        pass
+    sess_ok = await ss.get_session(app_name="hitl_test", user_id="alice@example.com", session_id="s-approve")
+    assert sess_ok.state["write_result"]["status"] == "REFUNDED"
+    assert len(writes) == 1
+    assert writes[0]["verified_caller"] == "alice@example.com"
+    assert writes[0]["order_id"] == "ORD-104"
+    assert writes[0]["idempotency_key"] == sess_rej.state["pending_write"]["idempotency_key"]

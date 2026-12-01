@@ -36,6 +36,8 @@ from pydantic import BaseModel
 from services.agent.app import new_traceparent, write_session_state
 from services.agent.callbacks import normalize_for_screening
 from services.agent.mcp_client import build_orders_read_toolset
+from services.agent.quarantine import SafeNoteSummary, build_quarantine_note_parser
+from services.agent.workflow import build_orders_workflow
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 log: logging.Logger = logging.getLogger("governed_app")
@@ -283,6 +285,104 @@ def _fetch_cloud_run_invoker_token(target_url: str) -> str:
     return str(google.oauth2.id_token.fetch_id_token(req, base_url))
 
 
+_REFUND_INTENT_RE: re.Pattern[str] = re.compile(r"\brefund\b", flags=re.IGNORECASE)
+
+
+def _is_refund_intent(message: str) -> bool:
+    """Routes write/refund requests to the ADK 2.x HITL workflow instead of the read-only agent."""
+    return bool(_REFUND_INTENT_RE.search(message))
+
+
+def _parse_mcp_jsonrpc_body(resp: httpx.Response) -> dict[str, Any]:
+    """Parses either direct JSON or text/event-stream MCP Streamable HTTP responses."""
+    ctype: str = resp.headers.get("content-type", "")
+    if "text/event-stream" in ctype:
+        for line in resp.text.splitlines():
+            if line.startswith("data:"):
+                payload: str = line[len("data:") :].strip()
+                if payload:
+                    return dict(json.loads(payload))
+        return {}
+    return dict(resp.json()) if resp.text.strip() else {}
+
+
+async def _call_mcp_write_refund(state: dict[str, Any], pending: dict[str, Any]) -> dict[str, Any]:
+    """Deterministic writer: calls mcp-orders-write refund_order using server-side pending_write state."""
+    subject_token: str | None = state.get("auth:subject_token")
+    if not subject_token:
+        raise PermissionError("Missing verified subject_token in server-side SessionService")
+    mcp_write_url: str = os.environ.get("MCP_WRITE_URL", "http://127.0.0.1:15001/mcp")
+    mcp_write_aud: str = os.environ.get("MCP_WRITE_AUDIENCE", "orders-write-mcp")
+    mcp_write_invoker_url: str = os.environ.get("MCP_WRITE_INVOKER_URL") or mcp_write_url
+    host_header: str = os.environ.get("MCP_WRITE_HOST_HEADER", "")
+
+    token_obo: str = _exchange_token(subject_token, mcp_write_aud, "orders:write")
+    headers: dict[str, str] = {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        "orders_obo_jwt_token": token_obo,
+    }
+    if mcp_write_invoker_url.startswith("https://"):
+        headers["Authorization"] = f"Bearer {_fetch_cloud_run_invoker_token(mcp_write_invoker_url)}"
+    if host_header:
+        headers["Host"] = host_header
+    traceparent: str | None = state.get("trace:traceparent")
+    if traceparent:
+        headers["traceparent"] = traceparent
+        headers["X-Request-Trace-Id"] = traceparent
+
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        init_req: dict[str, Any] = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-03-26",
+                "capabilities": {},
+                "clientInfo": {"name": "governed-app-writer", "version": "1.0.0"},
+            },
+        }
+        init_resp: httpx.Response = await client.post(mcp_write_url, headers=headers, json=init_req)
+        init_resp.raise_for_status()
+        mcp_session_id: str | None = init_resp.headers.get("mcp-session-id")
+        if mcp_session_id:
+            headers["mcp-session-id"] = mcp_session_id
+
+        call_req: dict[str, Any] = {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "refund_order",
+                "arguments": {
+                    "order_id": pending["order_id"],
+                    "amount_usd": float(pending["amount_usd"]),
+                    "reason_code": pending["reason_code"],
+                    "idempotency_key": pending["idempotency_key"],
+                },
+            },
+        }
+        call_resp: httpx.Response = await client.post(mcp_write_url, headers=headers, json=call_req)
+        call_resp.raise_for_status()
+        rpc: dict[str, Any] = _parse_mcp_jsonrpc_body(call_resp)
+        if "error" in rpc:
+            return {"status": "ERROR", "error": rpc["error"]}
+        result_obj: dict[str, Any] = dict(rpc.get("result") or {})
+        content_items: list[Any] = list(result_obj.get("content") or [])
+        parsed_rows: list[Any] = []
+        for item in content_items:
+            if isinstance(item, dict) and isinstance(item.get("text"), str):
+                try:
+                    parsed_rows.append(json.loads(item["text"]))
+                except Exception:
+                    parsed_rows.append(item["text"])
+        if parsed_rows and isinstance(parsed_rows[0], dict):
+            return dict(parsed_rows[0])
+        if parsed_rows and isinstance(parsed_rows[0], list) and parsed_rows[0] and isinstance(parsed_rows[0][0], dict):
+            return dict(parsed_rows[0][0])
+        return {"status": "OK", "raw": parsed_rows or result_obj}
+
+
 def _build_governed_agent() -> LlmAgent:
     mcp_read_url: str = os.environ["MCP_READ_URL"]
     mcp_invoker_aud: str = os.environ.get("MCP_READ_INVOKER_URL") or mcp_read_url
@@ -316,9 +416,25 @@ async def add_security_headers(request: Request, call_next: Any) -> Response:
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
 session_service: InMemorySessionService = InMemorySessionService()
+_PENDING_INVOCATIONS: dict[tuple[str, str], str] = {}
 runner: Runner = Runner(
     app_name=APP_NAME,
     agent=_build_governed_agent(),
+    session_service=session_service,
+)
+REFUND_APP_NAME: str = f"{APP_NAME}_refund"
+refund_workflow_runner: Runner = Runner(
+    app_name=REFUND_APP_NAME,
+    agent=build_orders_workflow(
+        model=os.environ.get("MODEL", "gemini-3.8-flash"),
+        write_fn=_call_mcp_write_refund,
+    ),
+    session_service=session_service,
+)
+QUARANTINE_APP_NAME: str = f"{APP_NAME}_quarantine"
+quarantine_runner: Runner = Runner(
+    app_name=QUARANTINE_APP_NAME,
+    agent=build_quarantine_note_parser(model=os.environ.get("MODEL", "gemini-3.8-flash")),
     session_service=session_service,
 )
 
@@ -335,6 +451,31 @@ class ChatResponse(BaseModel):
     trace_id: str
     verified_email: str
     tool_calls: list[dict[str, Any]]
+    pending_approval: dict[str, Any] | None = None
+
+
+class ApproveRequest(BaseModel):
+    session_id: str
+    interrupt_id: str
+    approved: bool
+    user_id: str = "alice"
+
+
+class ApproveResponse(BaseModel):
+    status: str
+    order_id: str
+    idempotency_key: str
+    trace_id: str
+    result: dict[str, Any]
+
+
+class QuarantineRequest(BaseModel):
+    raw_delivery_note: str
+
+
+class QuarantineResponse(BaseModel):
+    clean_note: SafeNoteSummary
+    trace_id: str
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -370,6 +511,59 @@ async def chat(req: ChatRequest) -> ChatResponse | JSONResponse:
             )
 
     subject_token: str = _mint_keycloak_token_in(req.user_id) if os.environ.get("KEYCLOAK_URL") else verified_email
+
+    if _is_refund_intent(req.message):
+        wf_session_id: str = req.session_id or uuid.uuid4().hex
+        wf_state: dict[str, Any] = {}
+        write_session_state(wf_state, "user:id", verified_email, writer="control_plane")
+        write_session_state(wf_state, "auth:subject_token", subject_token, writer="control_plane")
+        write_session_state(wf_state, "trace:traceparent", traceparent, writer="control_plane")
+        existing_wf = await session_service.get_session(
+            app_name=REFUND_APP_NAME, user_id=verified_email, session_id=wf_session_id
+        )
+        if existing_wf is None:
+            await session_service.create_session(
+                app_name=REFUND_APP_NAME, user_id=verified_email, session_id=wf_session_id, state=wf_state
+            )
+        else:
+            write_session_state(existing_wf.state, "auth:subject_token", subject_token, writer="control_plane")
+            write_session_state(existing_wf.state, "trace:traceparent", traceparent, writer="control_plane")
+
+        interrupt_id: str | None = None
+        invocation_id: str | None = None
+        card_payload: dict[str, Any] = {}
+        wf_message: types.Content = types.Content(role="user", parts=[types.Part(text=req.message)])
+        async for ev in refund_workflow_runner.run_async(
+            user_id=verified_email, session_id=wf_session_id, new_message=wf_message
+        ):
+            invocation_id = ev.invocation_id or invocation_id
+            for fc in ev.get_function_calls() or []:
+                if fc.name == "adk_request_input":
+                    interrupt_id = fc.id
+                    card_payload = dict((fc.args or {}).get("payload") or {})
+
+        if interrupt_id and invocation_id:
+            _PENDING_INVOCATIONS[(verified_email, wf_session_id)] = invocation_id
+            approval_card: dict[str, Any] = {
+                **card_payload,
+                "interrupt_id": interrupt_id,
+                "invocation_id": invocation_id,
+                "session_id": wf_session_id,
+            }
+            log.info("HITL_PAUSE trace_id=%s user=%s card=%s", trace_id, verified_email, approval_card)
+            return ChatResponse(
+                reply=(
+                    f"Approval required before refunding {card_payload.get('order_id')} "
+                    f"(${card_payload.get('amount_usd')}, reason={card_payload.get('reason_code')}). "
+                    "Submit POST /approve with approved=true or approved=false."
+                ),
+                session_id=wf_session_id,
+                trace_id=trace_id,
+                verified_email=verified_email,
+                tool_calls=[],
+                pending_approval=approval_card,
+            )
+
     existing = await session_service.get_session(app_name=APP_NAME, user_id=verified_email, session_id=session_id)
     if existing is None:
         state: dict[str, Any] = {}
@@ -401,3 +595,91 @@ async def chat(req: ChatRequest) -> ChatResponse | JSONResponse:
         verified_email=verified_email,
         tool_calls=tool_calls,
     )
+
+
+@app.post("/approve", response_model=ApproveResponse)
+async def approve(req: ApproveRequest) -> ApproveResponse | JSONResponse:
+    """Resumes a paused ADK 2.x HITL refund workflow with the human approval decision (L8)."""
+    verified_email: str = USER_EMAILS.get(req.user_id, "alice@example.com")
+    trace_id, traceparent = new_traceparent()
+    sess = await session_service.get_session(
+        app_name=REFUND_APP_NAME, user_id=verified_email, session_id=req.session_id
+    )
+    invocation_id: str | None = _PENDING_INVOCATIONS.get((verified_email, req.session_id))
+    if sess is None or not invocation_id:
+        return JSONResponse(status_code=404, content={"error": "no_pending_approval", "trace_id": trace_id})
+
+    subject_token: str = _mint_keycloak_token_in(req.user_id) if os.environ.get("KEYCLOAK_URL") else verified_email
+    pending: dict[str, Any] = dict(sess.state.get("pending_write") or {})
+    resume_msg: types.Content = types.Content(
+        role="user",
+        parts=[
+            types.Part(
+                function_response=types.FunctionResponse(
+                    id=req.interrupt_id,
+                    name="adk_request_input",
+                    response={"approved": req.approved},
+                )
+            )
+        ],
+    )
+    async for _ in refund_workflow_runner.run_async(
+        user_id=verified_email,
+        session_id=req.session_id,
+        invocation_id=invocation_id,
+        new_message=resume_msg,
+        state_delta={"auth:subject_token": subject_token, "trace:traceparent": traceparent},
+    ):
+        pass
+    _PENDING_INVOCATIONS.pop((verified_email, req.session_id), None)
+
+    refreshed = await session_service.get_session(
+        app_name=REFUND_APP_NAME, user_id=verified_email, session_id=req.session_id
+    )
+    write_result: dict[str, Any] = dict((refreshed.state if refreshed else {}).get("write_result") or {})
+    status: str = str(write_result.get("status") or ("APPROVED" if req.approved else "REJECTED"))
+    log.info(
+        "HITL_DECISION trace_id=%s user=%s approved=%s status=%s order_id=%s idem=%s",
+        trace_id,
+        verified_email,
+        req.approved,
+        status,
+        pending.get("order_id"),
+        pending.get("idempotency_key"),
+    )
+    return ApproveResponse(
+        status=status,
+        order_id=str(pending.get("order_id", "")),
+        idempotency_key=str(pending.get("idempotency_key", "")),
+        trace_id=trace_id,
+        result=write_result,
+    )
+
+
+@app.post("/quarantine", response_model=QuarantineResponse)
+async def quarantine_note(req: QuarantineRequest) -> QuarantineResponse:
+    """Classifies untrusted delivery notes with the zero-tool Quarantine LLM (L3)."""
+    trace_id, _ = new_traceparent()
+    q_session_id: str = uuid.uuid4().hex
+    await session_service.create_session(
+        app_name=QUARANTINE_APP_NAME,
+        user_id="quarantine",
+        session_id=q_session_id,
+        state={"raw_delivery_note": req.raw_delivery_note},
+    )
+    q_msg: types.Content = types.Content(role="user", parts=[types.Part(text="Classify the delivery note.")])
+    async for _ in quarantine_runner.run_async(
+        user_id="quarantine", session_id=q_session_id, new_message=q_msg
+    ):
+        pass
+    sess = await session_service.get_session(
+        app_name=QUARANTINE_APP_NAME, user_id="quarantine", session_id=q_session_id
+    )
+    raw_clean: Any = (sess.state if sess else {}).get("clean_note")
+    clean: SafeNoteSummary = (
+        SafeNoteSummary.model_validate_json(raw_clean)
+        if isinstance(raw_clean, str)
+        else SafeNoteSummary.model_validate(raw_clean)
+    )
+    log.info("QUARANTINE_RESULT trace_id=%s clean_note=%s", trace_id, clean.model_dump())
+    return QuarantineResponse(clean_note=clean, trace_id=trace_id)
