@@ -11,12 +11,12 @@
 <meta charset="UTF-8">
 <meta name="author" content="Eva Khmelinskaya">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Foundations for five essential AI system-design interview questions: earning enterprise trust around language models, choosing across the open and proprietary model spectrum, retail demand forecasting with realistic LLM boundaries, modern hybrid RAG combinations, and building a lean domain-specific agent equipped with specialized capabilities and domain language.">
-<meta property="og:title" content="Five Foundational Questions in AI System Design">
-<meta property="og:description" content="Five core AI system-design interview questions: opening black-box language models, navigating the full model spectrum, retail demand forecasting, modern RAG combinations, and building a lean domain-specific agent with specialized capabilities and domain language.">
+<meta name="description" content="Foundations for six essential AI system-design interview questions: earning enterprise trust around language models, choosing across the open and proprietary model spectrum, retail demand forecasting with realistic LLM boundaries, modern hybrid RAG combinations, building a lean domain-specific agent equipped with specialized capabilities and domain language, and how an LLM runs on a GPU.">
+<meta property="og:title" content="Six Foundational Questions in AI System Design">
+<meta property="og:description" content="Six core AI system-design interview questions: opening black-box language models, navigating the full model spectrum, retail demand forecasting, modern RAG combinations, building a lean domain-specific agent with specialized capabilities and domain language, and GPU serving mechanics.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://evekhm.github.io/all-about-agents/ep03_ai_architecture_field_questions.html">
-<title>All About Agents — Five-Question AI System Design Cheat Sheet</title>
+<title>All About Agents — Six-Question AI System Design Cheat Sheet</title>
 <style>
   :root,
   html[data-theme="light"] {
@@ -877,8 +877,8 @@
     <div class="hero-card">
       <div class="hero-top">
         <span class="eyebrow">Reference · AI System Design Interviews</span>
-        <h1>Five-Question Architectural Cheat Sheet</h1>
-        <p>One-page comparison matrix across Episode 03 (Questions 01–05), connecting the failure mode, foundational pattern, model role, and deterministic boundary for each topic.</p>
+        <h1>Six-Question Architectural Cheat Sheet</h1>
+        <p>One-page comparison matrix across Episode 03 (Questions 01–06), connecting the failure mode, foundational pattern, model role, and deterministic boundary for each topic.</p>
       </div>
     </div>
   </section>
@@ -886,7 +886,7 @@
     <div class="sheet-b">
       <div class="post-prose">
 <div class="nine-q-wrap">
-        <div class="nine-q-head">Master Comparison Across Episode 03 (Questions 01–05)</div>
+        <div class="nine-q-head">Master Comparison Across Episode 03 (Questions 01–06)</div>
         <div class="tbl-wrap">
           <table>
             <thead>
@@ -933,6 +933,13 @@
                 <td>1 domain-specific agent equipped with compiled RAG, <code>SKILL.md</code> + Glossary, MCP DB tool, &amp; code verifier</td>
                 <td>Single Domain Agent evaluates hydrated sections + <code>&lt;defined_terms&gt;</code> &amp; quotes governing text before status</td>
                 <td>Code injects glossary, checks verbatim quotes &amp; unresolved refs, enforces <code>Statute &gt; SOW &gt; MSA</code> precedence, logs audit record, &amp; escalates equal-tier conflicts</td>
+              </tr>
+              <tr>
+                <td><b><a href="../ep03_q6_llm_gpu_serving_mechanics.html">Ep 03 · Q6 · How an LLM Runs on a GPU</a></b></td>
+                <td>Sizing GPUs by TFLOPS and parameter count while ignoring HBM bandwidth and per-user KV cache</td>
+                <td>Roofline (<code>295 FLOPs/byte</code> ridge) → 4 VRAM pools (weights, KV, activations, runtime) → FP8/INT4 quantization → PagedAttention + continuous batching + TP</td>
+                <td>Prefill runs the prompt as one compute-limited pass; decode emits one token per weight read (bandwidth-limited), sharing weights across users while each keeps a private KV cache</td>
+                <td>Serving engine caps VRAM share, <code>max_model_len</code>, and <code>max_num_seqs</code>, queues or preempts when KV blocks run out, and sizes TP to divide the attention-head count</td>
               </tr>
             </tbody>
           </table>
