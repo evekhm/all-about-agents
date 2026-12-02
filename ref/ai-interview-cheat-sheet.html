@@ -862,6 +862,57 @@
     #cheatsheet .nine-q-head { padding-bottom: 5px; margin-bottom: 5px; font-size: 10px; }
     #references { break-before: auto !important; }
   }
+  /* ---------- Phone layout (≤700px) ----------
+     The two SVG figures are 920px wide; on a phone they either clip or shrink to
+     unreadable text, so they are swapped for stacked HTML cards with the same
+     content (.m-fig, kept in sync with the SVGs below). The Q&A table becomes one
+     card per question. Screen-only, so the PDF export is unchanged. */
+  .m-fig { display: none; }
+  .m-card { border: 1.5px solid var(--line); border-left-width: 5px; border-radius: 9px; padding: 10px 12px; background: var(--panel); }
+  .m-card .m-k { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 3px; }
+  .m-card .m-t { display: block; font-weight: 700; font-size: 15px; line-height: 1.35; color: var(--ink); }
+  .m-card .m-s { display: block; font-size: 13px; line-height: 1.45; color: var(--muted); margin-top: 4px; }
+  .m-card.good { border-color: var(--good); background: var(--good-soft); } .m-card.good .m-k { color: var(--good); }
+  .m-card.violet { border-color: var(--violet); background: var(--violet-soft); } .m-card.violet .m-k { color: var(--violet); }
+  .m-card.amber { border-color: var(--amber); background: var(--amber-soft); } .m-card.amber .m-k { color: var(--amber); }
+  .m-card.cyan { border-color: var(--cyan); background: var(--cyan-soft); } .m-card.cyan .m-k { color: var(--cyan); }
+  .m-card.plain .m-k { color: var(--cyan); }
+  .m-card.bad { border-color: var(--stop); background: var(--stop-soft); } .m-card.bad .m-k { color: var(--stop); }
+  .m-stack { flex-direction: column; }
+  .m-stack .m-join { width: 2px; height: 12px; background: var(--ink); margin: 0 auto; }
+  .m-zone { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .07em; color: var(--muted); text-transform: uppercase; margin: 0 0 10px; }
+  .m-cues { display: grid; gap: 10px; }
+
+  @media screen and (max-width: 700px) {
+    .topbar { padding: 10px 14px; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .navlinks { gap: 6px; }
+    .navlinks a, .theme-btn { font-size: 11px; padding: 4px 8px; }
+    .app { padding: 16px 10px 48px; }
+    .hero h1 { font-size: 30px; line-height: 1.2; }
+    .sheet { border-radius: 12px; }
+    .sheet-b { padding: 14px 12px; }
+    .post-prose { font-size: 16px; line-height: 1.6; }
+
+    .diagram-frame { padding: 12px; overflow: visible; }
+    .diagram-frame > svg { display: none; }
+    .diagram-frame .m-fig { display: block; }
+    .diagram-frame .m-fig.m-stack { display: flex; }
+    .fig-caption { font-size: 12.5px; line-height: 1.5; }
+
+    .nine-q-wrap { padding: 12px; }
+    #qa-matrix .tbl-wrap { overflow: visible; margin: 0; }
+    #qa-matrix table, #qa-matrix tbody, #qa-matrix tr, #qa-matrix td { display: block; width: auto !important; }
+    #qa-matrix thead { display: none; }
+    #qa-matrix tr { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 8px; margin: 0 0 12px; }
+    #qa-matrix td { border: 0; padding: 6px 0; font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; }
+    #qa-matrix td:first-child { font-size: 16px; padding: 8px 0 6px; border-bottom: 1px solid var(--line-2); }
+    #qa-matrix td:not(:first-child)::before { display: block; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+    #qa-matrix td:nth-child(2)::before { content: "The interview question"; }
+    #qa-matrix td:nth-child(3)::before { content: "Core answer"; }
+    #qa-matrix td:nth-child(4)::before { content: "Key architecture & levers"; }
+    #qa-matrix td:nth-child(5)::before { content: "Watch out for"; color: var(--stop); }
+  }
+  @media print { .m-fig { display: none !important; } }
   </style>
 </head>
 <body>
@@ -943,6 +994,19 @@
             <text class="t-m-r" x="52" y="382">Q6 · GPU SERVING MECHANICS (HARDWARE FOUNDATION)</text>
             <text class="t-s" x="52" y="401" style="font-size:12.8px;fill:var(--ink)">HBM bandwidth (3.35 TB/s) · 295 FLOPs/byte ridge · FP8/INT4 · KV cache &amp; prompt prefix caching · 4x–8x output cost</text>
           </svg>
+          <div class="m-fig m-stack">
+            <div class="m-card good"><span class="m-k">Q1 · Enterprise LLM Trust (cross-cutting wrapper)</span><span class="m-t">Leave weights opaque; make everything around the model checkable</span><span class="m-s">7 layers (A–G) · Model reads, code decides</span></div>
+            <div class="m-join"></div>
+            <div class="m-card violet"><span class="m-k">Q5 · Lean Domain-Specific Agent (workflow spine)</span><span class="m-t">One Policy Agent inside deterministic code for rules, terms &amp; conflicts</span><span class="m-s">Compiled RAG · &lt;defined_terms&gt; · Statute &gt; SOW &gt; MSA</span></div>
+            <div class="m-join"></div>
+            <div class="m-card amber"><span class="m-k">Q3 · Retail Demand Forecasting</span><span class="m-t">Numerical ensemble core + 3 LLM sidecars</span><span class="m-s">Uncensor stockouts · LightGBM / TimesFM / Count · MinT</span></div>
+            <div class="m-join"></div>
+            <div class="m-card cyan"><span class="m-k">Q4 · Retrieval &amp; Context Engineering</span><span class="m-t">1M+ windows still need RAG (3 limits)</span><span class="m-s">Select · Order · Maintain · Verify across Search, SQL &amp; Graph</span></div>
+            <div class="m-join"></div>
+            <div class="m-card plain"><span class="m-k">Q2 · Model Spectrum &amp; Economics</span><span class="m-t">3 sequential gates + hybrid router</span><span class="m-s">Hard constraints → Serving physics &amp; TCO → Task evals · 5-tier spectrum</span></div>
+            <div class="m-join"></div>
+            <div class="m-card bad"><span class="m-k">Q6 · GPU Serving Mechanics (hardware foundation)</span><span class="m-t">HBM bandwidth, not FLOPs, sets serving cost</span><span class="m-s">3.35 TB/s HBM · 295 FLOPs/byte ridge · FP8/INT4 · KV cache &amp; prefix caching · 4x–8x output cost</span></div>
+          </div>
           <div class="fig-caption">
             <span>Figure 1 — How the six questions stack into one architecture: hardware physics (Q6) drives model economics (Q2), which powers forecasting (Q3) and context engineering (Q4), orchestrated by a lean domain agent (Q5) inside enterprise trust controls (Q1).</span>
           </div>
@@ -1052,6 +1116,17 @@
             <text class="t-s" x="628" y="219" style="font-size:12px">Per-user KV cache + 295 FLOPs/byte</text>
             <text class="t-s" x="628" y="235" style="font-size:12px">FP8/INT4 + PagedAttn + Prefix cache</text>
           </svg>
+          <div class="m-fig">
+            <p class="m-zone">Interview cue → opening frame (first 30 seconds)</p>
+            <div class="m-cues">
+              <div class="m-card good"><span class="m-k">Q1 · "It's a black box"</span><span class="m-t">Model reads, code decides</span><span class="m-s">Split 9 concerns → 7 checkable layers · Citations + rules + HITL + audit log</span></div>
+              <div class="m-card cyan"><span class="m-k">Q2 · "Open vs. proprietary?"</span><span class="m-t">3 sequential gates + router</span><span class="m-s">1. Hard constraints · 2. Physics &amp; TCO · 3. Golden evals · Cost per resolved task</span></div>
+              <div class="m-card amber"><span class="m-k">Q3 · "LLM for forecasting?"</span><span class="m-t">Numerical core + 3 sidecars</span><span class="m-s">Uncensor stockouts → MinT quantiles · LLMs only for features, shocks, copilot</span></div>
+              <div class="m-card cyan"><span class="m-k">Q4 · "1M window = no RAG?"</span><span class="m-t">3 limits + 4 context stages</span><span class="m-s">Size/ACLs, cost/prefill, context rot · Select · Order · Maintain · Verify</span></div>
+              <div class="m-card violet"><span class="m-k">Q5 · "Complex policy agent"</span><span class="m-t">1 lean agent + code spine</span><span class="m-s">Compile sections, refs &amp; glossary offline · Quotes first · Statute &gt; SOW &gt; MSA</span></div>
+              <div class="m-card bad"><span class="m-k">Q6 · "Why 4x–8x output cost?"</span><span class="m-t">Compute prefill vs. HBM decode</span><span class="m-s">Per-user KV cache + 295 FLOPs/byte · FP8/INT4 + PagedAttn + Prefix cache</span></div>
+            </div>
+          </div>
           <div class="fig-caption">
             <span>Figure 2 — 30-second opening cues: recognize the prompt, state the core architectural rule first, and then unpack the levers in the table above.</span>
           </div>
