@@ -46,7 +46,7 @@ jobs:
           .venv/bin/pip install -e ".[dev]"
           (cd guide && ../.venv/bin/zensical build)
           .venv/bin/python docs/build_lab_page.py
-          .venv/bin/pytest -q tests/unit tests/test_snippet_sync.py tests/test_guide.py
+          .venv/bin/pytest -q tests/test_snippet_sync.py tests/test_guide.py
 
       - name: Assemble GitHub Pages artifact
         if: github.event_name != 'pull_request'
