@@ -1258,7 +1258,7 @@
   .lost-ex { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
   .lost-q { grid-column: 1 / -1; font-size: 13px; } .lost-q span { color: var(--dim); font-size: 12px; }
   .lost-h { display: block; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
-  .lost-bar { display: grid; grid-template-columns: 34px 1fr 34px; gap: 6px; align-items: center; font-family: var(--mono); font-size: 12px; margin: 3px 0; }
+  .lost-bar { display: grid; grid-template-columns: 68px 1fr 34px; gap: 6px; align-items: center; font-family: var(--mono); font-size: 12px; margin: 3px 0; }
   .lost-bar i { display: block; height: 10px; background: var(--panel-3); border-radius: 3px; overflow: hidden; } .lost-bar em { display: block; height: 100%; background: var(--line); }
   .lost-bar.win em { background: var(--good); } .lost-bar.win span, .lost-bar.win b { color: var(--good); font-weight: 700; }
   .lost-bar.win.bad em { background: var(--bad, var(--warn)); } .lost-bar.win.bad span, .lost-bar.win.bad b { color: var(--bad, var(--warn)); }
@@ -1567,16 +1567,16 @@
                     <li><b>Each layer&rsquo;s output is slightly off,</b> and the error is passed through all 80 layers.</li>
                     <li><b>The next-token scores shift.</b> Usually the same token still wins and nothing visible changes. But when two candidates are close, the winner can flip.</li>
                   </ol>
-                  <div class="lost-ex" role="img" aria-label="Illustrative example: in BF16 the correct answer 408 has the highest score; after aggressive rounding the wrong answer 418 overtakes it.">
-                    <div class="lost-q">Prompt: <q>What is 17 &times; 24?</q> <span>(illustrative scores)</span></div>
+                  <div class="lost-ex" role="img" aria-label="Illustrative example: in BF16 the correct answer Canberra has the highest score; after aggressive rounding the common wrong answer Sydney overtakes it.">
+                    <div class="lost-q">Prompt: <q>What is the capital of Australia?</q> <span>(illustrative scores)</span></div>
                     <div class="lost-col"><span class="lost-h">BF16</span>
-                      <div class="lost-bar win"><span>408</span><i><em style="width:46%"></em></i><b>46%</b></div>
-                      <div class="lost-bar"><span>418</span><i><em style="width:30%"></em></i><b>30%</b></div></div>
+                      <div class="lost-bar win"><span>Canberra</span><i><em style="width:48%"></em></i><b>48%</b></div>
+                      <div class="lost-bar"><span>Sydney</span><i><em style="width:37%"></em></i><b>37%</b></div></div>
                     <div class="lost-col"><span class="lost-h">Rounded too aggressively</span>
-                      <div class="lost-bar"><span>408</span><i><em style="width:41%"></em></i><b>41%</b></div>
-                      <div class="lost-bar win bad"><span>418</span><i><em style="width:44%"></em></i><b>44%</b></div></div>
+                      <div class="lost-bar"><span>Canberra</span><i><em style="width:40%"></em></i><b>40%</b></div>
+                      <div class="lost-bar win bad"><span>Sydney</span><i><em style="width:45%"></em></i><b>45%</b></div></div>
                   </div>
-                  <p>A flipped token becomes a wrong digit, a bug in code, or a wrong fact, and because every token feeds the next, one early flip can derail the rest of the answer. That is why the damage shows up most on math, code, long contexts, and multi-step reasoning, and why it is measured as a drop in benchmark scores. BF16 almost never flips a choice, well-calibrated FP8 rarely does, and INT4 sometimes does, so lower precision always needs testing on your own tasks.</p>
+                  <p>The model has not forgotten that Canberra is the capital; the rounding blurred the numbers just enough for a close second choice to win. A flipped token can be a wrong fact like this, a wrong number, or a bug in code, and because every token feeds the next, one early flip can derail the rest of the answer. That is why the damage shows up most on math, code, long contexts, and multi-step reasoning, and why it is measured as a drop in benchmark scores. BF16 almost never flips a choice, well-calibrated FP8 rarely does, and INT4 sometimes does, so lower precision always needs testing on your own tasks.</p>
                 </div>
                 <p><b>BF16</b> (&ldquo;brain floating point,&rdquo; created at Google Brain) stores a number in 16 bits: 1 sign bit, 8 exponent bits, and 7 mantissa bits. It keeps FP32&rsquo;s 8-bit exponent, so it covers the same enormous range of sizes, but drops 16 bits of precision, keeping about 2&ndash;3 significant digits. Neural networks tolerate that rounding well, and halving the bytes halves what must cross the memory bus. That is why BF16 is the default format for training and serving, and why the article quotes the H100&rsquo;s speed as <code>989 TFLOPS</code> of dense BF16. FP16 has more precision but a much smaller range, and FP8 halves the bytes again (<a href="#sec-2">Section 2</a>).</p>
               </div>
