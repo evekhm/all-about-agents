@@ -1059,6 +1059,31 @@
   .ga-l1 { stroke-width: 2.4; }
   @media screen and (max-width: 720px) { .gpu-anat { grid-template-columns: 1fr; gap: 14px; } }
   @media print { .gpu-anat { break-inside: avoid; } }
+
+  /* ---- Figure 2b: inference loop mapped to the H100 ---- */
+  .infer { margin: 18px 0 22px; }
+  .ip-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .ip-chip { display: inline-block; font-family: var(--mono); font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 5px; border: 1.3px solid; margin: 0 5px 4px 0; white-space: nowrap; }
+  .c-cpu, .c-pcie { color: var(--muted); border-color: var(--line); background: var(--panel-2); }
+  .c-hbm { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
+  .c-l2 { color: var(--cyan); border-color: var(--cyan); background: var(--cyan-soft); }
+  .c-sram { color: var(--good); border-color: var(--good); background: var(--good-soft); }
+  .c-tc { color: var(--amber); border-color: var(--amber); background: var(--amber-soft); }
+  .ip-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .ip-step { display: flex; gap: 12px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0; }
+  .ip-step.ip-loop { border-color: color-mix(in srgb, var(--violet) 45%, var(--line)); }
+  .ip-n { flex: 0 0 28px; height: 28px; border-radius: 7px; background: var(--cyan-soft); color: var(--cyan); font-family: var(--mono); font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .ip-loop .ip-n { background: var(--violet-soft); color: var(--violet); }
+  .ip-t { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .ip-d { font-size: 13.5px; line-height: 1.5; color: var(--muted); margin-bottom: 8px; }
+  .ip-meta { font-size: 12.5px; margin-top: 4px; }
+  .ip-k { font-family: var(--mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-right: 8px; }
+  .ip-mv { font-family: var(--mono); font-size: 12px; }
+  .ip-ph { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 999px; margin-right: 6px; }
+  .ph-p { background: var(--good-soft); color: var(--good); } .ph-d { background: var(--violet-soft); color: var(--violet); }
+  .ip-loopnote { margin: 12px 0 0; padding: 12px 16px; border: 1.5px dashed var(--violet); border-radius: 10px; background: var(--violet-soft); font-size: 14.5px; line-height: 1.6; }
+  @media screen and (max-width: 720px) { .ip-list { grid-template-columns: 1fr; } .ip-step { padding: 10px 12px; } }
+  @media print { .ip-step { break-inside: avoid; } }
   </style>
 </head>
 <body>
@@ -1466,6 +1491,96 @@
     <span>Token-to-tensor pipeline: CPU tokenization produces integer IDs, HBM embedding lookup maps each ID to an 8,192-dim vector, and Tensor Cores process it through 80 transformer layers.</span>
   </div>
 </div>
+
+        <p>Figure 2 shows how text enters the hardware. Figure 2b follows one request all the way through: every step a model performs to produce a reply, which part of the H100 performs it, and what has to move. Steps 3 to 8 repeat once for every output token, and that loop is where the time goes.</p>
+        <div class="infer" id="fig-inference">
+          <div class="ip-legend" aria-hidden="true"><span class="ip-chip c-cpu">CPU</span><span class="ip-chip c-pcie">PCIe</span><span class="ip-chip c-hbm">HBM</span><span class="ip-chip c-l2">L2</span><span class="ip-chip c-sram">SM SRAM</span><span class="ip-chip c-tc">Tensor Cores</span></div>
+          <ol class="ip-list">
+              <li class="ip-step">
+                <div class="ip-n">1</div>
+                <div class="ip-body">
+                  <div class="ip-t">Tokenize the text</div>
+                  <div class="ip-d">The host CPU splits the prompt into tokens and turns each into an integer ID, such as <code>15339</code>.</div>
+                  <div class="ip-meta"><span class="ip-k">Runs on</span><span class="ip-chip c-cpu">CPU</span></div>
+                  <div class="ip-meta"><span class="ip-k">Moves</span><span class="ip-mv">A few KB of integers</span></div>
+                  <div class="ip-meta"><span class="ip-ph ph-p">prefill only</span></div>
+                </div>
+              </li>
+              <li class="ip-step">
+                <div class="ip-n">2</div>
+                <div class="ip-body">
+                  <div class="ip-t">Send the IDs to the GPU</div>
+                  <div class="ip-d">The IDs cross the PCIe link into GPU memory. This is tiny; the model never leaves the GPU.</div>
+                  <div class="ip-meta"><span class="ip-k">Runs on</span><span class="ip-chip c-cpu">CPU</span><span class="ip-chip c-pcie">PCIe</span><span class="ip-chip c-hbm">HBM</span></div>
+                  <div class="ip-meta"><span class="ip-k">Moves</span><span class="ip-mv">A few KB</span></div>
+                  <div class="ip-meta"><span class="ip-ph ph-p">prefill only</span></div>
+                </div>
+              </li>
+              <li class="ip-step ip-loop">
+                <div class="ip-n">3</div>
+                <div class="ip-body">
+                  <div class="ip-t">Look up each token's vector</div>
+                  <div class="ip-d">Each ID selects one row of the embedding table in HBM: a list of <code>8,192</code> numbers that represents the token.</div>
+                  <div class="ip-meta"><span class="ip-k">Runs on</span><span class="ip-chip c-hbm">HBM</span><span class="ip-chip c-l2">L2</span><span class="ip-chip c-sram">SM SRAM</span></div>
+                  <div class="ip-meta"><span class="ip-k">Moves</span><span class="ip-mv">16 KB per token</span></div>
+                  <div class="ip-meta"><span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span></div>
+                </div>
+              </li>
+              <li class="ip-step ip-loop">
+                <div class="ip-n">4</div>
+                <div class="ip-body">
+                  <div class="ip-t">Attention, in each of 80 layers</div>
+                  <div class="ip-d">The layer's attention weights are streamed from HBM through L2 into SM SRAM, and the Tensor Cores multiply them with the token vectors. Each token's new Key and Value vectors are written to the KV cache in HBM, and in decode every past Key and Value of this user is read back.</div>
+                  <div class="ip-meta"><span class="ip-k">Runs on</span><span class="ip-chip c-hbm">HBM</span><span class="ip-chip c-l2">L2</span><span class="ip-chip c-sram">SM SRAM</span><span class="ip-chip c-tc">Tensor Cores</span></div>
+                  <div class="ip-meta"><span class="ip-k">Moves</span><span class="ip-mv">Attention weights + this user's whole KV cache</span></div>
+                  <div class="ip-meta"><span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span></div>
+                </div>
+              </li>
+              <li class="ip-step ip-loop">
+                <div class="ip-n">5</div>
+                <div class="ip-body">
+                  <div class="ip-t">Feed-forward, in each of 80 layers</div>
+                  <div class="ip-d">The layer's feed-forward weights, about two-thirds of all parameters, are streamed in the same way and multiplied by the Tensor Cores.</div>
+                  <div class="ip-meta"><span class="ip-k">Runs on</span><span class="ip-chip c-hbm">HBM</span><span class="ip-chip c-l2">L2</span><span class="ip-chip c-sram">SM SRAM</span><span class="ip-chip c-tc">Tensor Cores</span></div>
+                  <div class="ip-meta"><span class="ip-k">Moves</span><span class="ip-mv">The largest share of the 70 GB</span></div>
+                  <div class="ip-meta"><span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span></div>
+                </div>
+              </li>
+              <li class="ip-step ip-loop">
+                <div class="ip-n">6</div>
+                <div class="ip-body">
+                  <div class="ip-t">Score every word in the vocabulary</div>
+                  <div class="ip-d">The output head multiplies the final vector by a matrix with one row per vocabulary entry, giving a score (logit) for all <code>128,256</code> possible next tokens.</div>
+                  <div class="ip-meta"><span class="ip-k">Runs on</span><span class="ip-chip c-hbm">HBM</span><span class="ip-chip c-sram">SM SRAM</span><span class="ip-chip c-tc">Tensor Cores</span></div>
+                  <div class="ip-meta"><span class="ip-k">Moves</span><span class="ip-mv">~1 GB of output-head weights</span></div>
+                  <div class="ip-meta"><span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span></div>
+                </div>
+              </li>
+              <li class="ip-step ip-loop">
+                <div class="ip-n">7</div>
+                <div class="ip-body">
+                  <div class="ip-t">Pick the next token</div>
+                  <div class="ip-d">A sampler turns the scores into probabilities and chooses one token, using settings such as temperature.</div>
+                  <div class="ip-meta"><span class="ip-k">Runs on</span><span class="ip-chip c-sram">SM SRAM</span></div>
+                  <div class="ip-meta"><span class="ip-k">Moves</span><span class="ip-mv">A few bytes</span></div>
+                  <div class="ip-meta"><span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span></div>
+                </div>
+              </li>
+              <li class="ip-step ip-loop">
+                <div class="ip-n">8</div>
+                <div class="ip-body">
+                  <div class="ip-t">Stream it to the user</div>
+                  <div class="ip-d">The chosen ID returns to the CPU over PCIe, is turned back into text, and is streamed out.</div>
+                  <div class="ip-meta"><span class="ip-k">Runs on</span><span class="ip-chip c-hbm">HBM</span><span class="ip-chip c-pcie">PCIe</span><span class="ip-chip c-cpu">CPU</span></div>
+                  <div class="ip-meta"><span class="ip-k">Moves</span><span class="ip-mv">A few bytes</span></div>
+                  <div class="ip-meta"><span class="ip-ph ph-d">every decode step</span></div>
+                </div>
+              </li>
+          </ol>
+          <div class="ip-loopnote"><b>↻ Decode loop.</b> Append the new token and go back to step 3. With a 70B model in FP8, every pass through steps 3 to 7 reads all <code>70 GB</code> of weights plus this user's KV cache from HBM, about <code>21 ms</code> at <code>3.35 TB/s</code>, while the Tensor Cores need only about <code>140 GFLOPs</code>, roughly <code>0.14 ms</code> of their capacity. Prefill runs steps 1 to 7 once for all prompt tokens together, so that same weight read is shared by every token in the prompt.</div>
+          <div class="diagram-cap mem-cap"><span class="badge">Figure 2b</span><span>The inference loop mapped to the H100. Orange marks HBM traffic; amber marks Tensor Core math. Per decode step the orange work dominates, which is why output tokens are slower and cost more than input tokens. (70B model, FP8, single sequence; illustrative figures.)</span></div>
+        </div>
+
 
         <h2 id="sec-2">2. Model Weights, Bit-Level Numerical Precision, and Concurrency</h2>
         <p>
