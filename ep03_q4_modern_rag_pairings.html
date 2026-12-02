@@ -973,6 +973,132 @@
           <b>The answer in brief.</b> Retrieval remains necessary, because a larger window raises the ceiling on how much a model can read while three constraints stay in place: enterprise corpora exceed any window and must be filtered by access rights before inference, every uncached input token adds cost and prefill latency on every call, and accuracy falls as input grows, an effect known as context rot (<a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., TACL 2024</a>; <a href="#sec-3">Section 3</a>). Context engineering, the practice of deciding what a model reads at each step, then answers how that context is built. <b>Selection</b> starts at ingestion, where layout-aware parsing and contextual chunk prefaces preserve the meaning of each passage; at query time, hybrid keyword and vector search with reranking returns the few passages that answer the question, access filters run inside the index, SQL answers questions about totals and current state, graphs answer questions about relationships, and a small, static corpus can instead be placed whole in a cached prompt (<a href="#sec-4">Sections 4</a> and <a href="#sec-5">5</a>). <b>Ordering</b> places stable instructions and reference material first so the prompt cache can reuse them, puts the strongest evidence at the start or end of the context, and leaves the question last. <b>Maintenance</b> keeps multi-step runs focused: tool outputs are cleared once used, long histories are compacted into summaries, and sub-agents explore in separate contexts and return short results. <b>Verification</b> closes the loop in production: retrieved text is screened as untrusted input, a grounding check confirms that each claim is supported by the passages it cites, the system declines to answer when evidence is weak, and an evaluation set that separates retrieval failures from generation failures gates every change to the index, the prompt, or the model (<a href="#sec-6">Sections 6</a> to <a href="#sec-8">8</a>).
         </p>
 
+<div class="diagram-frame" id="fig-brief">
+  <svg viewBox="0 0 920 630" role="img" aria-label="Visual map of the answer in brief: three constraints that keep retrieval necessary (corpus size and ACLs, cost and prefill latency, and context rot) leading into the four stages of context engineering (Selection, Ordering, Maintenance, and Verification)">
+    <defs>
+      <marker id="arr-brief" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" style="fill:var(--ink)"/>
+      </marker>
+    </defs>
+
+    <rect x="14" y="14" width="892" height="602" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
+
+    <!-- Band 1: Why Retrieval Stays Necessary -->
+    <rect class="node-bad" x="32" y="30" width="856" height="124" rx="10"/>
+    <text class="t-m-r" x="50" y="54">WHY RETRIEVAL STAYS NECESSARY (EVEN WITH 1M+ TOKEN WINDOWS · §3)</text>
+
+    <rect class="node-card" x="50" y="68" width="262" height="72" rx="8"/>
+    <text class="t-b" x="181" y="92" text-anchor="middle" style="font-size:15px">Corpus size &amp; ACLs</text>
+    <text class="t-s" x="181" y="113" text-anchor="middle" style="font-size:13px">Enterprise data exceeds any window;</text>
+    <text class="t-s" x="181" y="130" text-anchor="middle" style="font-size:13px">filter access rights before inference</text>
+
+    <rect class="node-card" x="329" y="68" width="262" height="72" rx="8"/>
+    <text class="t-b" x="460" y="92" text-anchor="middle" style="font-size:15px">Cost &amp; prefill latency</text>
+    <text class="t-s" x="460" y="113" text-anchor="middle" style="font-size:13px">Every uncached input token adds</text>
+    <text class="t-s" x="460" y="130" text-anchor="middle" style="font-size:13px">spend and wait time on every call</text>
+
+    <rect class="node-card" x="608" y="68" width="262" height="72" rx="8"/>
+    <text class="t-b" x="739" y="92" text-anchor="middle" style="font-size:15px">Context rot</text>
+    <text class="t-s" x="739" y="113" text-anchor="middle" style="font-size:13px">Accuracy falls as input grows;</text>
+    <text class="t-s" x="739" y="130" text-anchor="middle" style="font-size:13px">noise crowds out the evidence</text>
+
+    <!-- Connector into Context Engineering -->
+    <line x1="460" y1="154" x2="460" y2="180" class="flow" marker-end="url(#arr-brief)"/>
+
+    <!-- Band 2: Four Stages of Context Engineering -->
+    <rect class="zone-box" x="32" y="184" width="856" height="416" rx="12"/>
+    <text class="t-zone" x="50" y="208">CONTEXT ENGINEERING · FOUR STAGES THAT BUILD AND GUARD WHAT THE MODEL READS</text>
+
+    <!-- 1. Selection -->
+    <rect class="node-cyan" x="50" y="224" width="396" height="172" rx="10"/>
+    <text class="t-m-c" x="68" y="248">1 · SELECTION (§4–§5)</text>
+    <text class="t-b" x="68" y="269" style="font-size:15px">Gather only what answers the question</text>
+
+    <rect class="node-card" x="66" y="280" width="364" height="30" rx="6"/>
+    <text class="t-s" x="78" y="299" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Ingestion:</tspan> layout parsing + contextual prefaces</text>
+
+    <rect class="node-card" x="66" y="316" width="364" height="30" rx="6"/>
+    <text class="t-s" x="78" y="335" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Search:</tspan> hybrid keyword + vector + rerank + ACLs</text>
+
+    <rect class="node-card" x="66" y="352" width="364" height="30" rx="6"/>
+    <text class="t-s" x="78" y="371" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Stores:</tspan> SQL (totals) · Graph (links) · Cache (static)</text>
+
+    <!-- Arrow 1 -> 2 -->
+    <line x1="446" y1="310" x2="470" y2="310" class="flow" marker-end="url(#arr-brief)"/>
+
+    <!-- 2. Ordering -->
+    <rect class="node-violet" x="474" y="224" width="396" height="172" rx="10"/>
+    <text class="t-m-v" x="492" y="248">2 · ORDERING (§3–§4)</text>
+    <text class="t-b" x="492" y="269" style="font-size:15px">Lay out the prompt for cache &amp; attention</text>
+
+    <!-- Mini Prompt Layout Diagram inside Ordering -->
+    <rect class="node-card" x="490" y="284" width="122" height="68" rx="7"/>
+    <text class="t-b" x="551" y="305" text-anchor="middle" style="font-size:13px">Stable prefix</text>
+    <text class="t-s" x="551" y="323" text-anchor="middle" style="font-size:12px">rules &amp; ref</text>
+    <text class="t-m-v" x="551" y="341" text-anchor="middle" style="font-size:10.5px">CACHE REUSE</text>
+
+    <line x1="612" y1="318" x2="622" y2="318" class="flow"/>
+
+    <rect class="node-card" x="624" y="284" width="124" height="68" rx="7"/>
+    <text class="t-b" x="686" y="305" text-anchor="middle" style="font-size:13px">Top evidence</text>
+    <text class="t-s" x="686" y="323" text-anchor="middle" style="font-size:12px">start or end</text>
+    <text class="t-m-c" x="686" y="341" text-anchor="middle" style="font-size:10.5px">HIGH ATTENTION</text>
+
+    <line x1="748" y1="318" x2="758" y2="318" class="flow"/>
+
+    <rect class="node-card" x="760" y="284" width="94" height="68" rx="7"/>
+    <text class="t-b" x="807" y="305" text-anchor="middle" style="font-size:13px">Question</text>
+    <text class="t-s" x="807" y="323" text-anchor="middle" style="font-size:12px">placed last</text>
+    <text class="t-m-g" x="807" y="341" text-anchor="middle" style="font-size:10.5px">FINAL FOCUS</text>
+
+    <text class="t-s" x="672" y="376" text-anchor="middle" style="font-size:12px">Cached prefix first · best evidence at edges · query last</text>
+
+    <!-- Connector 2 -> 3 -->
+    <path d="M 672 396 L 672 406 L 248 406 L 248 413" class="flow" marker-end="url(#arr-brief)"/>
+
+    <!-- 3. Maintenance -->
+    <rect class="node-amber" x="50" y="416" width="396" height="168" rx="10"/>
+    <text class="t-m-c" x="68" y="440" style="fill:var(--amber)">3 · MAINTENANCE (§3 &amp; §6)</text>
+    <text class="t-b" x="68" y="461" style="font-size:15px">Keep multi-step runs focused</text>
+
+    <rect class="node-card" x="66" y="472" width="364" height="30" rx="6"/>
+    <text class="t-s" x="78" y="491" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Clear:</tspan> drop raw tool outputs once used</text>
+
+    <rect class="node-card" x="66" y="508" width="364" height="30" rx="6"/>
+    <text class="t-s" x="78" y="527" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Compact:</tspan> summarize long conversation histories</text>
+
+    <rect class="node-card" x="66" y="544" width="364" height="30" rx="6"/>
+    <text class="t-s" x="78" y="563" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Isolate:</tspan> run sub-agents separately; return briefs</text>
+
+    <!-- Arrow 3 -> 4 -->
+    <line x1="446" y1="500" x2="470" y2="500" class="flow" marker-end="url(#arr-brief)"/>
+
+    <!-- 4. Verification -->
+    <rect class="node-good" x="474" y="416" width="396" height="168" rx="10"/>
+    <text class="t-m-g" x="492" y="440">4 · VERIFICATION (§6–§8)</text>
+    <text class="t-b" x="492" y="461" style="font-size:15px">Close the loop in production</text>
+
+    <rect class="node-card" x="490" y="472" width="364" height="30" rx="6"/>
+    <text class="t-s" x="502" y="491" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Screen:</tspan> treat retrieved text as untrusted input</text>
+
+    <rect class="node-card" x="490" y="508" width="364" height="30" rx="6"/>
+    <text class="t-s" x="502" y="527" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Ground:</tspan> verify citations; decline if evidence is weak</text>
+
+    <rect class="node-card" x="490" y="544" width="364" height="30" rx="6"/>
+    <text class="t-s" x="502" y="563" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Gate:</tspan> evals split retrieval vs. generation failures</text>
+  </svg>
+  <div class="fig-caption">
+    <span>Visual map — The answer in brief: three constraints keep retrieval necessary with million-token windows, and four context-engineering stages decide what the model reads and verifies at each step.</span>
+    <div class="legend-items">
+      <span><i class="swatch-dot" style="background:var(--stop-soft);border-color:var(--stop)"></i> Constraints</span>
+      <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Selection</span>
+      <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Ordering</span>
+      <span><i class="swatch-dot" style="background:var(--amber-soft);border-color:var(--amber)"></i> Maintenance</span>
+      <span><i class="swatch-dot" style="background:var(--good-soft);border-color:var(--good)"></i> Verification</span>
+    </div>
+  </div>
+</div>
+
         <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
           <div class="nine-q-head">Quick Refresher · Core Retrieval &amp; Context Engineering Concepts</div>
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
