@@ -12,10 +12,10 @@
 <meta name="author" content="Eva Khmelinskaya">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Foundations for six essential AI system-design interview questions: earning enterprise trust around language models, choosing across the open and proprietary model spectrum, retail demand forecasting with realistic LLM boundaries, modern hybrid RAG combinations, building a lean domain-specific agent equipped with specialized capabilities and domain language, and how an LLM runs on a GPU.">
-<meta property="og:title" content="Six Foundational Questions in AI System Design">
+<meta property="og:title" content="AI System Design Interview Questions">
 <meta property="og:description" content="Six core AI system-design interview questions: opening black-box language models, navigating the full model spectrum, retail demand forecasting, modern RAG combinations, building a lean domain-specific agent with specialized capabilities and domain language, and GPU serving mechanics.">
 <meta property="og:type" content="article">
-<meta property="og:url" content="https://evekhm.github.io/all-about-agents/ep03_ai_architecture_field_questions.html">
+<meta property="og:url" content="https://evekhm.github.io/all-about-agents/ref/ai-interview-cheat-sheet.html">
 <title>All About Agents — Six-Question AI System Design Cheat Sheet</title>
 <style>
   :root,
@@ -868,7 +868,10 @@
 <header class="topbar">
   <a class="brand" id="brand-home-link" href="../index.html">All About Agents · Cheat Sheet</a>
   <nav class="navlinks">
-    <a class="home-link" id="home-link" href="../index.html#interview-label">← All Interview Episodes</a>
+    <a class="home-link" id="home-link" href="../ep03_foundational_questions.html">← Episode 03</a>
+    <a href="#fig-stack-map">System Map</a>
+    <a href="#qa-matrix">Q&amp;A Matrix</a>
+    <a href="#fig-quick-triggers">Quick Triggers</a>
     <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
   </nav>
 </header>
@@ -876,77 +879,188 @@
   <section class="hero">
     <div class="hero-card">
       <div class="hero-top">
-        <span class="eyebrow">Reference · AI System Design Interviews</span>
-        <h1>Six-Question Architectural Cheat Sheet</h1>
-        <p>One-page comparison matrix across Episode 03 (Questions 01–06), connecting the failure mode, foundational pattern, model role, and deterministic boundary for each topic.</p>
+        <span class="eyebrow"><a href="../index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="../ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03</a> · Reference</span>
+        <h1>Six-Question AI System Design Cheat Sheet</h1>
+        <p>Questions, concise answers, key architectural levers, and visual maps across all six foundational AI system-design topics.</p>
       </div>
     </div>
   </section>
-  <section class="sheet">
+
+  <section class="sheet" id="overview-map">
     <div class="sheet-b">
       <div class="post-prose">
-<div class="nine-q-wrap">
-        <div class="nine-q-head">Master Comparison Across Episode 03 (Questions 01–06)</div>
-        <div class="tbl-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Question</th>
-                <th>Primary Naive Failure Mode</th>
-                <th>Foundational Architectural Pattern</th>
-                <th>Scoped Model Responsibility</th>
-                <th>Deterministic Code / Human Boundary</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><b><a href="../ep03_q1_enterprise_llm_trust.html">Ep 03 · Q1 · Earning Customer Trust</a></b></td>
-                <td>Treating "black box" as one problem or overpromising interpretable weights</td>
-                <td>Diagnose 9 concerns → stay candid on weights → 7 system layers (A–G) + keep high-stakes decisions out of the model</td>
-                <td>Extract fields, draft with clickable citations, &amp; abstain when unsupported</td>
-                <td>Customer controls guardrails, pinned versions, SME eval gates, HITL sign-off, &amp; deterministic decision logic</td>
-              </tr>
-              <tr>
-                <td><b><a href="../ep03_q2_model_spectrum_economics.html">Ep 03 · Q2 · Open vs. Closed &amp; Spectrum</a></b></td>
-                <td>Paying frontier prices for easy turns or buying idle GPUs for spiky load</td>
-                <td>Constraint-first funnel (Residency/ZDR → Utilization TCO → Task Eval) + 2–3 tier router</td>
-                <td>Tier 1 SLMs triage/rerank; Tier 2 workhorses run 80%–85%; Tier 3/4 handle sovereign or hard reasoning</td>
-                <td>Static step routing first; cap session tiers at 2–3 to protect KV prefix cache; track cost per resolved task</td>
-              </tr>
-              <tr>
-                <td><b><a href="../ep03_q3_retail_demand_forecasting.html">Ep 03 · Q3 · Retail Demand Forecasting</a></b></td>
-                <td>Training on stockout zeros; asking text LLMs to predict raw SKU numbers</td>
-                <td>Uncensor inventory zeros → LightGBM + TimesFM (<code>AI.FORECAST</code>) + Count ensemble → MinT quantiles</td>
-                <td>Upstream promo/photo feature extraction, planner copilot, &amp; bounded shock proposals</td>
-                <td>Numerical core computes <code>P10/P50/P90</code> lead-time quantiles; backtest gate drops noisy LLM features</td>
-              </tr>
-              <tr>
-                <td><b><a href="../ep03_q4_modern_rag_pairings.html">Ep 03 · Q4 · Retrieval &amp; Context Engineering</a></b></td>
-                <td>500-token chunks sever table headers, miss SKU codes, &amp; leak stale docs</td>
-                <td>Structural parsing + Contextual Retrieval + ACL pre-filter + BM25/Dense RRF + Reranker + Hydration</td>
-                <td>Decompose compound queries, synthesize hydrated whole sections, &amp; cite verified spans</td>
-                <td>SQL owns counts/ledgers; graphs walk citations &amp; entity hops; metadata marks superseded docs</td>
-              </tr>
-              <tr>
-                <td><b><a href="../ep03_q5_domain_specific_agent.html">Ep 03 · Q5 · Domain-Specific Agent</a></b></td>
-                <td>Generic chat agents miss domain Defined Terms, sever cross-references, &amp; guess across conflicts</td>
-                <td>1 domain-specific agent equipped with compiled RAG, <code>SKILL.md</code> + Glossary, MCP DB tool, &amp; code verifier</td>
-                <td>Single Domain Agent evaluates hydrated sections + <code>&lt;defined_terms&gt;</code> &amp; quotes governing text before status</td>
-                <td>Code injects glossary, checks verbatim quotes &amp; unresolved refs, enforces <code>Statute &gt; SOW &gt; MSA</code> precedence, logs audit record, &amp; escalates equal-tier conflicts</td>
-              </tr>
-              <tr>
-                <td><b><a href="../ep03_q6_llm_gpu_serving_mechanics.html">Ep 03 · Q6 · How an LLM Runs on a GPU</a></b></td>
-                <td>Sizing GPUs by TFLOPS and parameter count while ignoring HBM bandwidth and per-user KV cache</td>
-                <td>Roofline (<code>295 FLOPs/byte</code> ridge) → 4 VRAM pools (weights, KV, activations, runtime) → FP8/INT4 quantization → PagedAttention + continuous batching + TP</td>
-                <td>Prefill runs the prompt as one compute-limited pass; decode emits one token per weight read (bandwidth-limited), sharing weights across users while each keeps a private KV cache</td>
-                <td>Serving engine caps VRAM share, <code>max_model_len</code>, and <code>max_num_seqs</code>, queues or preempts when KV blocks run out, and sizes TP to divide the attention-head count</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="diagram-frame" id="fig-stack-map">
+          <svg viewBox="0 0 920 436" role="img" aria-label="How the six AI system-design questions fit into one stack: GPU serving mechanics (Q6) at the base, model spectrum and routing (Q2) above it, retail demand forecasting (Q3) and retrieval and context engineering (Q4) as specialized workload patterns, lean domain-specific agent (Q5) on top, and enterprise LLM trust (Q1) wrapping the entire system">
+            <defs>
+              <marker id="arr-cs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" style="fill:var(--ink)"/>
+              </marker>
+            </defs>
+
+            <rect x="14" y="14" width="892" height="408" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
+
+            <!-- Top Cross-Cutting Trust Layer: Q1 -->
+            <rect class="node-good" x="34" y="30" width="852" height="68" rx="10"/>
+            <text class="t-m-g" x="52" y="53">Q1 · ENTERPRISE LLM TRUST (CROSS-CUTTING WRAPPER)</text>
+            <text class="t-b" x="52" y="75" style="font-size:14.5px">Leave weights opaque; make everything around the model checkable</text>
+            <text class="t-s" x="868" y="75" text-anchor="end" style="font-size:12.5px">7 layers (A–G) · Model reads, code decides</text>
+
+            <!-- Arrow down/up connector -->
+            <line x1="460" y1="98" x2="460" y2="114" class="flow"/>
+
+            <!-- Layer 4: Q5 Lean Domain-Specific Agent -->
+            <rect class="node-violet" x="34" y="114" width="852" height="68" rx="10"/>
+            <text class="t-m-v" x="52" y="137">Q5 · LEAN DOMAIN-SPECIFIC AGENT (WORKFLOW SPINE)</text>
+            <text class="t-b" x="52" y="159" style="font-size:14.5px">One Policy Agent inside deterministic code for rules, terms &amp; conflicts</text>
+            <text class="t-s" x="868" y="159" text-anchor="end" style="font-size:12.5px">Compiled RAG · &lt;defined_terms&gt; · Statute &gt; SOW &gt; MSA</text>
+
+            <line x1="242" y1="182" x2="242" y2="198" class="flow"/>
+            <line x1="678" y1="182" x2="678" y2="198" class="flow"/>
+
+            <!-- Layer 3: Q3 (Left) & Q4 (Right) -->
+            <rect class="node-amber" x="34" y="198" width="416" height="84" rx="10"/>
+            <text class="t-m-c" x="52" y="221" style="fill:var(--amber)">Q3 · RETAIL DEMAND FORECASTING</text>
+            <text class="t-b" x="52" y="243" style="font-size:14px">Numerical ensemble core + 3 LLM sidecars</text>
+            <text class="t-s" x="52" y="264" style="font-size:12.5px">Uncensor stockouts · LightGBM / TimesFM / Count · MinT</text>
+
+            <rect class="node-cyan" x="470" y="198" width="416" height="84" rx="10"/>
+            <text class="t-m-c" x="488" y="221">Q4 · RETRIEVAL &amp; CONTEXT ENGINEERING</text>
+            <text class="t-b" x="488" y="243" style="font-size:14px">1M+ windows still need RAG (3 limits)</text>
+            <text class="t-s" x="488" y="264" style="font-size:12.5px">Select · Order · Maintain · Verify across Search, SQL &amp; Graph</text>
+
+            <line x1="242" y1="282" x2="242" y2="298" class="flow"/>
+            <line x1="678" y1="282" x2="678" y2="298" class="flow"/>
+
+            <!-- Layer 2: Q2 Model Spectrum & Economics -->
+            <rect class="node-card" x="34" y="298" width="852" height="50" rx="9"/>
+            <text class="t-m-c" x="52" y="319">Q2 · MODEL SPECTRUM &amp; ECONOMICS</text>
+            <text class="t-s" x="52" y="338" style="font-size:12.8px;fill:var(--ink)">3 sequential gates: Hard constraints → Serving physics &amp; TCO → Task evals · 5-tier spectrum + hybrid router</text>
+
+            <line x1="460" y1="348" x2="460" y2="362" class="flow"/>
+
+            <!-- Layer 1 (Base): Q6 GPU Serving Mechanics -->
+            <rect class="node-bad" x="34" y="362" width="852" height="48" rx="9"/>
+            <text class="t-m-r" x="52" y="382">Q6 · GPU SERVING MECHANICS (HARDWARE FOUNDATION)</text>
+            <text class="t-s" x="52" y="401" style="font-size:12.8px;fill:var(--ink)">HBM bandwidth (3.35 TB/s) · 295 FLOPs/byte ridge · FP8/INT4 · KV cache &amp; prompt prefix caching · 4x–8x output cost</text>
+          </svg>
+          <div class="fig-caption">
+            <span>Figure 1 — How the six questions stack into one architecture: hardware physics (Q6) drives model economics (Q2), which powers forecasting (Q3) and context engineering (Q4), orchestrated by a lean domain agent (Q5) inside enterprise trust controls (Q1).</span>
+          </div>
         </div>
-      </div>
+
+        <div class="nine-q-wrap" id="qa-matrix" style="margin-top:22px;">
+          <div class="nine-q-head">Questions &amp; Answers — Six Foundational AI System Design Topics</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:15%">Topic</th>
+                  <th style="width:21%">The Interview Question</th>
+                  <th style="width:26%">Core Answer</th>
+                  <th style="width:22%">Key Architecture &amp; Levers</th>
+                  <th style="width:16%">Watch Out For</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b><a href="../ep03_q1_enterprise_llm_trust.html">Q1 · Enterprise LLM Trust</a></b></td>
+                  <td>How far can we see into why a model answered as it did, and how do we make a black-box LLM trustworthy and auditable?</td>
+                  <td>Weights stay opaque for both APIs and open weights; thought summaries condense and raw traces omit causes. Make everything around the model checkable, and for high-stakes decisions let the model read and let code decide.</td>
+                  <td>7 system layers (<code>A</code>–<code>G</code>): governed data, clickable citations, deterministic business rules, pinned versions, SME eval gates, human sign-off, and full audit logs.</td>
+                  <td>Treating "black box" as one problem or promising weight-level proof to regulators.</td>
+                </tr>
+                <tr>
+                  <td><b><a href="../ep03_q2_model_spectrum_economics.html">Q2 · Model Spectrum &amp; Economics</a></b></td>
+                  <td>Open-weight self-hosted vs. proprietary API, and which model tier should run each part of a workload?</td>
+                  <td>Narrow options through three gates: hard constraints first, serving physics and utilization TCO second, empirical task evals third. Most systems route 80%–85% to a managed workhorse and reserve classical ML, open weights, or frontier tiers for specialized steps.</td>
+                  <td>5-tier spectrum (classical ML → frontier); <code>50%–65%</code> GPU break-even utilization; cost per resolved task; 2–3 tier router protecting prefix caches.</td>
+                  <td>Paying frontier prices for routine steps, or renting 24/7 GPUs for business-hours traffic.</td>
+                </tr>
+                <tr>
+                  <td><b><a href="../ep03_q3_retail_demand_forecasting.html">Q3 · Retail Demand Forecasting</a></b></td>
+                  <td>Can an LLM forecast store-level SKU demand, or how does production retail forecasting work?</td>
+                  <td>Keep text LLMs off raw numerical time series. Uncensor stockout zeros first, compute reconciled lead-time quantiles with specialized numerical models, and scope LLMs to three backtest-gated sidecars.</td>
+                  <td>LightGBM/XGBoost (dense SKUs) + TimesFM via BigQuery <code>AI.FORECAST</code> (cold-start) + count/hurdle models (tail) + MinT quantiles; LLM sidecars for features, shock cards, and SHAP copilot.</td>
+                  <td>Training on stockout zeros as true zero demand, or shipping unvalidated LLM forecasts.</td>
+                </tr>
+                <tr>
+                  <td><b><a href="../ep03_q4_modern_rag_pairings.html">Q4 · Retrieval &amp; Context Engineering</a></b></td>
+                  <td>With 1M+ token context windows, does retrieval remain necessary, and how should context be selected, ordered, and maintained?</td>
+                  <td>Retrieval stays necessary because three limits hold: corpus size &amp; ACLs, per-token cost &amp; prefill latency, and context rot. Build context in four stages: Selection, Ordering, Maintenance, and Verification.</td>
+                  <td>Layout parsing + contextual prefaces; hybrid BM25/vector + RRF + rerank + in-index ACLs; SQL &amp; graph pairings; cached prefix first, best evidence at edges, query last; tool clearing, compaction, sub-agent isolation; grounding &amp; split evals.</td>
+                  <td>Dumping huge uncached corpora into the prompt, or using fixed 500-token chunks that break tables and leak stale docs.</td>
+                </tr>
+                <tr>
+                  <td><b><a href="../ep03_q5_domain_specific_agent.html">Q5 · Lean Domain-Specific Agent</a></b></td>
+                  <td>How do you build one lean agent that handles domain terminology, cross-references, and conflicting rules reliably?</td>
+                  <td>Keep one Policy LLM Agent inside a deterministic workflow spine and move document structure, terminology, and conflict precedence into code, escalating edge cases to human reviewers.</td>
+                  <td>Offline compiled sections + 1-hop cross-refs + Defined-Terms glossary; runtime <code>&lt;defined_terms&gt;</code> &amp; tenant DB injection; verbatim quote checks; <code>Statute &gt; SOW &gt; MSA &gt; Global</code> in code; human escalation on equal-tier conflicts.</td>
+                  <td>Spawning a multi-agent chat swarm when deterministic preprocessing and code precedence solve the actual failure modes.</td>
+                </tr>
+                <tr>
+                  <td><b><a href="../ep03_q6_llm_gpu_serving_mechanics.html">Q6 · How an LLM Runs on a GPU</a></b></td>
+                  <td>Why do output tokens cost 4x–8x more than input tokens, why does prompt caching cut cost, and how does GPU serving work?</td>
+                  <td>Per-token math is identical, but prefill reads weights once for the whole prompt (compute-bound) while decode drags full weights and private per-user KV caches across HBM one token at a time (bandwidth-bound). Prompt caching skips prefill by reusing KV blocks for shared prefixes.</td>
+                  <td><code>80 GB</code> HBM3 (<code>3.35 TB/s</code>) vs. <code>~80 MB</code> SRAM; <code>295 FLOPs/byte</code> ridge; <code>FP8</code>/<code>INT4</code> quantization (<code>9x–12x</code> concurrency); 4 VRAM pools; PagedAttention, continuous batching, prefix caching, and Tensor Parallelism.</td>
+                  <td>Sizing GPUs from TFLOPS and parameter count alone while ignoring HBM bandwidth and linear per-user KV cache growth.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="diagram-frame" id="fig-quick-triggers" style="margin-top:22px;">
+          <svg viewBox="0 0 920 274" role="img" aria-label="Quick interview cue map: matching six common interviewer cues to the opening framing for Q1 through Q6">
+            <rect x="14" y="14" width="892" height="246" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
+            <text class="t-zone" x="34" y="42">INTERVIEW CUE → OPENING FRAME (WHAT TO LEAD WITH IN THE FIRST 30 SECONDS)</text>
+
+            <!-- Row 1: Q1, Q2, Q3 -->
+            <rect class="node-good" x="34" y="56" width="272" height="86" rx="9"/>
+            <text class="t-m-g" x="48" y="76">Q1 · "IT'S A BLACK BOX"</text>
+            <text class="t-b" x="48" y="98" style="font-size:13.8px">Model reads, code decides</text>
+            <text class="t-s" x="48" y="117" style="font-size:12px">Split 9 concerns → 7 checkable layers</text>
+            <text class="t-s" x="48" y="133" style="font-size:12px">Citations + rules + HITL + audit log</text>
+
+            <rect class="node-cyan" x="324" y="56" width="272" height="86" rx="9"/>
+            <text class="t-m-c" x="338" y="76">Q2 · "OPEN VS. PROPRIETARY?"</text>
+            <text class="t-b" x="338" y="98" style="font-size:13.8px">3 sequential gates + router</text>
+            <text class="t-s" x="338" y="117" style="font-size:12px">1. Hard constraints · 2. Physics &amp; TCO</text>
+            <text class="t-s" x="338" y="133" style="font-size:12px">3. Golden evals · Cost per resolved task</text>
+
+            <rect class="node-amber" x="614" y="56" width="272" height="86" rx="9"/>
+            <text class="t-m-c" x="628" y="76" style="fill:var(--amber)">Q3 · "LLM FOR FORECASTING?"</text>
+            <text class="t-b" x="628" y="98" style="font-size:13.8px">Numerical core + 3 sidecars</text>
+            <text class="t-s" x="628" y="117" style="font-size:12px">Uncensor stockouts → MinT quantiles</text>
+            <text class="t-s" x="628" y="133" style="font-size:12px">LLMs only for features, shocks, copilot</text>
+
+            <!-- Row 2: Q4, Q5, Q6 -->
+            <rect class="node-cyan" x="34" y="158" width="272" height="86" rx="9"/>
+            <text class="t-m-c" x="48" y="178">Q4 · "1M WINDOW = NO RAG?"</text>
+            <text class="t-b" x="48" y="200" style="font-size:13.8px">3 limits + 4 context stages</text>
+            <text class="t-s" x="48" y="219" style="font-size:12px">Size/ACLs, cost/prefill, context rot</text>
+            <text class="t-s" x="48" y="235" style="font-size:12px">Select · Order · Maintain · Verify</text>
+
+            <rect class="node-violet" x="324" y="158" width="272" height="86" rx="9"/>
+            <text class="t-m-v" x="338" y="178">Q5 · "COMPLEX POLICY AGENT"</text>
+            <text class="t-b" x="338" y="200" style="font-size:13.8px">1 lean agent + code spine</text>
+            <text class="t-s" x="338" y="219" style="font-size:12px">Compile sections, refs &amp; glossary offline</text>
+            <text class="t-s" x="338" y="235" style="font-size:12px">Quotes first · Statute &gt; SOW &gt; MSA</text>
+
+            <rect class="node-bad" x="614" y="158" width="272" height="86" rx="9"/>
+            <text class="t-m-r" x="628" y="178">Q6 · "WHY 4X–8X OUTPUT COST?"</text>
+            <text class="t-b" x="628" y="200" style="font-size:13.8px">Compute prefill vs. HBM decode</text>
+            <text class="t-s" x="628" y="219" style="font-size:12px">Per-user KV cache + 295 FLOPs/byte</text>
+            <text class="t-s" x="628" y="235" style="font-size:12px">FP8/INT4 + PagedAttn + Prefix cache</text>
+          </svg>
+          <div class="fig-caption">
+            <span>Figure 2 — 30-second opening cues: recognize the prompt, state the core architectural rule first, and then unpack the levers in the table above.</span>
+          </div>
+        </div>
+
         <div class="back-home">
-          <a href="https://evekhm.github.io/all-about-agents/#interview-label">← All About Agents · AI System Design Interviews</a>
+          <a href="https://evekhm.github.io/all-about-agents/ep03_foundational_questions.html">← Episode 03 · AI System Design Interview Questions</a>
+          &nbsp;·&nbsp;
+          <a href="https://evekhm.github.io/all-about-agents/">All About Agents Home</a>
         </div>
       </div>
     </div>
