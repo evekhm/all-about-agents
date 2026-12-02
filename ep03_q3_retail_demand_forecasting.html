@@ -862,6 +862,44 @@
     #cheatsheet .nine-q-head { padding-bottom: 5px; margin-bottom: 5px; font-size: 10px; }
     #references { break-before: auto !important; }
   }
+  /* ---- Phone layout: compact sticky header + swipeable nav strip ---- */
+  @media screen and (max-width: 720px) {
+    .topbar {
+      position: sticky;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px 0 8px 14px;
+    }
+    .brand {
+      font-size: 10.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+      padding-right: 14px;
+    }
+    .navlinks {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      padding-right: 14px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+      mask-image: linear-gradient(to right, #000 85%, transparent);
+    }
+    .navlinks::-webkit-scrollbar { display: none; }
+    .navlinks a, .theme-btn { white-space: nowrap; flex-shrink: 0; padding: 6px 10px; }
+    .theme-btn .theme-label { display: none; }
+    html { scroll-padding-top: 84px; }
+
+    .app { padding: 16px 10px 48px; }
+    .sheet-b { padding: 18px 16px; }
+    .sheet-h { padding: 16px; }
+    .hero h1 { font-size: 28px; line-height: 1.2; margin: 10px 0 12px; }
+    .post-prose { font-size: 16px; line-height: 1.7; }
+  }
   </style>
 </head>
 <body>
@@ -877,7 +915,7 @@
     <a href="#sec-4">Summary</a>
     <a href="#sec-followups">Follow-Up Questions</a>
     <a href="#references">References</a>
-    <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-icon">◑</span><span class="theme-label"> Switch to Dark Mode</span></button>
   </nav>
 </header>
 
@@ -1254,7 +1292,10 @@ document.getElementById("theme-toggle").addEventListener("click", function() {
   const current = root.getAttribute("data-theme") || "light";
   const next = current === "light" ? "dark" : "light";
   root.setAttribute("data-theme", next);
-  this.textContent = next === "light" ? "◑ Switch to Dark Mode" : "◐ Switch to Light Mode";
+  const toDark = next === "light";
+  this.querySelector(".theme-icon").textContent = toDark ? "◑" : "◐";
+  this.querySelector(".theme-label").textContent = toDark ? " Switch to Dark Mode" : " Switch to Light Mode";
+  this.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 });
 </script>
 </body>

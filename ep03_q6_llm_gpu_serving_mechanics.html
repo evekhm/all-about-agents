@@ -882,6 +882,119 @@
   .cs-card li { margin-bottom: 4px; }
   .cs-traj { margin-top: 12px; padding: 12px 16px; border-radius: 9px; border: 1.5px solid var(--cyan); background: var(--cyan-soft); font-size: 13.5px; line-height: 1.5; }
   .cs-traj strong { color: var(--cyan); }
+
+  /* ---- Phone layout: compact sticky header + swipeable nav strip ---- */
+  @media screen and (max-width: 720px) {
+    .topbar {
+      position: sticky;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px 0 8px 14px;
+    }
+    .brand {
+      font-size: 10.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+      padding-right: 14px;
+    }
+    .navlinks {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      padding-right: 14px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+      mask-image: linear-gradient(to right, #000 85%, transparent);
+    }
+    .navlinks::-webkit-scrollbar { display: none; }
+    .navlinks a, .theme-btn { white-space: nowrap; flex-shrink: 0; padding: 6px 10px; }
+    .theme-btn .theme-label { display: none; }
+    html { scroll-padding-top: 84px; }
+
+    .app { padding: 16px 10px 48px; }
+    .sheet-b { padding: 18px 16px; }
+    .sheet-h { padding: 16px; }
+    .hero h1 { font-size: 28px; line-height: 1.2; margin: 10px 0 12px; }
+    .post-prose { font-size: 16px; line-height: 1.7; }
+  }
+
+  /* ---- Refresher: GPU memory hierarchy ladder ---- */
+  .mem-ladder { margin: 14px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .mem-tier { display: grid; grid-template-columns: 1.1fr 0.8fr 0.9fr 1.6fr; gap: 10px; align-items: center;
+    padding: 9px 14px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--panel); font-size: 13px; line-height: 1.4; }
+  .mem-tier .mt-name { font-weight: 700; color: var(--ink); }
+  .mem-tier .mt-name small { display: block; font-weight: 500; color: var(--dim); font-size: 11.5px; }
+  .mem-tier .mt-size, .mem-tier .mt-speed { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+  .mem-tier .mt-size { color: var(--violet); }
+  .mem-tier .mt-speed { color: var(--good); }
+  .mem-tier .mt-what { color: var(--muted); }
+  .mem-tier.t-compute { width: 52%; border-color: var(--amber); background: var(--amber-soft); }
+  .mem-tier.t-sram   { width: 64%; border-color: var(--cyan); background: var(--cyan-soft); }
+  .mem-tier.t-l2     { width: 76%; border-color: var(--cyan); }
+  .mem-tier.t-hbm    { width: 88%; border-color: var(--warn); background: var(--warn-soft); }
+  .mem-tier.t-host   { width: 100%; border-style: dashed; }
+  .mem-tier.t-compute { grid-template-columns: 1fr; text-align: center; }
+  .mem-link { font-family: var(--mono); font-size: 11px; color: var(--dim); padding: 3px 0; text-align: center; }
+  .mem-link b { color: var(--warn); }
+  .mem-axis { display: flex; justify-content: space-between; width: 100%; font-family: var(--mono); font-size: 11px; color: var(--dim); margin-bottom: 6px; }
+  @media screen and (max-width: 720px) {
+    .mem-tier, .mem-tier.t-compute, .mem-tier.t-sram, .mem-tier.t-l2, .mem-tier.t-hbm, .mem-tier.t-host { width: 100%; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+    .mem-tier .mt-name, .mem-tier .mt-what { grid-column: 1 / -1; }
+    .mem-tier.t-compute { grid-template-columns: 1fr; }
+  }
+  .mem-cap { margin: 10px 0 14px; display: flex; gap: 10px; align-items: baseline; font-size: 13px; color: var(--muted); }
+  .mem-cap .badge { font-family: var(--mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--cyan); background: var(--cyan-soft); border: 1px solid color-mix(in srgb, var(--cyan) 30%, transparent); padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+  @media print { .mem-ladder { break-inside: avoid; } }
+
+  /* ---- Prefill vs decode simulator ---- */
+  .sim { background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 12px; padding: 18px; margin: 20px 0 6px; font-size: 14px; }
+  .sim-seg { display: flex; gap: 8px; margin-bottom: 12px; }
+  .sim-seg button { flex: 1; font-family: var(--mono); font-size: 12.5px; padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
+  .sim-seg button.on { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-soft); font-weight: 700; }
+  .sim-ctl { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+  .sim-ctl label { min-width: 120px; color: var(--muted); font-size: 13.5px; }
+  .sim-ctl input { flex: 1; accent-color: var(--cyan); }
+  .sim-ctl output { min-width: 60px; text-align: right; font-family: var(--mono); font-weight: 700; }
+  .sim-path { display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: center; gap: 0; margin: 14px 0 10px; }
+  .sim-box { border: 1.5px solid; border-radius: 10px; padding: 10px; text-align: center; background: var(--panel); }
+  .sim-box b { display: block; font-size: 14px; }
+  .sim-box span { font-family: var(--mono); font-size: 12px; }
+  .sim-box.hbm { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
+  .sim-box.tc { border-color: var(--good); background: var(--good-soft); color: var(--good); }
+  .sim-pipe { position: relative; height: 14px; border: 1.5px solid var(--warn); border-left: 0; border-right: 0; overflow: hidden; }
+  .sim-pipe i { position: absolute; top: 3px; left: -8px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+  .sim-pipe-lab { text-align: center; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 4px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .sim-pipe i { animation: simflow 1.2s linear infinite; }
+    .sim-pipe i:nth-child(2) { animation-delay: .4s; } .sim-pipe i:nth-child(3) { animation-delay: .8s; }
+    @keyframes simflow { from { left: -8px; } to { left: 100%; } }
+  }
+  .sim-bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: var(--panel-3); border: 1px solid var(--line-2); }
+  .sim-bar .m { background: var(--warn); } .sim-bar .c { background: var(--good); }
+  .sim-legend { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin: 6px 0 12px; }
+  .sim-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .sim-stat { background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; }
+  .sim-stat small { display: block; color: var(--muted); font-size: 11.5px; }
+  .sim-stat b { font-family: var(--mono); font-size: 17px; }
+  .sim-msg { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid var(--cyan); background: var(--cyan-soft); border-radius: 0 8px 8px 0; font-size: 14.5px; line-height: 1.55; }
+  .sim p.sim-msg { margin: 12px 0 0; }
+  .sim-note { margin: 10px 0 0; font-size: 12px; color: var(--dim); }
+  @media screen and (max-width: 720px) {
+    .sim { padding: 14px 12px; }
+    .sim-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .sim-box { padding: 8px 6px; } .sim-box b { font-size: 12.5px; } .sim-box span { font-size: 11px; }
+    .sim-path { grid-template-columns: 1fr 0.8fr 1fr; }
+    .sim-ctl label { min-width: 0; flex-basis: 100%; }
+    .sim-ctl { flex-wrap: wrap; gap: 4px 12px; }
+  }
+  .takeaway-card { margin: 22px auto 8px; max-width: 560px; text-align: center; }
+  .takeaway-card img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
+  .takeaway-card p { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+  @media print { .sim { break-inside: avoid; } .sim-seg, .sim-ctl input { display: none; } }
   </style>
 </head>
 <body>
@@ -897,8 +1010,9 @@
     <a href="#sec-4">Roofline</a>
     <a href="#sec-5">1→100 Users</a>
     <a href="#sec-6">4x–8x Math</a>
+    <a href="#simulator">Simulator</a>
     <a href="#references">References</a>
-    <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-icon">◑</span><span class="theme-label"> Switch to Dark Mode</span></button>
   </nav>
 </header>
 
@@ -950,9 +1064,28 @@
         <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
           <div class="nine-q-head">Quick Refresher · Core GPU Hardware &amp; LLM Serving Terms</div>
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
-            <p style="margin:0 0 8px;">Every diagram and formula in this walkthrough anchors on seven hardware fundamentals (using the <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">NVIDIA H100 SXM5</a> as our reference GPU):</p>
+            <p style="margin:0 0 8px;">Every diagram and formula in this walkthrough anchors on eight hardware fundamentals (using the <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">NVIDIA H100 SXM5</a> as our reference GPU):</p>
             <ul style="margin:0;padding-left:20px;">
-              <li><strong>HBM3 Warehouse vs. On-Chip SRAM:</strong> <code>80 GB</code> of high-capacity HBM3 memory (<code>3.35 TB/s</code>) stores weights and KV cache, feeding tiny ultra-fast on-chip SRAM (<code>~50 MB</code>) right next to the Tensor Cores.</li>
+              <li><strong>HBM (High Bandwidth Memory):</strong> The GPU's main memory—what spec sheets call &ldquo;VRAM&rdquo; or &ldquo;GPU memory.&rdquo; Instead of separate chips spread across a circuit board, HBM stacks several DRAM dies vertically and places the stacks on the same package as the GPU chip, connected through a very wide bus (<code>5,120</code> bits on the H100, versus <code>192</code> bits for the GDDR6 on an L4). That width is what buys the bandwidth: the H100's <code>80 GB</code> of HBM3 moves <code>3.35 TB/s</code>, about <code>11x</code> the L4's <code>~300 GB/s</code>. HBM is huge and fast by normal standards, but it does no math—everything must be copied out of it to be computed on.</li>
+              <li><strong>The GPU Memory Hierarchy:</strong> When we say data moves &ldquo;across the hierarchy,&rdquo; we mean the ladder below. Each step up is smaller and faster; each step down is bigger and slower. Tensor Cores can only work on data that has climbed to the top, so every weight and every KV-cache entry makes the trip from HBM up into on-chip SRAM, over and over. The trip up from HBM is the bottleneck this whole article is about.</li>
+            </ul>
+            <div class="mem-ladder" id="fig-hierarchy" role="img" aria-label="GPU memory hierarchy on an NVIDIA H100 SXM5: Tensor Cores at the top, then on-chip SRAM, L2 cache, HBM3, and host CPU memory at the bottom.">
+              <div class="mem-axis"><span>▲ smaller · faster · closer to the math</span><span>bigger · slower ▼</span></div>
+              <div class="mem-tier t-compute"><div class="mt-name">Tensor Cores <small>Where the math happens: 989 TFLOPS dense BF16 · stores nothing</small></div></div>
+              <div class="mem-link">reads operands straight from SRAM / registers</div>
+              <div class="mem-tier t-sram"><div class="mt-name">On-chip SRAM <small>Registers + L1 / shared memory, inside each of 132 SMs</small></div><div class="mt-size">~33 MB total</div><div class="mt-speed">&gt;20 TB/s</div><div class="mt-what">The tiles being multiplied right now (FlashAttention keeps its scores here)</div></div>
+              <div class="mem-link">on-chip</div>
+              <div class="mem-tier t-l2"><div class="mt-name">L2 cache <small>On-chip, shared by all SMs</small></div><div class="mt-size">50 MB</div><div class="mt-speed">faster than HBM</div><div class="mt-what">Recently used data, staged on its way up from HBM</div></div>
+              <div class="mem-link"><b>◆ the memory bus — the bottleneck</b></div>
+              <div class="mem-tier t-hbm"><div class="mt-name">HBM3 (&ldquo;VRAM&rdquo;) <small>Stacked DRAM on the GPU package</small></div><div class="mt-size">80 GB</div><div class="mt-speed">3.35 TB/s</div><div class="mt-what">Model weights, embedding table, KV cache, activations</div></div>
+              <div class="mem-link">PCIe Gen5 to the CPU (~64 GB/s each way) · NVLink to other GPUs (900 GB/s)</div>
+              <div class="mem-tier t-host"><div class="mt-name">Host CPU RAM &amp; disk <small>Off the GPU entirely</small></div><div class="mt-size">100s of GB – TBs</div><div class="mt-speed">~64 GB/s</div><div class="mt-what">Model files before loading, tokenizer, offloaded KV cache</div></div>
+            </div>
+            <div class="diagram-cap mem-cap">
+              <span class="badge">Refresher</span>
+              <span>The GPU memory hierarchy on an NVIDIA H100 SXM5. Decode is slow because each new token drags the full weights up from HBM across the memory bus.</span>
+            </div>
+            <ul style="margin:10px 0 0;padding-left:20px;">
               <li><strong>Ridge Point (<code>295 FLOPs/byte</code>):</strong> The ratio of peak compute (<code>989 TFLOPS</code>) to memory bandwidth (<code>3.35 TB/s</code>); kernels below this ratio wait on HBM bytes.</li>
               <li><strong>Numerical Precision (<code>FP32</code> / <code>BF16</code> / <code>FP8</code> / <code>INT4</code>):</strong> Bytes per stored weight (<code>4 B</code>, <code>2 B</code>, <code>1 B</code>, <code>~0.55 B</code>); lower precision shrinks VRAM footprint and multiplies decode speed and concurrency.</li>
               <li><strong>4 VRAM Pools &amp; KV Cache:</strong> GPU memory holds static model weights, dynamic per-user Key/Value attention cache, transient activation buffers, and CUDA/NCCL runtime context.</li>
@@ -1627,6 +1760,31 @@
   </div>
 </div>
 
+
+        <h3 id="simulator">Try It: Prefill vs. Decode on One H100</h3>
+        <p>Figure 7 shows the gap for a 70B model on four GPUs. To feel the same physics yourself, here is a smaller setup that fits on one H100: an 8B model in <code>BF16</code> (<code>16 GB</code> of weights). Start with decode at one user, then raise the number of users, then switch to prefill.</p>
+        <div class="sim" id="sim">
+          <div class="sim-seg"><button type="button" id="simDec" class="on">Decode (writing the answer)</button><button type="button" id="simPre">Prefill (reading the prompt)</button></div>
+          <div class="sim-ctl" id="simRowB"><label for="simB">Users at once</label><input type="range" id="simB" min="1" max="200" step="1" value="1"><output id="simBo">1</output></div>
+          <div class="sim-ctl"><label for="simC" id="simCL">Context per user</label><input type="range" id="simC" min="256" max="8192" step="256" value="2048"><output id="simCo">2,048</output></div>
+          <div class="sim-path" aria-hidden="true">
+            <div class="sim-box hbm"><b>HBM · 80 GB</b><span id="simHbm">16 GB read</span></div>
+            <div><div class="sim-pipe" id="simPipe"><i></i><i></i><i></i></div><div class="sim-pipe-lab">3.35 TB/s bus</div></div>
+            <div class="sim-box tc"><b>Tensor Cores</b><span id="simTc">0% busy</span></div>
+          </div>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:6px;">Time for one step: <b id="simStep" style="color:var(--ink);font-family:var(--mono)"></b></div>
+          <div class="sim-bar"><div class="m" id="simBm"></div><div class="c" id="simBc"></div></div>
+          <div class="sim-legend"><span style="color:var(--warn)">■</span> waiting on HBM bytes &nbsp; <span style="color:var(--good)">■</span> doing math</div>
+          <div class="sim-stats">
+            <div class="sim-stat"><small>Tokens / second</small><b id="simTps"></b></div>
+            <div class="sim-stat"><small>GPU time per token</small><b id="simPtt"></b></div>
+            <div class="sim-stat"><small>FLOPs per byte</small><b id="simAi"></b></div>
+            <div class="sim-stat"><small>Bound by</small><b id="simBnd"></b></div>
+          </div>
+          <p class="sim-msg" id="simMsg" aria-live="polite"></p>
+          <p class="sim-note">Simplified model: Llama-3-8B-class weights in BF16 (<code>16 GB</code>), KV cache of <code>128 KB</code> per token, ideal peak bandwidth and compute, attention math and kernel overheads ignored. Ridge point = <code>295 FLOPs/byte</code>. Real systems land below these numbers, but the shape of the result is the same.</p>
+        </div>
+
         <h3>Common GPU Serving Pitfalls</h3>
         <div class="nine-q-wrap">
           <div class="nine-q-head">Table 4 · Common Architecture Mistakes and Hardware Corrections</div>
@@ -1668,6 +1826,13 @@
           <li><a href="https://bbycroft.net/llm" target="_blank" rel="noopener"><strong>Brendan Bycroft — 3D LLM Visualization:</strong></a> Interactive 3D walkthrough of tokenization, embedding lookup, self-attention K/Q/V projections, and next-token probabilities.</li>
           <li><a href="https://www.3blue1brown.com/lessons/gpt" target="_blank" rel="noopener"><strong>3Blue1Brown — Visual Intro to Transformers:</strong></a> Intuitive visual explanation of embeddings, attention matrices, and how weights transform token vectors layer by layer.</li>
         </ul>
+
+        <h3 id="takeaway">Takeaway Card</h3>
+        <figure class="takeaway-card">
+          <img src="img/ep03_q6_cheatcard.webp" alt="Cheat card: Why output tokens cost 4–8x more. HBM is the warehouse, the 3.35 TB/s bus is the straw, SRAM and Tensor Cores are the workbench. Rule 1: reading the prompt is one trip for many tokens, compute-bound. Rule 2: writing the answer is one trip per token, memory-bound. Rule 3: batching shares the trip except the KV cache. Rule 4: smaller numbers mean fewer bytes to haul." loading="lazy" width="1080" height="1350">
+          <p>Save or share it: <a href="img/ep03_q6_cheatcard.webp" download>download the card</a></p>
+        </figure>
+
         <p>
           <strong>Next step in Episode 03:</strong> Now that the hardware mechanics are clear, <a href="ep03_q2_model_spectrum_economics.html#sec-3">Question 02 (Section 3 · Serving Physics &amp; TCO)</a> applies these exact laws to 24-hour diurnal utilization curves and the build-versus-buy decision between managed APIs and self-hosted open-weight clusters.
         </p>
@@ -1728,8 +1893,63 @@ document.getElementById("theme-toggle").addEventListener("click", function() {
   const current = root.getAttribute("data-theme") || "light";
   const next = current === "light" ? "dark" : "light";
   root.setAttribute("data-theme", next);
-  this.textContent = next === "light" ? "◑ Switch to Dark Mode" : "◐ Switch to Light Mode";
+  const toDark = next === "light";
+  this.querySelector(".theme-icon").textContent = toDark ? "◑" : "◐";
+  this.querySelector(".theme-label").textContent = toDark ? " Switch to Dark Mode" : " Switch to Light Mode";
+  this.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 });
+
+(function () {
+  const W = 16e9, P = 8e9, BW = 3.35e12, PK = 989e12, KV = 131072, MEM = 60e9;
+  let mode = "dec";
+  const $ = (id) => document.getElementById(id);
+  if (!$("sim")) return;
+  const f = (x, d = 0) => x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const ms = (s) => (s < 1e-3 ? f(s * 1e6) + " µs" : f(s * 1e3, s < 0.01 ? 2 : 1) + " ms");
+  function upd() {
+    const C = +$("simC").value;
+    const maxB = Math.max(1, Math.min(200, Math.floor(MEM / (KV * C))));
+    $("simB").max = maxB;
+    const B = Math.min(+$("simB").value, maxB);
+    $("simBo").textContent = B; $("simCo").textContent = f(C);
+    let bytes, flops, toks;
+    if (mode === "dec") { bytes = W + B * C * KV; flops = 2 * P * B; toks = B; }
+    else { bytes = W + C * KV; flops = 2 * P * C; toks = C; }
+    const tm = bytes / BW, tc = flops / PK, t = Math.max(tm, tc), util = tc / t, ai = flops / bytes;
+    $("simStep").textContent = ms(t);
+    $("simBm").style.width = (tm >= tc ? (1 - util) * 100 : 0) + "%";
+    $("simBc").style.width = util * 100 + "%";
+    $("simHbm").textContent = f(bytes / 1e9, 1) + " GB read";
+    $("simTc").textContent = f(util * 100, util < 0.1 ? 1 : 0) + "% busy";
+    $("simTps").textContent = f(toks / t);
+    $("simPtt").textContent = ms(t / toks);
+    $("simAi").textContent = f(ai, ai < 10 ? 1 : 0);
+    $("simBnd").textContent = ai < 295 ? "Memory" : "Compute";
+    $("simBnd").style.color = ai < 295 ? "var(--warn)" : "var(--good)";
+    const kvShare = mode === "dec" ? (B * C * KV) / bytes : 0;
+    let m;
+    if (mode === "pre") m = "Prefill reads the weights once and reuses them for all " + f(C) + " prompt tokens, so the Tensor Cores stay busy. Each prompt token costs about " + ms(t / toks) + " of GPU time.";
+    else if (B === 1) m = "One user: the GPU hauls all 16 GB of weights across the bus to produce a single token, and the Tensor Cores sit idle almost the whole time. Now drag \u201cUsers at once\u201d up.";
+    else if (kvShare > 0.5) m = "Batching shared the weight trip, but each user\u2019s private KV cache is now " + f(kvShare * 100) + "% of the bytes moved. That traffic can\u2019t be shared, so decode stays memory-bound. This is why output tokens cost more.";
+    else m = "The weights are read once and shared by " + B + " users, so tokens per second climbs and the time per token drops. The bar is still mostly orange: decode is still waiting on HBM.";
+    $("simMsg").textContent = m;
+    $("simPipe").style.opacity = mode === "dec" ? 1 : 0.4;
+  }
+  function setMode(next) {
+    mode = next;
+    $("simDec").classList.toggle("on", mode === "dec");
+    $("simPre").classList.toggle("on", mode === "pre");
+    $("simRowB").style.opacity = mode === "dec" ? 1 : 0.4;
+    $("simB").disabled = mode !== "dec";
+    $("simCL").textContent = mode === "dec" ? "Context per user" : "Prompt tokens";
+    upd();
+  }
+  $("simDec").addEventListener("click", () => setMode("dec"));
+  $("simPre").addEventListener("click", () => setMode("pre"));
+  $("simB").addEventListener("input", upd);
+  $("simC").addEventListener("input", upd);
+  upd();
+})();
 </script>
 </body>
 </html>
