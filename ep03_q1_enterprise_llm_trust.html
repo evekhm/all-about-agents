@@ -407,6 +407,12 @@
   .closes { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0 6px; padding: 12px 16px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-2); font-family: var(--mono); font-size: 12.5px; }
   .closes b { color: var(--good); }
   .closes i { color: var(--stop); font-style: normal; }
+  .closes.answer-brief { display: block; margin: 14px 0 16px; padding: 14px 18px; font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+  .closes.answer-brief p { margin: 0 0 8px; }
+  .closes.answer-brief p:last-child { margin-bottom: 0; }
+  .closes.answer-brief ol { margin: 0 0 8px; padding-left: 22px; }
+  .closes.answer-brief ol:last-child { margin-bottom: 0; }
+  .closes.answer-brief li { margin: 4px 0; }
   .deeper { margin: 10px 0 0; font-size: 14.5px; }
   .deeper a { color: var(--cyan); font-weight: 600; }
   .node-dim { fill: var(--panel-3); stroke: var(--line); stroke-width: 1.2; }
@@ -985,8 +991,13 @@
           <p>An enterprise customer says: <em>&ldquo;We can&rsquo;t put a model in front of our customers or regulators if it&rsquo;s a black box.&rdquo;</em> How far can anyone actually see into why a model produced a given answer? And if the model itself can&rsquo;t be fully explained, how do you design the system around it so the customer can still trust it, audit it, and defend it?</p>
         </div>
 
-        <div class="closes" style="margin:14px 0 16px;">
-          <span><b>The answer in brief.</b> Neither proprietary APIs nor open weights give you a production-grade proof of why a model gave a specific answer: thought summaries condense, raw traces can omit causal factors, and circuit tracing remains partial research. Leave the model opaque and make everything around it checkable: the data it sees, the sources it cites, the rules in code, the people who sign off, and a record of every step. For high-stakes decisions, let the model read and let code decide.</span>
+        <div class="closes answer-brief">
+          <p><b>The answer in brief.</b> Neither proprietary APIs nor open weights give you a production-grade proof of why a model gave a specific answer: thought summaries condense, raw traces can omit causal factors, and circuit tracing remains partial research. Leave the model opaque and make everything around it checkable:</p>
+          <ol>
+            <li><strong>Control inputs and citations.</strong> Govern the data the model sees and verify every claim against the sources it cites.</li>
+            <li><strong>Enforce rules and approvals outside the model.</strong> Put business rules in code, require human sign-off on sensitive outcomes, and keep a record of every step.</li>
+            <li><strong>Separate reading from deciding.</strong> For high-stakes decisions, let the model read and let code decide.</li>
+          </ol>
         </div>
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>

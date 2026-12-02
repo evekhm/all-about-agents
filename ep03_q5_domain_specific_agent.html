@@ -402,6 +402,12 @@
   .closes { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0 6px; padding: 12px 16px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-2); font-family: var(--mono); font-size: 12.5px; }
   .closes b { color: var(--good); }
   .closes i { color: var(--stop); font-style: normal; }
+  .closes.answer-brief { display: block; margin: 14px 0 16px; padding: 14px 18px; font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+  .closes.answer-brief p { margin: 0 0 8px; }
+  .closes.answer-brief p:last-child { margin-bottom: 0; }
+  .closes.answer-brief ol { margin: 0 0 8px; padding-left: 22px; }
+  .closes.answer-brief ol:last-child { margin-bottom: 0; }
+  .closes.answer-brief li { margin: 4px 0; }
   .deeper { margin: 10px 0 0; font-size: 14.5px; }
   .deeper a { color: var(--cyan); font-weight: 600; }
   .node-dim { fill: var(--panel-3); stroke: var(--line); stroke-width: 1.2; }
@@ -960,8 +966,13 @@
           <p>You need an agent that answers questions over complex domain documents, such as contracts or insurance policies, which have their own terminology, rules that refer to other rules, and provisions that sometimes conflict. How do you make it reliable while keeping it to one lean agent instead of a large multi-agent system?</p>
         </div>
 
-        <div class="closes" style="margin:14px 0 16px;">
-          <span><b>The answer in brief.</b> Keep one Policy LLM Agent inside a deterministic workflow spine and move document structure, terminology, and conflict precedence into code. Compile contracts offline into intact sections, 1-hop cross-reference links, and a per-family Defined-Terms glossary; auto-inject <code>&lt;defined_terms&gt;</code> and tenant-scoped DB facts at runtime; require verbatim quotes before status; resolve hierarchy overrides (<code>Statute &gt; SOW &gt; MSA &gt; Global</code>) in code; and escalate unverified quotes, denials, missing schedules, and equal-tier contradictions to human reviewers.</span>
+        <div class="closes answer-brief">
+          <p><b>The answer in brief.</b> Keep one Policy LLM Agent inside a deterministic workflow spine and move document structure, terminology, and conflict precedence into code:</p>
+          <ol>
+            <li><strong>Compile contracts offline.</strong> Parse policies into intact sections, 1-hop cross-reference links, and a per-family Defined-Terms glossary.</li>
+            <li><strong>Inject ground truth at runtime.</strong> Auto-inject <code>&lt;defined_terms&gt;</code> and tenant-scoped DB facts before the model reasons, and require verbatim quotes before assigning status.</li>
+            <li><strong>Resolve precedence in code and escalate edge cases.</strong> Resolve hierarchy overrides (<code>Statute &gt; SOW &gt; MSA &gt; Global</code>) in code, and escalate unverified quotes, denials, missing schedules, and equal-tier contradictions to human reviewers.</li>
+          </ol>
         </div>
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>

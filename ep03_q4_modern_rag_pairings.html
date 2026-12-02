@@ -402,6 +402,12 @@
   .closes { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0 6px; padding: 12px 16px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-2); font-family: var(--mono); font-size: 12.5px; }
   .closes b { color: var(--good); }
   .closes i { color: var(--stop); font-style: normal; }
+  .closes.answer-brief { display: block; margin: 14px 0 16px; padding: 14px 18px; font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+  .closes.answer-brief p { margin: 0 0 8px; }
+  .closes.answer-brief p:last-child { margin-bottom: 0; }
+  .closes.answer-brief ol, .closes.answer-brief ul { margin: 0 0 8px; padding-left: 22px; }
+  .closes.answer-brief ol:last-child, .closes.answer-brief ul:last-child { margin-bottom: 0; }
+  .closes.answer-brief li { margin: 4px 0; }
   .deeper { margin: 10px 0 0; font-size: 14.5px; }
   .deeper a { color: var(--cyan); font-weight: 600; }
   .node-dim { fill: var(--panel-3); stroke: var(--line); stroke-width: 1.2; }
@@ -969,9 +975,21 @@
           <p>As language models gain context windows of a million tokens or more, does retrieval remain necessary? If it does, how should the context of a multi-step language-model system be selected, ordered, and maintained across its sources: retrieved documents, structured data stores, conversation history, and tool outputs?</p>
         </div>
 
-        <p>
-          <b>The answer in brief.</b> Retrieval remains necessary, because a larger window raises the ceiling on how much a model can read while three constraints stay in place: enterprise corpora exceed any window and must be filtered by access rights before inference, every uncached input token adds cost and prefill latency on every call, and accuracy falls as input grows, an effect known as context rot (<a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., TACL 2024</a>; <a href="#sec-3">Section 3</a>). Context engineering, the practice of deciding what a model reads at each step, then answers how that context is built. <b>Selection</b> starts at ingestion, where layout-aware parsing and contextual chunk prefaces preserve the meaning of each passage; at query time, hybrid keyword and vector search with reranking returns the few passages that answer the question, access filters run inside the index, SQL answers questions about totals and current state, graphs answer questions about relationships, and a small, static corpus can instead be placed whole in a cached prompt (<a href="#sec-4">Sections 4</a> and <a href="#sec-5">5</a>). <b>Ordering</b> places stable instructions and reference material first so the prompt cache can reuse them, puts the strongest evidence at the start or end of the context, and leaves the question last. <b>Maintenance</b> keeps multi-step runs focused: tool outputs are cleared once used, long histories are compacted into summaries, and sub-agents explore in separate contexts and return short results. <b>Verification</b> closes the loop in production: retrieved text is screened as untrusted input, a grounding check confirms that each claim is supported by the passages it cites, the system declines to answer when evidence is weak, and an evaluation set that separates retrieval failures from generation failures gates every change to the index, the prompt, or the model (<a href="#sec-6">Sections 6</a> to <a href="#sec-8">8</a>).
-        </p>
+        <div class="closes answer-brief">
+          <p><b>The answer in brief.</b> Retrieval remains necessary even with million-token windows because three limits hold:</p>
+          <ul>
+            <li><strong>Corpus size and access control:</strong> enterprise data is larger than any window and must be filtered by user access before inference.</li>
+            <li><strong>Cost and prefill latency:</strong> every uncached input token adds cost and prefill latency on every call.</li>
+            <li><strong>Context rot:</strong> model accuracy drops as input grows (<a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., TACL 2024</a>; <a href="#sec-3">Section 3</a>).</li>
+          </ul>
+          <p>Context engineering, the practice of deciding what a model reads at each step, then answers how that context is built:</p>
+          <ol>
+            <li><strong>Selection.</strong> Starts at ingestion, where layout-aware parsing and contextual chunk prefaces preserve the meaning of each passage; at query time, hybrid keyword and vector search with reranking returns the few passages that answer the question, access filters run inside the index, SQL answers questions about totals and current state, graphs answer questions about relationships, and a small, static corpus can instead be placed whole in a cached prompt (<a href="#sec-4">Sections 4</a> and <a href="#sec-5">5</a>).</li>
+            <li><strong>Ordering.</strong> Places stable instructions and reference material first so the prompt cache can reuse them, puts the strongest evidence at the start or end of the context, and leaves the question last.</li>
+            <li><strong>Maintenance.</strong> Keeps multi-step runs focused: tool outputs are cleared once used, long histories are compacted into summaries, and sub-agents explore in separate contexts and return short results.</li>
+            <li><strong>Verification.</strong> Closes the loop in production: retrieved text is screened as untrusted input, a grounding check confirms that each claim is supported by the passages it cites, the system declines to answer when evidence is weak, and an evaluation set that separates retrieval failures from generation failures gates every change to the index, the prompt, or the model (<a href="#sec-6">Sections 6</a> to <a href="#sec-8">8</a>).</li>
+          </ol>
+        </div>
 
 <div class="diagram-frame" id="fig-brief">
   <svg viewBox="0 0 920 630" role="img" aria-label="Visual map of the answer in brief: three constraints that keep retrieval necessary (corpus size and ACLs, cost and prefill latency, and context rot) leading into the four stages of context engineering (Selection, Ordering, Maintenance, and Verification)">
@@ -1098,6 +1116,19 @@
     </div>
   </div>
 </div>
+
+        <p><strong>What we will walk through step by step:</strong></p>
+        <ol>
+          <li><a href="#sec-1"><strong>RAG in five minutes:</strong></a> parametric vs. non-parametric memory, in-context learning vs. fine-tuning, offline indexing and online serving, and knowledge conflicts.</li>
+          <li><a href="#sec-2"><strong>How RAG evolved (2020–2026):</strong></a> from retrieval research and naive chunking through structured, graph, agentic, and context-engineered systems.</li>
+          <li><a href="#sec-3"><strong>Why RAG still matters with 1–2M token windows:</strong></a> corpus size and access control, token cost math with caching, context rot, and per-question routing.</li>
+          <li><a href="#sec-4"><strong>Six engineering shifts:</strong></a> layout-aware parsing, contextual prefaces, inline ACLs, hybrid search with RRF, cross-encoder reranking, and section hydration.</li>
+          <li><a href="#sec-5"><strong>Multi-store pairings:</strong></a> combining search with SQL, knowledge graphs, long-context synthesis, fine-tuning, agentic loops, and cross-session memory.</li>
+          <li><a href="#sec-6"><strong>Keeping answers correct in production:</strong></a> untrusted-input screening, grounding checks, abstention, and keeping multi-step runs focused.</li>
+          <li><a href="#sec-7"><strong>Choosing a grounding backend on Google Cloud:</strong></a> comparing Agent Search, RAG Engine, Agent Retrieval, AlloyDB, and BigQuery.</li>
+          <li><a href="#sec-8"><strong>Measuring and operating RAG:</strong></a> separating retrieval from generation failures, CI golden-set gates, two-level caching, and Day-2 operations.</li>
+          <li><a href="#sec-9"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and how retrieval connects across the series.</li>
+        </ol>
 
         <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
           <div class="nine-q-head">Quick Refresher · Core Retrieval &amp; Context Engineering Concepts</div>

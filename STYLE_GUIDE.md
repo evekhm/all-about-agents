@@ -33,7 +33,7 @@ Every episode or question page follows this vertical sequence:
 2. **Hero & Executive Summary (`<section class="hero" id="intro">` or opening `.sheet`)**
    - `.eyebrow` repeating the clickable breadcrumb (`All About Agents · Episode 03 · Question XX`)
    - `<h1>` title + 1-sentence subtitle
-   - Lead paragraph + **The answer in brief** callout (formerly "The short answer") (`.closes`): a bold lead sentence followed by a short numbered `<ol>` in sans-serif body font (no condensed/cryptic walls of text; spell out jargon on first use)
+   - Lead paragraph + **The answer in brief** callout (`.closes.answer-brief`): a shaded rounded card with a green `<b>The answer in brief.</b>` lead sentence followed by a short numbered `<ol>` in sans-serif body font (see §3.0 below; spell out jargon on first use)
    - Numbered **"What we will walk through"** anchor list (`<ol>`)
    - Companion/next-page link
 3. **Quick Refresher Card (`#refresher`)** — placed right before Section 1 (`#sec-1` or `.scenario-callout`)
@@ -45,7 +45,61 @@ Every episode or question page follows this vertical sequence:
 
 ## 3. Canonical Component Patterns
 
-### 3.1 Quick Refresher Card (`#refresher`)
+### 3.0 The Answer in Brief Callout (`.closes.answer-brief`)
+
+Every Episode 03 question page (and any future Q&A article) presents **The answer in brief** inside a shaded `.closes.answer-brief` visual card immediately after the `.the-question` box. Never render it as a bare `<p>` or a cramped monospace `<span>`.
+
+**CSS (alongside `.closes`):**
+
+```css
+.closes { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0 6px; padding: 12px 16px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-2); font-family: var(--mono); font-size: 12.5px; }
+.closes b { color: var(--good); }
+.closes i { color: var(--stop); font-style: normal; }
+.closes.answer-brief { display: block; margin: 14px 0 16px; padding: 14px 18px; font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+.closes.answer-brief p { margin: 0 0 8px; }
+.closes.answer-brief p:last-child { margin-bottom: 0; }
+.closes.answer-brief ol, .closes.answer-brief ul { margin: 0 0 8px; padding-left: 22px; }
+.closes.answer-brief ol:last-child, .closes.answer-brief ul:last-child { margin-bottom: 0; }
+.closes.answer-brief li { margin: 4px 0; }
+```
+
+**HTML:**
+
+```html
+<div class="closes answer-brief">
+  <p><b>The answer in brief.</b> One-to-two sentence thesis statement framing the answer:</p>
+  <ol>
+    <li><strong>First pillar or gate.</strong> Concise explanation with inline <code>metrics</code> or section links.</li>
+    <li><strong>Second pillar or gate.</strong> Concise explanation.</li>
+    <li><strong>Third pillar or gate.</strong> Concise explanation.</li>
+  </ol>
+  <!-- Optional single-sentence closing <p> connecting to the rest of the guide -->
+</div>
+```
+
+**Rules:**
+- Use `<b>The answer in brief.</b>` exclusively for the lead label so it renders in green (`var(--good)`).
+- Use `<strong>` for numbered list-item lead-ins so they render in bold primary ink (`var(--ink)`).
+- Keep the card in sans-serif body font (`15px`, `line-height: 1.65`) for readability in both web and PDF exports.
+
+### 3.1 "What We Will Walk Through" Anchor List
+
+Every Episode 03 question page includes a numbered **What we will walk through step by step:** list immediately after **The answer in brief** (and any accompanying brief illustration), right before the Quick Refresher card (`#refresher`):
+
+```html
+<p><strong>What we will walk through step by step:</strong></p>
+<ol>
+  <li><a href="#sec-1"><strong>Section title:</strong></a> one-line preview of what the section covers.</li>
+  <li><a href="#sec-2"><strong>Next section title:</strong></a> one-line preview of what the section covers.</li>
+  <li><a href="#sec-N"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and series connections.</li>
+</ol>
+```
+
+**Rules:**
+- Every numbered item links directly to its `#sec-N` anchor with `<a href="#sec-N"><strong>...</strong></a>`.
+- Keep each item to one scannable line so readers can orient themselves or jump straight to a section.
+
+### 3.2 Quick Refresher Card (`#refresher`)
 
 Use `.nine-q-wrap` and `.nine-q-head` with 5–7 crisp, one-line definitions of the core terms/acronyms used in the episode:
 
@@ -61,7 +115,7 @@ Use `.nine-q-wrap` and `.nine-q-head` with 5–7 crisp, one-line definitions of 
 </div>
 ```
 
-### 3.2 Sources / References Section (`#references`)
+### 3.3 Sources / References Section (`#references`)
 
 Every episode and question page closes with a `<section class="sheet" id="references">` using the `Sources` badge, `References` heading, a 1-sentence scope subtitle, an ordered `<ol class="ref-list">`, and `.back-home` navigation links:
 
@@ -96,7 +150,7 @@ Every episode and question page closes with a `<section class="sheet" id="refere
 - Every cited paper, benchmark, or platform doc has a clickable URL (zero bare text-only references).
 - Long multi-category bibliographies (such as Episode 01) may group items in `.duo-grid > .info-card` or `<h3>` sub-blocks inside `.sheet-b`, while keeping the exact same `.sheet-h` (`Sources` / `References`) header.
 
-### 3.3 Inline SVG Architecture Diagrams
+### 3.4 Inline SVG Architecture Diagrams
 
 - Wrap every SVG in `<div class="diagram-frame" id="fig-..."><svg viewBox="..." role="img" aria-label="...">...</svg><div class="fig-caption">...</div></div>`.
 - **Palette:** Use CSS variables (`--ink`, `--muted`, `--panel`, `--panel-2`, `--line`, `--cyan`, `--violet`, `--good`, `--warn`, `--bad`) so both Light Mode and Dark Mode render cleanly. Keep diagrams to a restrained palette (3 component colors + slate arrows + 1 red for threats/bottlenecks + 1 green for defenses/fixes).
