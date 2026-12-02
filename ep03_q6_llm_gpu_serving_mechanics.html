@@ -995,6 +995,29 @@
   .takeaway-card img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
   .takeaway-card p { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
   @media print { .sim { break-inside: avoid; } .sim-seg, .sim-ctl input { display: none; } }
+
+  /* ---- Why this question matters ---- */
+  .why { margin: 18px 0 20px; }
+  .why-hook { font-size: 17px; line-height: 1.65; }
+  .why-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin: 14px 0; }
+  .why-item { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .why-q { font-weight: 700; font-size: 15.5px; color: var(--ink); margin: 0 0 8px; }
+  .why-item p { margin: 0 0 6px; font-size: 14px; line-height: 1.55; }
+  .why-item p:last-child { margin: 0; }
+  .why-tag { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; }
+  .why-tag.phys { color: var(--violet); } .why-tag.do { color: var(--good); }
+  .why-formula { background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 14px 0 16px; }
+  .why-formula-label { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); margin-bottom: 8px; }
+  .why-eq { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+  .why-formula dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; font-size: 14px; }
+  .why-formula dt { font-family: var(--mono); font-weight: 700; }
+  .why-formula dd { margin: 0; color: var(--muted); }
+  .why-formula p { margin: 0; font-size: 14px; line-height: 1.6; }
+  .v-p { color: var(--violet); } .v-b { color: var(--warn); } .v-k { color: var(--cyan); }
+  .why-n { display: inline-block; min-width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 6px; background: var(--cyan-soft); color: var(--cyan); font-family: var(--mono); font-size: 12px; margin-right: 8px; }
+  .why-item .why-link { font-family: var(--mono); font-size: 12px; }
+  .why-close { border-left: 4px solid var(--cyan); background: var(--cyan-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 16px; line-height: 1.6; }
+  @media screen and (max-width: 720px) { .why-list { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -1004,6 +1027,7 @@
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
+    <a href="#why">Why It Matters</a>
     <a href="#sec-1">HBM &amp; SRAM</a>
     <a href="#sec-2">Precision</a>
     <a href="#sec-3">4 VRAM Pools</a>
@@ -1030,6 +1054,63 @@
     <div class="sheet-b">
       <div class="post-prose">
         <p>In <a href="ep03_q2_model_spectrum_economics.html">Question 02</a>, our model-selection and cost math depends on GPU serving physics—memory ceilings, memory bandwidth, and batching limits. Here we step back and trace the entire mechanics around <strong>data movement across the GPU memory hierarchy</strong>, anchored on a single reference accelerator: the <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">NVIDIA H100 SXM5</a> (<code>80 GB</code> HBM3 at <code>3.35 TB/s</code> bandwidth, <code>50 MB</code> L2 / <code>~33 MB</code> SM SRAM, and <code>989 TFLOPS</code> dense BF16 compute), alongside the <a href="https://www.nvidia.com/en-us/data-center/l4/" target="_blank" rel="noopener">NVIDIA L4</a> (<code>24 GB</code> GDDR6) for smaller workloads.</p>
+
+
+        <h2 id="why" style="margin-top:22px;">Why This Question Matters</h2>
+        <div class="why">
+          <p class="why-hook">Discussions of LLM deployment usually treat cost, latency, and capacity as three independent figures reported by a vendor. They are not independent. All three are governed by one physical quantity: the number of bytes that must be transferred from high-bandwidth memory (HBM) to the compute units to generate each token. This section states that quantity precisely and derives six consequences for the design of agentic systems. The remainder of the article supplies the mechanisms behind each one.</p>
+
+          <div class="why-formula">
+            <div class="why-formula-label">Governing relation (one decode step)</div>
+            <div class="why-eq">bytes moved &asymp; <span class="v-p">P</span> &times; <span class="v-b">b</span> + <span class="v-k">B</span> &times; <span class="v-k">L</span> &times; <span class="v-k">k</span></div>
+            <dl>
+              <dt class="v-p">P</dt><dd>number of model parameters (model size)</dd>
+              <dt class="v-b">b</dt><dd>bytes used to store each parameter (numerical precision): 2 for BF16, 1 for FP8, about 0.55 for INT4</dd>
+              <dt class="v-k">B, L, k</dt><dd>concurrent sequences, context length per sequence, and KV-cache bytes per token</dd>
+            </dl>
+            <p>The first term is the weights, read once per step and shared by every sequence in the batch. The second is the KV cache, which is private to each sequence and cannot be shared. Model size <span class="v-p">P</span> and precision <span class="v-b">b</span> are distinct and multiply: an 8-billion-parameter model occupies <code>16 GB</code> in BF16 and <code>8 GB</code> in FP8, while a 70-billion-parameter model occupies <code>70 GB</code> in FP8.</p>
+          </div>
+
+          <div class="why-list">
+            <div class="why-item">
+              <p class="why-q"><span class="why-n">1</span>The cost asymmetry of agentic workloads</p>
+              <p><span class="why-tag phys">Mechanism</span>Prefill processes every prompt token against a single read of the weights and is therefore compute-bound. Decode produces one token per read of the weights and the KV cache and is therefore memory-bound. An agent re-submits its accumulated context and generates new output at every step, so both costs compound with the number of steps.</p>
+              <p><span class="why-tag do">Implication</span>Constrain output length and format, reuse shared prompt prefixes through prefix caching, and enable extended reasoning only where it measurably improves accuracy.</p>
+              <p><a class="why-link" href="#sec-6">→ Section 6</a></p>
+            </div>
+            <div class="why-item">
+              <p class="why-q"><span class="why-n">2</span>The two components of latency</p>
+              <p><span class="why-tag phys">Mechanism</span>Time to first token is dominated by prefill and grows with prompt length. The interval between subsequent tokens is bounded below by the bytes moved per step divided by HBM bandwidth.</p>
+              <p><span class="why-tag do">Implication</span>Greater peak compute does not raise streaming speed. Fewer bytes per step does, whether through fewer parameters or lower precision, as does higher memory bandwidth. A slow first token is addressed by shorter or cached prompts.</p>
+              <p><a class="why-link" href="#sec-4">→ Section 4</a></p>
+            </div>
+            <div class="why-item">
+              <p class="why-q"><span class="why-n">3</span>The limit on concurrency</p>
+              <p><span class="why-tag phys">Mechanism</span>The weights are stored once, but KV-cache memory grows with the product of concurrent sequences and context length. The memory left after the weights and runtime overhead therefore sets the number of users a GPU can serve.</p>
+              <p><span class="why-tag do">Implication</span>Maximum context length is a capacity parameter, not a free default. Designs that rely on very long contexts trade away concurrency, which gives a quantitative argument for retrieval wherever retrieval is sufficient.</p>
+              <p><a class="why-link" href="#sec-3">→ Sections 3 and 5</a></p>
+            </div>
+            <div class="why-item">
+              <p class="why-q"><span class="why-n">4</span>Model size and precision as separate levers</p>
+              <p><span class="why-tag phys">Mechanism</span>Reducing the parameter count <span class="v-p">P</span> and reducing the precision <span class="v-b">b</span> both shrink the weight term, but at different costs. A smaller model has less capacity and is generally less capable. Lower precision keeps the same model and introduces rounding error, which is usually small for FP8 and larger for INT4.</p>
+              <p><span class="why-tag do">Implication</span>Choose the smallest model adequate for each step, routing simple steps to smaller models. Separately, choose the lowest precision that preserves quality on your own evaluations. The two choices compound.</p>
+              <p><a class="why-link" href="#sec-2">→ Section 2</a></p>
+            </div>
+            <div class="why-item">
+              <p class="why-q"><span class="why-n">5</span>The economics of utilization</p>
+              <p><span class="why-tag phys">Mechanism</span>With a single sequence, a GPU's Tensor Cores are busy less than 1% of the time. Cost per token falls as the batch grows, because the weight read is shared, until private KV-cache traffic dominates.</p>
+              <p><span class="why-tag do">Implication</span>Self-hosting is economical only when demand sustains large batches. Intermittent or low-volume workloads are generally served more cheaply on shared API capacity.</p>
+              <p><a class="why-link" href="ep03_q2_model_spectrum_economics.html#sec-3">→ Question 02</a></p>
+            </div>
+            <div class="why-item">
+              <p class="why-q"><span class="why-n">6</span>Evaluating performance claims</p>
+              <p><span class="why-tag phys">Mechanism</span>On a single GPU, one sequence cannot decode faster than HBM bandwidth divided by <span class="v-p">P</span> &times; <span class="v-b">b</span>. On an H100 (<code>3.35 TB/s</code>), this bound is about <code>210</code> tokens per second for an 8B model in BF16 and about <code>420</code> for the same model in FP8.</p>
+              <p><span class="why-tag do">Implication</span>A reported rate above this bound implies an additional technique, such as lower precision, speculative decoding, or tensor parallelism across GPUs. Its effect on quality and cost should be stated.</p>
+              <p><a class="why-link" href="#simulator">→ Simulator</a></p>
+            </div>
+          </div>
+          <p class="why-close"><strong>Synthesis.</strong> An agent executes a sequence of model invocations, so the cost, latency, and memory of a single invocation scale with the length of its trajectory. Understanding how one invocation executes on a GPU is therefore a prerequisite for sizing, pricing, and justifying an agent architecture before deployment rather than explaining its behavior afterward.</p>
+        </div>
 
         <div class="closes" style="margin:14px 0 16px;display:block;">
           <p style="margin:0 0 8px;"><b>The short answer.</b> The floating-point math per token is identical for reading an input token and generating an output token. Output tokens cost <code>4x–8x</code> more because of how bytes move across the GPU memory hierarchy:</p>
