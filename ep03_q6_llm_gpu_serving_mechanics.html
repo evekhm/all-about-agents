@@ -1385,7 +1385,7 @@
 
         <h2 id="why" style="margin-top:22px;">Why This Question Matters</h2>
         <div class="why">
-          <p class="why-hook">Discussions of LLM deployment usually treat cost, latency, and capacity as three independent figures reported by a vendor. They are not independent. All three are governed by one physical quantity: the number of bytes that must be transferred from high-bandwidth memory (HBM) to the compute units to generate each token. This section states that quantity precisely and derives six consequences for the design of agentic systems. The remainder of the article supplies the mechanisms behind each one.</p>
+          <p class="why-hook">To produce each output token, the GPU has to move data from its memory (HBM) to its compute units: all of the model&rsquo;s weights, plus the KV cache of the request. The number of bytes in that transfer, and how fast HBM can deliver them, sets three things you have to plan for: how much each token costs, how long users wait, and how many users one GPU can serve. The formula below shows what makes up those bytes. The six cards after it show what follows for the design of agents, and the rest of the article explains each one.</p>
 
           <div class="why-formula">
             <div class="why-formula-label">Governing relation (one decode step)</div>
@@ -1436,7 +1436,7 @@
               <p><a class="why-link" href="#simulator">→ Simulator</a></p>
             </div>
           </div>
-          <p class="why-close"><strong>Synthesis.</strong> An agent executes a sequence of model invocations, so the cost, latency, and memory of a single invocation scale with the length of its trajectory. Understanding how one invocation executes on a GPU is therefore a prerequisite for sizing, pricing, and justifying an agent architecture before deployment rather than explaining its behavior afterward.</p>
+          <p class="why-close"><strong>In short:</strong> an agent calls the model many times in a row. Whatever one call costs in money, time, and GPU memory is paid again at every step. Knowing how one call runs on a GPU lets you estimate an agent&rsquo;s cost, speed, and capacity before you build it.</p>
         </div>
 
         <div class="the-question">
