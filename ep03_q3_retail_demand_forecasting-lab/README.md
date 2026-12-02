@@ -4,14 +4,14 @@
 
 Hands-on companion to [Episode 03 · Question 03: Production Retail Demand Forecasting and Honest LLM Scoping](../ep03_q3_retail_demand_forecasting.html) (and empirical proof for Tier 0 in [Question 02](../ep03_q2_model_spectrum_economics.html)).
 
-Zero cloud setup required (~60 minutes on CPU or a free Colab runtime).
+Zero cloud setup required (~15 minutes to read and explore; ~15 seconds of compute on CPU or a free Colab runtime).
 
 ## What You Build & Measure
 
-1. **Break It — Stockout "Death Spiral" & Summed Daily P90 Trap:** Train a naive LightGBM model treating censored stockout sales (including partial-day stockouts where `sales = min(demand, on_hand)`) as unconstrained demand. Run an 8-week replenishment loop on Q3's exact Newsvendor SKUs — **Cut Fruit** (`c_u = $2.20`, `c_o = $1.80` -> `P55`) and **AA Batteries** (`c_u = $4.50`, `c_o = $0.50` -> `P90`) — and watch fill rate spiral down. Then compare summing 7 daily P90s against a direct **7-day cumulative** P90 forecast.
-2. **Fix It — Censored Demand & Direct 7-Day Quantiles:** Exclude right-censored stockout days (`stockout == True`) before training and predict rolling 7-day cumulative quantiles directly at `P55` and `P90`.
-3. **Model Showdown Across Three SKU Regimes (Backing Up Q2 Tier 0):** Compare `LightGBM`, `TimesFM`, `Croston-TSB`, and a `Text LLM` (`gemini-4-hydrogen` optional or cached trace) across **dense**, **cold-start**, and **intermittent tail** SKUs on `WAPE`, `Pinball Loss`, latency, and projected cost per 10,000 SKUs.
-4. **Where the LLM Fits — Sidecar A Promo Feature Extraction:** Parse unstructured merchant promo emails into strict Pydantic `PromoEvent` records, join into LightGBM, and enforce both Q3 Sidecar A gates: **`>= 3%` out-of-sample WAPE lift** on walk-forward backtests and a **timestamp-shuffle leakage test**.
+1. **Break It -> Fix It (Single-Variable Censoring Isolation):** Run an 8-week closed-loop replenishment simulation on Q3's exact Newsvendor SKUs — **Cut Fruit** (`c_u = $2.20`, `c_o = $1.80` -> `P55`) and **AA Batteries** (`c_u = $4.50`, `c_o = $0.50` -> `P90`) — using the **exact same critical fractile** in both `naive` and `censored_aware` modes. Observe how demand-correlated partial-day stockouts (`sales = min(demand, on_hand)`) suppress naive orders and raise Newsvendor cost, and how excluding right-censored windows plus masking stockout lags recovers fill rate.
+2. **Summed Daily P90 vs. Direct 7-Day Cumulative P90:** Verify Q3's safety-stock inflation rule systematically across 2,000 simulated weeks and a 12-week LightGBM holdout across all four dense SKUs.
+3. **3-Regime Model Showdown (Backing Up Q2 Tier 0):** Compare `LightGBM`, `Croston-TSB`, and transparently labeled local stand-ins (`Seasonal-naive (TimesFM stand-in)` and `Random-drift (Text LLM stand-in)`) across **dense**, **cold-start** (49 days total = 21 train + 28 holdout), and **intermittent tail** (~80% zero days) SKUs on BOTH daily WAPE and 7-day replenishment Newsvendor cost. Set `RUN_TIMESFM=1` for live `google/timesfm-2.0-500m-pytorch` and `LLM_MODE=vertex` for live `gemini-4-hydrogen`.
+4. **Where the LLM Fits — Sidecar A Promo Feature Extraction:** Parse timestamped merchant promo emails into strict Pydantic `PromoEvent` records (`datetime.date` fields, `extra="forbid"`, deterministic `regex_stand_in` by default or live Gemini 4 structured output when `LLM_MODE=vertex`), join into LightGBM, and enforce three checks: `>= 3%` out-of-sample WAPE lift, a real `sent_date` point-in-time leakage guard that blocks post-cutoff flash promos, and a placebo timestamp-alignment test.
 
 ## Local Quickstart
 

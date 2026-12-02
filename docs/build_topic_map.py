@@ -21,14 +21,18 @@ class Node:
 
 NODES: dict[str, Node] = {n.key: n for n in [
     Node("ep02", "Design the workflow", "Episode 02", "ep02_designing_agentic_systems.html", True),
+    Node("ep02_lab", "Chaos lab", "Runs Episode 02 locally", "ep02_designing_agentic_systems-lab/guide/site/", True),
     Node("ep01", "Secure the data path", "Episode 01", "ep01_securing_agent_to_database.html", True),
-    Node("lab", "Hands-on lab", "Builds Episode 01 step by step", "ep01_securing_agent_to_database-lab/guide/site/", True),
-    Node("arch", "Full architecture view", "Episode 02 in one diagram", "ref/ep02-full-architecture.html"),
-    Node("refs", "Reference deep dives", "One page per security stage", "ref/agnostic-architecture.html#other-deep-dives"),
+    Node("lab", "Hands-on lab", "Builds Episode 01 on GCP", "ep01_securing_agent_to_database-lab/guide/site/", True),
+    Node("arch", "Full architecture", "Episode 02 in one view", "ref/ep02-full-architecture.html"),
+    Node("refs", "Reference deep dives", "One page per stage", "ref/agnostic-architecture.html#other-deep-dives"),
     Node("cheat", "Master cheat sheet", "All questions on one page", "ref/ai-interview-cheat-sheet.html"),
     Node("q1", "LLM trust", "Question 01", "ep03_q1_enterprise_llm_trust.html"),
     Node("q2", "Model choice", "Question 02", "ep03_q2_model_spectrum_economics.html"),
     Node("q3", "Forecasting", "Question 03", "ep03_q3_retail_demand_forecasting.html"),
+    Node("q3_lab", "Forecasting lab", "Q3 Colab notebook",
+         "https://colab.research.google.com/github/evekhm/all-about-agents/blob/main/ep03_q3_retail_demand_forecasting-lab/retail_demand_forecasting_lab.ipynb",
+         True),
     Node("q4", "Modern RAG", "Question 04", "ep03_q4_modern_rag_pairings.html"),
     Node("q5", "Domain agent", "Question 05", "ep03_q5_domain_specific_agent.html"),
     Node("q6", "GPU serving", "Question 06", "ep03_q6_llm_gpu_serving_mechanics.html"),
@@ -41,11 +45,12 @@ Edge = tuple[str, str, str]  # from, to, label
 def node_svg(n: Node, box: Box, small: bool) -> str:
     x, y, w, h = box
     cls: str = "tm-node tm-accent" if n.accent else "tm-node"
-    compact: bool = small or n.key.startswith("q")
+    compact: bool = small or w < 200
     ts: int = 13 if compact else 15
     ss: int = 11 if compact else 12
+    ext: str = ' target="_blank" rel="noopener"' if n.href.startswith("https://") else ""
     return (
-        f'<a href="{escape(n.href)}" class="{cls}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10"/>'
+        f'<a href="{escape(n.href)}" class="{cls}"{ext}><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10"/>'
         f'<text class="tm-t" x="{x + w / 2}" y="{y + h / 2 - 3}" font-size="{ts}">{escape(n.title)}</text>'
         f'<text class="tm-s" x="{x + w / 2}" y="{y + h / 2 + ss + 2}" font-size="{ss}">{escape(n.sub)}</text></a>'
     )
@@ -57,10 +62,14 @@ def edge_svg(a: Box, b: Box, label: str) -> str:
     if abs((ay + ah / 2) - (by + bh / 2)) < 1:  # same row: left to right
         x1, y1, x2, y2 = ax + aw, ay + ah / 2, bx - 4, by + bh / 2
         lx, ly = (x1 + x2) / 2, y1 - 7
-    else:  # vertical
+    elif bx >= ax - 1 and bx + bw <= ax + aw + 1:  # child directly under wider parent
+        cx = bx + bw / 2
+        x1, y1, x2, y2 = cx, ay + ah, cx, by - 4
+        lx, ly = x1 + 8, (y1 + y2) / 2 + 4
+    else:  # vertical center-to-center
         x1, y1, x2, y2 = ax + aw / 2, ay + ah, bx + bw / 2, by - 4
         lx, ly = x1 + 8, (y1 + y2) / 2 + 4
-    anchor: str = "middle" if y1 == y2 + 0 or abs(y1 - y2) < 1 else "start"
+    anchor: str = "middle" if abs(y1 - y2) < 1 else "start"
     lab: str = f'<text class="tm-l" x="{lx}" y="{ly}" text-anchor="{anchor}">{escape(label)}</text>' if label else ""
     return f'<line class="tm-e" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" marker-end="url(#tm-arrow-{{id}})"/>{lab}'
 
@@ -70,8 +79,9 @@ def svg(layout_id: str, width: int, height: int, boxes: dict[str, Box], edges: l
     parts: list[str] = [
         f'<svg class="tm tm-{layout_id}" viewBox="0 0 {width} {height}" role="img" '
         f'aria-labelledby="tm-title-{layout_id}">',
-        f'<title id="tm-title-{layout_id}">How the series fits together: Episode 02 designs the workflow, '
-        'Episode 01 secures its data path, the lab builds Episode 01, and the Episode 03 questions build on both.</title>',
+        f'<title id="tm-title-{layout_id}">How the series fits together: Episode 02 designs the workflow and '
+        'pairs with its local chaos lab, Episode 01 secures the data path and pairs with its GCP lab, and the '
+        'Episode 03 questions and Q3 forecasting notebook build on both.</title>',
         f'<defs><marker id="tm-arrow-{layout_id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
         'markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tm-head"/></marker></defs>',
     ]
@@ -86,30 +96,46 @@ def svg(layout_id: str, width: int, height: int, boxes: dict[str, Box], edges: l
 
 
 def wide() -> str:
-    w, gap = 226.0, 81.0
-    xs: list[float] = [20, 20 + w + gap, 20 + 2 * (w + gap)]
     boxes: dict[str, Box] = {
-        "ep02": (xs[0], 20, w, 66), "ep01": (xs[1], 20, w, 66), "lab": (xs[2], 20, w, 66),
-        "arch": (xs[0], 130, w, 56), "refs": (xs[1], 130, w, 56), "cheat": (xs[2], 130, w, 56),
+        "ep02": (20, 20, 375, 64), "ep01": (485, 20, 375, 64),
+        "ep02_lab": (20, 120, 182, 56), "arch": (213, 120, 182, 56),
+        "lab": (485, 120, 182, 56), "refs": (678, 120, 182, 56),
     }
     qw, qg = 132.0, 11.0
     for i, k in enumerate(["q1", "q2", "q3", "q4", "q5", "q6"]):
-        boxes[k] = (20 + i * (qw + qg), 250, qw, 58)
-    edges: list[Edge] = [("ep02", "ep01", "data seam"), ("ep01", "lab", "build it"),
-                         ("ep02", "arch", ""), ("ep01", "refs", "")]
-    return svg("wide", 880, 322, boxes, edges, heading=(20, 236), legend=(0, 0), small=False)
+        boxes[k] = (20 + i * (qw + qg), 232, qw, 58)
+    boxes["q3_lab"] = (20 + 2 * (qw + qg), 320, qw, 52)
+    boxes["cheat"] = (20 + 4 * (qw + qg), 320, 2 * qw + qg, 52)
+    edges: list[Edge] = [
+        ("ep02", "ep01", "data seam"),
+        ("ep02", "ep02_lab", "run it"),
+        ("ep02", "arch", ""),
+        ("ep01", "lab", "build it"),
+        ("ep01", "refs", ""),
+        ("q3", "q3_lab", "run it"),
+    ]
+    return svg("wide", 880, 386, boxes, edges, heading=(20, 218), legend=(0, 0), small=False)
 
 
 def tall() -> str:
     w: float = 320
     boxes: dict[str, Box] = {
-        "ep02": (20, 12, w, 58), "ep01": (20, 104, w, 58), "lab": (20, 196, w, 58),
-        "arch": (20, 274, 154, 54), "refs": (186, 274, 154, 54), "cheat": (20, 340, w, 46),
+        "ep02": (20, 12, w, 54),
+        "ep02_lab": (20, 92, 154, 52), "arch": (186, 92, 154, 52),
+        "ep01": (20, 172, w, 54),
+        "lab": (20, 252, 154, 52), "refs": (186, 252, 154, 52),
     }
     for i, k in enumerate(["q1", "q2", "q3", "q4", "q5", "q6"]):
-        boxes[k] = (20 + (i % 2) * 166, 428 + (i // 2) * 64, 154, 54)
-    edges: list[Edge] = [("ep02", "ep01", "data seam"), ("ep01", "lab", "build it")]
-    return svg("tall", 360, 618, boxes, edges, heading=(20, 416), legend=(0, 0), small=True)
+        boxes[k] = (20 + (i % 2) * 166, 348 + (i // 2) * 64, 154, 52)
+    boxes["q3_lab"] = (20, 540, 154, 52)
+    boxes["cheat"] = (186, 540, 154, 52)
+    edges: list[Edge] = [
+        ("ep02", "ep02_lab", "run it"),
+        ("ep02", "arch", ""),
+        ("ep01", "lab", "build it"),
+        ("ep01", "refs", ""),
+    ]
+    return svg("tall", 360, 606, boxes, edges, heading=(20, 336), legend=(0, 0), small=True)
 
 
 def main() -> None:
