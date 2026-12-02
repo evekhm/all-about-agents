@@ -1138,7 +1138,7 @@
   .walk-dots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
   .walk-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); } .walk-dots span.on { background: var(--cyan); }
   @media screen and (max-width: 720px) { .walk { padding: 12px 10px; } .walk-bars div { grid-template-columns: 1fr 64px; } .walk-bars i { grid-column: 1 / -1; } .walk-text { min-height: 230px; } }
-  @media print { .walk, .screen-only { display: none; } }
+  @media print { .walk, .screen-only { display: none; } .skip-tbl, .cache-fig, .pv { break-inside: avoid; } }
   .print-only { display: none; }
   @media print { .print-only { display: block; } }
 
@@ -1155,6 +1155,14 @@
   .cf-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; }
   .cf-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid; }
   .cf-legend i.compute { background: var(--amber-soft); border-color: var(--amber); } .cf-legend i.hit { background: var(--good-soft); border-color: var(--good); }
+  .skip-tbl { border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; margin: 12px 0; font-size: 13.5px; }
+  .sk-row { display: grid; grid-template-columns: 1.1fr 1.3fr 1fr; border-top: 1px solid var(--line-2); }
+  .sk-row:first-child { border-top: 0; }
+  .sk-row span { padding: 8px 12px; line-height: 1.45; }
+  .sk-head { background: var(--panel-2); font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .sk-row .skip { background: var(--good-soft); color: var(--good); font-weight: 600; }
+  .sk-row .run { color: var(--ink); } .sk-row .na { color: var(--dim); }
+  @media screen and (max-width: 720px) { .sk-row { grid-template-columns: 1fr; } .sk-head { display: none; } .sk-row span:first-child { font-weight: 700; padding-bottom: 2px; } .sk-row span:nth-child(2)::before { content: "Cached: "; font-weight: 700; } .sk-row span:nth-child(3)::before { content: "New: "; font-weight: 700; } }
   .cache-h { font-size: 16.5px; margin: 20px 0 6px; }
   .cache-tiers { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin: 8px 0 12px; }
   .ct { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); font-size: 13.5px; line-height: 1.5; }
@@ -1184,6 +1192,38 @@
     }
   }
   @media screen and (max-width: 900px) { .pv-grid { grid-template-columns: 1fr; } }
+
+  /* ---- Walkthrough v2: layer counter, KV cache panel, candidates ---- */
+  .walk-layer { text-align: center; font-family: var(--mono); font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .walk-layer b { color: var(--warn); display: inline-block; min-width: 2ch; }
+  .walk-kv { margin: 10px 0 4px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .kv-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; margin-bottom: 8px; }
+  .kv-head b { color: var(--warn); font-family: var(--mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+  .kv-head span { color: var(--muted); }
+  .kv-rows { display: flex; flex-wrap: wrap; gap: 5px; }
+  .kv-r { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 6px; border: 1.5px solid var(--line); font-family: var(--mono); font-size: 11.5px; transition: background .25s, border-color .25s; }
+  .kv-kv { display: flex; gap: 2px; } .kv-kv i { font-style: normal; font-size: 10px; font-weight: 700; width: 15px; text-align: center; border-radius: 3px; padding: 1px 0; border: 1px solid var(--line); color: var(--dim); }
+  .kv-r.st-w .kv-kv i, .kv-legend i.st-w { background: var(--amber); border-color: var(--amber); color: var(--panel); }
+  .kv-r.st-s .kv-kv i, .kv-legend i.st-s { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  .kv-r.st-c .kv-kv i, .kv-legend i.st-c { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+  .kv-r.st-w { border-color: var(--amber); } .kv-r.st-e { border-style: dashed; color: var(--dim); }
+  .kv-r.rd { border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet-soft); }
+  .kv-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .kv-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--line); margin-right: 5px; vertical-align: -1px; }
+  .kv-legend i.rd-k { border: 2px solid var(--violet); }
+  .wk-cand { display: grid; gap: 4px; width: 100%; max-width: 420px; }
+  .wk-cand div { display: grid; grid-template-columns: 90px 1fr 40px; gap: 8px; align-items: center; font-family: var(--mono); font-size: 12.5px; }
+  .wk-cand i { display: block; height: 10px; background: var(--panel-3); border-radius: 3px; overflow: hidden; } .wk-cand em { display: block; height: 100%; background: var(--line); }
+  .wk-cand .pick em { background: var(--violet); } .wk-cand .pick span, .wk-cand .pick b { color: var(--violet); font-weight: 700; }
+  .wk-ans { display: flex; flex-direction: column; gap: 2px; }
+  .wk-anstxt { font-size: 16px; font-weight: 600; }
+  .wk-caret { display: inline-block; width: 2px; height: 1em; background: var(--violet); margin-left: 2px; vertical-align: -2px; }
+  .wk-cached { background: var(--good-soft); color: var(--good); border-radius: 4px; padding: 0 3px; } .wk-newt { background: var(--amber-soft); color: var(--amber); border-radius: 4px; padding: 0 3px; }
+  .wk-phase { min-height: 1.4em; margin: 8px 0 0; font-family: var(--mono); font-size: 12.5px; color: var(--violet); }
+  .walk-bars .wk-k { grid-column: 1 / -1; }
+  .walk-text p.wk-phase { font-size: 12.5px; line-height: 1.5; margin: 8px 0 0; }
+  .walk-text p#wkBarsLab { font-size: 10.5px; line-height: 1.4; margin: 0; }
+  @media screen and (max-width: 720px) { .walk-dots { display: none; } .walk-nav button { white-space: nowrap; } }
   </style>
 </head>
 <body>
@@ -1215,7 +1255,7 @@
         <span class="eyebrow"><a href="index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03</a> · Question 06</span>
         <h1>How an LLM Actually Runs on a GPU</h1>
         <p>A visual walkthrough of data movement across the GPU memory hierarchy—tokens, HBM vs. SRAM, numerical precision, the 4 VRAM pools, Roofline physics, scaling from 1 to 100 concurrent users, and why output tokens cost 4x–8x more than input tokens.</p>
-        <p style="font-family:var(--mono);font-size:12px;">By Eva Khmelinskaya · December 2026 · about 30 minutes to read</p>
+        <p style="font-family:var(--mono);font-size:12px;">By Eva Khmelinskaya · December 2026 · about 35 minutes to read</p>
       </div>
     </div>
     <div class="sheet-b">
@@ -1602,9 +1642,9 @@
 </div>
 
         <p class="print-only">Figure 2 shows how text enters the hardware. Figure 2b follows one request through every step on the H100: which part does the work, what has to move, and whether the step runs once in prefill or on every decode step.</p>
-        <p class="screen-only">Figure 2 shows how text enters the hardware. The walkthrough below follows one request all the way through, one step at a time: press <b>Next</b> to see which part of the H100 does the work and what has to move. Figure 2b then summarizes every step on one screen.</p>
+        <p class="screen-only">Figure 2 shows how text enters the hardware. The walkthrough below follows one request from prompt to finished answer, one step at a time. Press <b>Next</b> to see which part of the H100 does the work, what has to move, and how the KV cache fills up; the last steps show a follow-up call that reuses that cache. Figure 2b then summarizes every step on one screen.</p>
         <div class="walk" id="walk" aria-roledescription="step-by-step walkthrough">
-          <div class="walk-top"><span class="walk-badge">Walkthrough</span><span class="walk-count" id="wkCount">1 / 12</span></div>
+          <div class="walk-top"><span class="walk-badge">Walkthrough</span><span class="walk-count" id="wkCount">1 / 17</span></div>
           <svg class="walk-svg" viewBox="0 0 460 272" role="img" aria-labelledby="wkT wkD">
             <title id="wkT">One request moving through an H100</title>
             <desc id="wkD">Schematic of the host CPU and the H100 package: HBM with weights, embeddings and KV cache, the L2 cache, and a Streaming Multiprocessor with SRAM and Tensor Cores. The parts used by the current step are highlighted.</desc>
@@ -1632,14 +1672,21 @@
             <text x="230" y="30" text-anchor="middle" class="wk-s" id="wk-outlab">to the user</text>
             <g id="wk-dots"></g>
           </svg>
+          <div class="walk-layer" id="wkLayer" hidden></div>
+          <div class="walk-kv" id="wkKV" hidden>
+            <div class="kv-head"><b>KV cache in HBM</b><span id="wkKVnote"></span></div>
+            <div class="kv-rows" id="wkKVrows"></div>
+            <div class="kv-legend"><span><i class="st-e"></i>not computed</span><span><i class="st-w"></i>being written</span><span><i class="st-s"></i>stored</span><span><i class="st-c"></i>reused from an earlier call</span><span><i class="rd-k"></i>read in this step</span></div>
+          </div>
           <div class="walk-text">
             <div class="walk-tokens" id="wkTok" aria-live="polite"></div>
             <h4 id="wkTitle"></h4>
             <p id="wkBody"></p>
             <div class="walk-meta" id="wkMeta"></div>
             <div class="walk-loop" id="wkLoop" hidden>
-              <button type="button" id="wkGen">Generate the next token ↻</button>
-              <div class="walk-bars"><div><span>Waiting on HBM</span><b id="wkMem">0 ms</b><i><em id="wkMemBar"></em></i></div><div><span>Tensor Core math</span><b id="wkCmp">0 ms</b><i><em id="wkCmpBar" class="c"></em></i></div></div>
+              <button type="button" id="wkGen">Generate token 3 ↻</button>
+              <p class="wk-phase" id="wkPhase" aria-live="polite"></p>
+              <div class="walk-bars"><p class="wk-k" id="wkBarsLab" style="margin:0"></p><div><span>Waiting on HBM</span><b id="wkMem">0 ms</b><i><em id="wkMemBar"></em></i></div><div><span>Tensor Core math</span><b id="wkCmp">0 ms</b><i><em id="wkCmpBar" class="c"></em></i></div></div>
             </div>
           </div>
           <div class="walk-nav">
@@ -2260,6 +2307,20 @@
           <div class="diagram-cap mem-cap"><span class="badge">Figure 7b</span><span>Prompt caching reuses the stored Keys and Values of an identical prefix, so only new tokens need prefill. It saves input cost and time to first token; it does not change output tokens.</span></div>
         </div>
 
+        <h4 class="cache-h">What exactly is cached, and which steps are skipped</h4>
+        <p>The cache does not store text, finished answers, or model weights. For every token in the prefix, it stores that token's <strong>Key</strong> and <strong>Value</strong> vectors from <em>each</em> of the 80 layers: the same numbers the attention blocks write during prefill<span class="screen-only"> (the walkthrough in Section 1 shows them filling up row by row)</span>. For the 70B model that is <code>80</code> layers &times; <code>8</code> key-value heads &times; <code>128</code> numbers, for both the Key and the Value, or about <code>160 KB</code> per token in FP8.</p>
+        <p>Two properties of a decoder-only transformer make those vectors enough. First, attention is <em>causal</em>: a token's Key and Value in any layer depend only on that token and the tokens before it, never on what comes after. An identical prefix therefore always produces identical Keys and Values, whatever new text is appended. Second, later tokens interact with earlier ones <em>only</em> through those Keys and Values. Everything else prefill computed for the prefix tokens, such as their Queries, feed-forward outputs, and final vectors, is never needed again.</p>
+        <div class="skip-tbl" role="table" aria-label="Which inference steps run on a cache hit">
+          <div class="sk-row sk-head" role="row"><span role="columnheader">Step (Figure 2b)</span><span role="columnheader">Cached prefix tokens</span><span role="columnheader">New tokens</span></div>
+          <div class="sk-row" role="row"><span role="cell">1–2 · Tokenize and send IDs</span><span role="cell" class="run">Still runs: cheap, and needed to match the prefix</span><span role="cell" class="run">Runs</span></div>
+          <div class="sk-row" role="row"><span role="cell">3 · Embedding lookup</span><span role="cell" class="skip">Skipped</span><span role="cell" class="run">Runs</span></div>
+          <div class="sk-row" role="row"><span role="cell">4 · Attention, all 80 layers</span><span role="cell" class="skip">Skipped: Keys and Values read from the cache instead</span><span role="cell" class="run">Runs, attending to cached and new rows</span></div>
+          <div class="sk-row" role="row"><span role="cell">5 · Feed-forward, all 80 layers</span><span role="cell" class="skip">Skipped</span><span role="cell" class="run">Runs</span></div>
+          <div class="sk-row" role="row"><span role="cell">6–8 · Score, pick, stream</span><span role="cell" class="na">Never needed for prefix tokens</span><span role="cell" class="run">Runs for the last token only</span></div>
+          <div class="sk-row" role="row"><span role="cell">Decode (every output token)</span><span role="cell" class="na">Unchanged</span><span role="cell" class="run">Unchanged</span></div>
+        </div>
+        <p>So a cache hit removes almost all of the prefill work for the prefix: the Tensor Core multiplications in steps 3 to 5 for every cached token in every layer. What remains is reading the stored rows, which is a memory transfer rather than computation.</p>
+
         <h4 class="cache-h">Why reusing is so much cheaper than recomputing</h4>
         <p>Take the 70B FP8 model and a <code>10,000</code>-token shared prefix. Recomputing it takes about <code>2 &times; 70&thinsp;B &times; 10,000 &asymp; 1.4</code> PFLOPs, about <code>1.4 s</code> of a whole H100's Tensor Core time even at ideal peak. The stored result is far smaller: at <code>~160 KB</code> of KV cache per token in FP8, the prefix is about <code>1.6 GB</code>. Reading that back from HBM takes about <code>0.5 ms</code>, and fetching it from host memory over PCIe takes about <code>25 ms</code>. Loading the answer is hundreds to thousands of times cheaper than recomputing it, and providers pass part of that saving on as a discount. The same physics shortens time to first token, because prefill is most of that wait.</p>
 
@@ -2468,68 +2529,99 @@ syncThemeButton(document.getElementById("theme-toggle"), document.documentElemen
   const root = document.getElementById("walk");
   if (!root) return;
   const $ = (id) => document.getElementById(id);
-  const PROMPT = [["Why", 10445], [" is", 374], [" decode", 17322], [" slow", 6435], ["?", 30]];
-  const OUT = [" Because", " every", " new", " token", " re-reads", " all", " the", " weights", "."];
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const P = [["What", 3923], [" is", 374], [" the", 279], [" capital", 6864], [" of", 315], [" France", 9822], ["?", 30]];
+  const A = [" The", " capital", " of", " France", " is", " Paris", "."];
+  const F = [[" And", 1628], [" Germany", 10057], ["?", 30]];
+  const A2 = [" Berlin", "."];
   const CHIP = { cpu: "CPU", pcie: "PCIe", hbm: "HBM", l2: "L2", sram: "SM SRAM", tc: "Tensor Cores" };
+  const vis = (w) => w.replace(/ /g, "␣");
+  const rows = (list, st, rd) => list.map((x) => ({ w: Array.isArray(x) ? x[0] : x, st: st, rd: !!rd }));
   const S = [
-    { t: "A request arrives", b: "A user sends <q>Why is decode slow?</q> to a 70-billion-parameter model stored in FP8 on one H100. We will follow this request through the hardware, one step at a time.", on: [], p: [], tok: "text" },
-    { t: "Step 1 · Tokenize on the CPU", b: "The host CPU splits the text into tokens and replaces each one with its integer ID from the model's vocabulary. From here on, the GPU works only with these numbers.", on: ["cpu"], p: [], tok: "ids", run: ["cpu"], mv: "5 integers", ph: "p1" },
-    { t: "Step 2 · Send the IDs to the GPU", b: "The five IDs cross the PCIe link into HBM, a few bytes in total. The model itself, all 70 GB of it, already lives in HBM and never leaves the GPU.", on: ["cpu", "hbm"], p: ["in"], tok: "ids", run: ["cpu", "pcie", "hbm"], mv: "A few bytes", ph: "p1" },
-    { t: "Step 3 · Look up each token's vector", b: "Each ID selects one row of the embedding table in HBM: a list of 8,192 numbers that represents that token. The rows travel up the bus, through the shared L2 cache, into the L1 / shared memory of the Streaming Multiprocessors (SMs).", on: ["e", "l2", "sm", "sram"], p: ["up"], tok: "ids", run: ["hbm", "l2", "sram"], mv: "16 KB per token", ph: "pd" },
-    { t: "Step 4 · Attention, layer 1 of 80", b: "The model is a transformer: a stack of 80 identical layers, each with an attention block and a feed-forward block. Layer 1's attention weights stream from HBM into the SMs, and the Tensor Cores multiply them with the token vectors. Each token's new Key and Value vectors are written back to the KV cache, so that later tokens can look back at them.", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], tok: "ids", run: ["hbm", "l2", "sram", "tc"], mv: "Attention weights in; Keys and Values out", ph: "pd" },
-    { t: "Step 5 · Feed-forward, layer 1 of 80", b: "Layer 1's feed-forward weights, the larger part of each layer, stream in the same way and the Tensor Cores multiply again. The result becomes the input to layer 2.", on: ["w", "l2", "sm", "sram", "tc"], p: ["up"], tok: "ids", run: ["hbm", "l2", "sram", "tc"], mv: "Feed-forward weights", ph: "pd" },
-    { t: "Steps 4 and 5, repeated for 80 layers", b: "Every layer has its own weights, so by the end of layer 80 the entire 70 GB has crossed the bus once. The on-chip SRAM is hundreds of times too small to keep it, so nothing carries over from one layer to the next.", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], tok: "layers", run: ["hbm", "l2", "sram", "tc"], mv: "All 70 GB of weights", ph: "pd" },
-    { t: "Steps 6 and 7 · Score the vocabulary and pick", b: "The output head gives a score to every one of the 128,256 tokens in the vocabulary, and a sampler picks one. Here it picks <q>Because</q>.", on: ["w", "sm", "sram", "tc"], p: ["up"], tok: "pick", run: ["hbm", "sram", "tc"], mv: "About 1 GB of output-head weights", ph: "pd" },
-    { t: "Step 8 · Stream it to the user", b: "The new token ID returns over PCIe to the CPU, which turns it back into text and streams it out. The user sees the first word of the answer.", on: ["sm", "sram", "cpu"], p: ["out"], tok: "out", run: ["sram", "pcie", "cpu"], mv: "A few bytes", ph: "pd" },
-    { t: "That was prefill", b: "Steps 1 to 7 ran once for all five prompt tokens together. The 70 GB weight trip was shared by five tokens, and with a long prompt it is shared by thousands, so the Tensor Cores stay busy. That is why input tokens are cheap.", on: [], p: [], tok: "out" },
-    { t: "Now decode: one token per trip", b: "To write each next word, the model repeats steps 3 to 8 for a single token. Every repetition reads all 70 GB of weights plus this user's KV cache, about 21 ms at 3.35 TB/s, while the math needs only about 0.14 ms. Press the button and watch the times add up.", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], tok: "out", loop: true },
-    { t: "The takeaway", b: "Writing is slow because every output token makes the whole trip from HBM on its own, while the Tensor Cores wait more than 99% of the time. Batching lets many users share each trip, but each user's KV cache still has to be read separately. <a href=\"#sec-4\">Section 4</a> turns this into the Roofline, and <a href=\"#sec-6\">Section 6</a> into the 4x–8x price gap.", on: [], p: [], tok: "out" },
+    { t: "A request arrives", b: "A user asks a 70-billion-parameter model, stored in FP8 on one H100: <q>What is the capital of France?</q> We will follow the request through the hardware until the full answer has been written, and then see what happens when the user asks a follow-up.", tok: "text", on: [], p: [] },
+    { t: "Step 1 · Tokenize on the CPU", b: "The host CPU splits the text into tokens and replaces each with its integer ID in the model's vocabulary. From here on the GPU sees only numbers. (The IDs shown come from a Llama 3 tokenizer and are illustrative.)", tok: "ids", on: ["cpu"], p: [], run: ["cpu"], mv: "7 integers", ph: "p1" },
+    { t: "Step 2 · Send the IDs to the GPU", b: "The seven IDs cross the PCIe link into HBM, a few bytes in total. The model itself, all 70 GB, already lives in HBM and never leaves the GPU.", tok: "ids", on: ["cpu", "hbm"], p: ["in"], run: ["cpu", "pcie", "hbm"], mv: "A few bytes", ph: "p1" },
+    { t: "Step 3 · Look up each token's vector", b: "Prefill handles all seven tokens at once. Each ID selects one row of the embedding table: 8,192 numbers that represent that token. The rows travel up the bus, through L2, into the Streaming Multiprocessors (SMs). The KV cache for this request is still empty.", tok: "ids", kv: () => rows(P, "e"), kvn: "Empty: nothing has been computed yet", on: ["e", "l2", "sm", "sram"], p: ["up"], run: ["hbm", "l2", "sram"], mv: "7 × 16 KB of embeddings", ph: "pd" },
+    { t: "Step 4 · Attention in layer 1", b: "For every token, the Tensor Cores multiply its vector by three weight matrices to produce a <b>Query</b> (what this token is looking for), a <b>Key</b> (what it offers to others) and a <b>Value</b> (the information it passes on). The Keys and Values are written to the KV cache. Each token's Query is then compared with the Keys of itself and every <em>earlier</em> token, never later ones, and the matching Values are blended into its vector.", tok: "ids", kv: () => rows(P, "w"), kvn: "Layer 1 of 80: Keys and Values being written", layer: "1", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "Layer 1 attention weights in; Keys and Values out", ph: "pd" },
+    { t: "Step 5 · Feed-forward in layer 1", b: "Each token's vector now goes through the layer's feed-forward block: two more large weight multiplications, done for each token on its own. Nothing from this block is kept; its output simply becomes the input to layer 2.", tok: "ids", kv: () => rows(P, "w"), kvn: "Layer 1 of 80: Keys and Values written", layer: "1", on: ["w", "l2", "sm", "sram", "tc"], p: ["up"], run: ["hbm", "l2", "sram", "tc"], mv: "Layer 1 feed-forward weights", ph: "pd" },
+    { t: "Steps 4 and 5 in layers 2 to 80", b: "Every layer has its own weights, so by the end of layer 80 the entire 70 GB has crossed the bus once. Because prefill processes all seven tokens together, that one trip is shared by all of them. Every layer also stores its own Keys and Values for every token.", tok: "ids", kv: () => rows(P, "s"), kvn: "7 tokens × 80 layers × (Key + Value) ≈ 1.1 MB in FP8", layer: "anim", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "All 70 GB of weights, once for all 7 tokens", ph: "pd" },
+    { t: "Steps 6 and 7 · Score the vocabulary and pick", b: "To predict what comes next, only the <em>last</em> token's final vector is needed. The output head turns it into a score for each of the 128,256 tokens in the vocabulary, and a sampler picks one. Here it picks <q>The</q>: chat models usually answer in a full sentence. (Probabilities are illustrative.)", tok: "cand", cand: [[" The", 41], [" Paris", 33], [" France", 6], [" It", 5]], kv: () => rows(P, "s"), kvn: "Prompt rows stay in HBM for the rest of the request", on: ["w", "sm", "sram", "tc"], p: ["up"], run: ["hbm", "sram", "tc"], mv: "About 1 GB of output-head weights", ph: "pd" },
+    { t: "Step 8 · Stream the first token", b: "The new token ID returns over PCIe to the CPU, which turns it back into text and streams it to the user. Prefill is complete: the time until this moment is the <em>time to first token</em>.", tok: "out", out: 1, kv: () => rows(P, "s"), kvn: "7 rows cached", on: ["sm", "sram", "cpu"], p: ["out"], run: ["sram", "pcie", "cpu"], mv: "A few bytes", ph: "d" },
+    { t: "Decode, token 2 · step 3", b: "Now the model feeds its own output back in. <q>The</q> is a single new token: its ID selects one embedding row, which travels up to the SMs. From here on, every step processes just one token.", tok: "out", out: 1, kv: () => rows(P, "s").concat(rows([A[0]], "e")), kvn: "One new row to fill", on: ["e", "l2", "sm", "sram"], p: ["up"], run: ["hbm", "l2", "sram"], mv: "16 KB", ph: "d" },
+    { t: "Decode, token 2 · steps 4 and 5 in all 80 layers", b: "In each layer the Tensor Cores compute the new token's Query, Key and Value, and its Key and Value are appended as the eighth row. Its Query is compared with all eight Keys. The seven prompt rows are <b>read</b> from the KV cache, not recomputed: this is the cache doing its job inside a single request. Then comes the feed-forward block. All 70 GB of weights and all eight rows cross the bus to produce this one token.", tok: "out", out: 1, kv: () => rows(P, "s", true).concat(rows([A[0]], "w")), kvn: "Reading 7 cached rows, writing 1 new row, in every layer", layer: "anim", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "All 70 GB of weights + 8 KV rows, for 1 token", ph: "d" },
+    { t: "Decode, token 2 · steps 6 to 8", b: "The output head scores the vocabulary from this one token's final vector, the sampler picks <q>capital</q>, and it is streamed out. That is one full decode step: about 21 ms of waiting for HBM against about 0.14 ms of Tensor Core math.", tok: "cand", cand: [[" capital", 88], [" French", 4], [" city", 3], [" answer", 1]], out: 1, kv: () => rows(P, "s").concat(rows([A[0]], "s")), kvn: "8 rows cached", on: ["w", "sm", "sram", "tc", "cpu"], p: ["up", "out"], run: ["hbm", "sram", "tc", "pcie", "cpu"], mv: "1 GB of output-head weights in; a few bytes out", ph: "d" },
+    { t: "Tokens 3 to 7: the decode loop", b: "Every remaining token repeats the same cycle: embed one token, run all 80 layers while reading every cached row and adding one, score, pick, stream. Press the button to generate the rest of the answer and watch the cycle run.", tok: "out", loop: true, kv: "gen", kvn: "One row added per token", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], ph: "d" },
+    { t: "Call 2 · A follow-up arrives", b: "A minute later the user asks <q>And Germany?</q> The app sends the whole conversation again: the first question, the answer, and the new question, 17 tokens in all. The CPU tokenizes it, and the server finds that the first 14 tokens match a cached prefix exactly, token for token.", tok: "call2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "e")), kvn: "14 rows found in the cache · 3 rows missing", on: ["cpu", "kv"], p: ["in"], run: ["cpu", "pcie", "hbm"], mv: "17 token IDs" },
+    { t: "Call 2 · Prefill with a cache hit", b: "For the 14 cached tokens, steps 3, 4 and 5 are <b>skipped in all 80 layers</b>: no embedding lookup, no Query, Key and Value multiplications, no feed-forward. Their Keys and Values are simply read from the cache. Only the 3 new tokens go through prefill, and their Queries attend to all 17 rows. Here that skips 14 of 17 tokens; with a 10,000-token system prompt it skips about 1.4 s of H100 work on every call.", tok: "call2", kv: () => rows(P, "c", true).concat(rows(A, "c", true), rows(F, "w")), kvn: "Read 14 cached rows · compute 3 new rows", layer: "anim", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "Weights once for 3 tokens + 14 cached rows", ph: "p1" },
+    { t: "Call 2 · Decode as usual", b: "The model answers <q>Berlin.</q> Decode runs exactly as before, one token per trip, so caching does not make output tokens cheaper. The answer is also identical to what full recomputation would produce, because the cached Keys and Values are the same numbers prefill would have calculated.", tok: "out2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "s"), rows(A2, "s")), kvn: "19 rows cached for the next turn", on: ["w", "kv", "l2", "sm", "sram", "tc", "cpu"], p: ["up", "kv", "out"], run: ["hbm", "l2", "sram", "tc", "pcie", "cpu"], mv: "All 70 GB of weights per output token", ph: "d" },
+    { t: "The takeaway", b: "Input is cheap because prefill shares each weight trip across many tokens, and cached input is cheaper still because it skips that work entirely. Output is expensive because every token makes the whole trip alone. <a href=\"#sec-4\">Section 4</a> turns this into the Roofline, <a href=\"#sec-6\">Section 6</a> into the price gap, and <a href=\"#caching\">prompt caching</a> into savings.", tok: "out2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "s"), rows(A2, "s")), kvn: "", on: [], p: [] },
   ];
-  let i = 0, gen = 1, mem = 21, cmp = 0.14, busy = false;
+  const GEN = S.findIndex((s) => s.loop);
+  let i = 0, gen = 2, busy = false, layerTimer = null;
   const dotsEl = $("wkDots");
-  S.forEach((_, k) => { const d = document.createElement("span"); dotsEl.appendChild(d); });
-  function tokens(kind) {
-    const el = $("wkTok");
-    if (kind === "text") { el.innerHTML = '<span class="wk-txt">&ldquo;Why is decode slow?&rdquo;</span>'; return; }
-    if (kind === "layers") { el.innerHTML = '<span class="wk-layer">Layer <b id="wkLayer">1</b> of 80</span>'; animLayers(); return; }
-    let h = PROMPT.map(([w, id]) => `<span class="wk-tk"><span>${w.replace(/ /g, "␣")}</span><small>${id}</small></span>`).join("");
-    if (kind === "pick" || kind === "out") h += `<span class="wk-tk new"><span>${OUT.slice(0, kind === "pick" ? 1 : gen).join("").replace(/ /g, "␣")}</span><small>${kind === "pick" ? "picked" : "answer"}</small></span>`;
+  S.forEach(() => dotsEl.appendChild(document.createElement("span")));
+  function chips(list, ids) { return list.map(([w, id]) => `<span class="wk-tk"><span>${vis(w)}</span>${ids ? `<small>${id}</small>` : ""}</span>`).join(""); }
+  function tokens(s) {
+    const el = $("wkTok"); let h = "";
+    if (s.tok === "text") h = '<span class="wk-txt">&ldquo;What is the capital of France?&rdquo;</span>';
+    else if (s.tok === "ids") h = chips(P, true);
+    else if (s.tok === "cand") h = '<div class="wk-cand">' + s.cand.map(([w, pct], k) => `<div class="${k === 0 ? "pick" : ""}"><span>${vis(w)}</span><i><em style="width:${pct}%"></em></i><b>${pct}%</b></div>`).join("") + "</div>";
+    else if (s.tok === "out") { const n = s.loop ? gen : s.out; h = '<div class="wk-ans"><span class="wk-k">Answer so far</span><span class="wk-anstxt">' + A.slice(0, n).join("").trim() + '<span class="wk-caret"></span></span></div>'; }
+    else if (s.tok === "call2") h = '<div class="wk-ans"><span class="wk-k">Call 2 prompt</span><span class="wk-anstxt"><span class="wk-cached">What is the capital of France? The capital of France is Paris.</span> <span class="wk-newt">And Germany?</span></span></div>';
+    else if (s.tok === "out2") h = '<div class="wk-ans"><span class="wk-k">Answer to call 2</span><span class="wk-anstxt">Berlin.</span></div>';
     el.innerHTML = h;
   }
-  let layerTimer = null;
-  function animLayers() {
+  function kv(s) {
+    const box = $("wkKV");
+    let r = null;
+    if (s.kv === "gen") r = rows(P, "s", true).concat(A.slice(0, gen).map((w) => ({ w: w, st: "s", rd: true })));
+    else if (typeof s.kv === "function") r = s.kv();
+    if (!r) { box.hidden = true; return; }
+    box.hidden = false;
+    $("wkKVrows").innerHTML = r.map((x) => `<div class="kv-r st-${x.st}${x.rd ? " rd" : ""}"><span class="kv-w">${vis(x.w)}</span><span class="kv-kv"><i>K</i><i>V</i></span></div>`).join("");
+    $("wkKVnote").textContent = s.kvn || "";
+  }
+  function layer(s) {
     clearInterval(layerTimer);
-    if (reduce) { const l = $("wkLayer"); if (l) l.textContent = "80"; return; }
-    let n = 1;
-    layerTimer = setInterval(() => { const l = $("wkLayer"); if (!l) return clearInterval(layerTimer); n = n >= 80 ? 1 : n + 1; l.textContent = n; }, 45);
+    const el = $("wkLayer");
+    if (!s.layer) { el.hidden = true; return; }
+    el.hidden = false;
+    if (s.layer !== "anim") { el.innerHTML = "Layer <b>" + s.layer + "</b> of 80"; return; }
+    if (reduce) { el.innerHTML = "Layers <b>1–80</b>"; return; }
+    let n = 1; el.innerHTML = 'Layer <b id="wkLn">1</b> of 80';
+    layerTimer = setInterval(() => { const l = $("wkLn"); if (!l) return clearInterval(layerTimer); n = n >= 80 ? 1 : n + 1; l.textContent = n; }, 40);
   }
   function dots(paths) {
     const g = $("wk-dots"); g.innerHTML = "";
     if (reduce) return;
     const ns = "http://www.w3.org/2000/svg";
     paths.forEach((p) => [0, 0.4, 0.8].forEach((delay) => {
-      const c = document.createElementNS(ns, "circle"); c.setAttribute("r", "4"); c.setAttribute("class", "wk-dot" + (p === "kv" ? " kv" : ""));
+      const c = document.createElementNS(ns, "circle"); c.setAttribute("r", "4"); c.setAttribute("class", "wk-dot" + (p === "kv" || p === "out" ? " kv" : ""));
       const a = document.createElementNS(ns, "animateMotion"); a.setAttribute("dur", p === "up" ? "1s" : "1.4s"); a.setAttribute("repeatCount", "indefinite"); a.setAttribute("begin", delay + "s");
       const m = document.createElementNS(ns, "mpath"); m.setAttribute("href", "#wkm-" + p); a.appendChild(m); c.appendChild(a); g.appendChild(c);
     }));
   }
+  function hw(on, p) {
+    root.querySelectorAll(".wk-c").forEach((g) => g.classList.toggle("on", on.includes(g.id.slice(3))));
+    root.querySelectorAll(".wk-path").forEach((x) => x.classList.toggle("on", p.includes(x.id.slice(4))));
+    dots(p);
+  }
   function bars() {
+    const n = gen - 1, mem = 21 * n, cmp = 0.14 * n;
     $("wkMem").textContent = mem.toFixed(0) + " ms"; $("wkCmp").textContent = cmp.toFixed(2) + " ms";
     $("wkMemBar").style.width = "100%"; $("wkCmpBar").style.width = Math.max(0.6, (cmp / mem) * 100) + "%";
+    $("wkBarsLab").textContent = n + " decode step" + (n === 1 ? "" : "s") + " so far";
+    $("wkGen").textContent = gen >= A.length ? "Generate again ↺" : "Generate token " + (gen + 1) + " ↻";
+    $("wkPhase").textContent = gen >= A.length ? "Done. The model now emits an end-of-sequence token and stops; the full answer is “The capital of France is Paris.”" : "";
   }
   function render() {
     const s = S[i];
-    root.querySelectorAll(".wk-c").forEach((g) => g.classList.toggle("on", s.on.includes(g.id.slice(3))));
-    root.querySelectorAll(".wk-path").forEach((p) => p.classList.toggle("on", s.p.includes(p.id.slice(4))));
-    dots(s.p);
-    if (s.tok !== "layers") clearInterval(layerTimer);
-    tokens(s.tok);
+    hw(s.on, s.p); tokens(s); kv(s); layer(s);
     $("wkTitle").textContent = s.t; $("wkBody").innerHTML = s.b;
     let m = "";
     if (s.run) m += '<div><span class="wk-k">Runs on</span>' + s.run.map((c) => `<span class="ip-chip c-${c}">${CHIP[c]}</span>`).join("") + "</div>";
     if (s.mv) m += `<div><span class="wk-k">Moves</span><span class="ip-mv">${s.mv}</span></div>`;
-    if (s.ph) m += "<div>" + (s.ph === "p1" ? '<span class="ip-ph ph-p">prefill only</span>' : s.ph === "d" ? '<span class="ip-ph ph-d">every decode step</span>' : '<span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span>') + "</div>";
+    if (s.ph) m += "<div>" + (s.ph === "p1" ? '<span class="ip-ph ph-p">prefill</span>' : s.ph === "d" ? '<span class="ip-ph ph-d">decode</span>' : '<span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span>') + "</div>";
     $("wkMeta").innerHTML = m;
     $("wkLoop").hidden = !s.loop; if (s.loop) bars();
     $("wkCount").textContent = i + 1 + " / " + S.length;
@@ -2537,16 +2629,25 @@ syncThemeButton(document.getElementById("theme-toggle"), document.documentElemen
     $("wkNext").textContent = i === S.length - 1 ? "Start over ↺" : "Next →";
     [...dotsEl.children].forEach((d, k) => d.classList.toggle("on", k === i));
   }
-  $("wkNext").addEventListener("click", () => { i = i === S.length - 1 ? 0 : i + 1; if (i === 0) { gen = 1; mem = 21; cmp = 0.14; $("wkGen").textContent = "Generate the next token ↻"; } render(); });
-  $("wkPrev").addEventListener("click", () => { if (i > 0) { i--; render(); } });
-  root.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") $("wkNext").click(); if (e.key === "ArrowLeft") $("wkPrev").click(); });
+  const PH = [
+    ["Step 3 · embed the new token", ["e", "l2", "sm", "sram"], ["up"]],
+    ["Steps 4–5 · 80 layers: read every cached row, add one", ["w", "kv", "l2", "sm", "sram", "tc"], ["up", "kv"]],
+    ["Steps 6–7 · score the vocabulary and pick", ["w", "sm", "sram", "tc"], ["up"]],
+    ["Step 8 · stream it to the user", ["sm", "sram", "cpu"], ["out"]],
+  ];
   $("wkGen").addEventListener("click", () => {
     if (busy) return;
-    if (gen >= OUT.length) { gen = 1; mem = 21; cmp = 0.14; tokens("out"); bars(); $("wkGen").textContent = "Generate the next token ↻"; return; }
-    busy = true; root.classList.add("pulse");
-    setTimeout(() => { gen++; mem += 21; cmp += 0.14; tokens("out"); bars(); root.classList.remove("pulse"); busy = false;
-      $("wkGen").textContent = gen >= OUT.length ? "Answer done · reset ↺" : "Generate the next token ↻"; }, reduce ? 0 : 650);
+    if (gen >= A.length) { gen = 2; render(); return; }
+    busy = true; let k = 0;
+    const tick = () => {
+      if (k < PH.length) { const [cap, on, p] = PH[k]; $("wkPhase").textContent = "Token " + (gen + 1) + " · " + cap; hw(on, p); k++; setTimeout(tick, reduce ? 0 : 520); return; }
+      gen++; busy = false; const s = S[GEN]; hw(s.on, s.p); tokens(s); kv(s); bars();
+    };
+    tick();
   });
+  $("wkNext").addEventListener("click", () => { if (busy) return; i = i === S.length - 1 ? 0 : i + 1; if (i === 0 || i === GEN) gen = 2; render(); });
+  $("wkPrev").addEventListener("click", () => { if (busy || i === 0) return; i--; render(); });
+  root.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") $("wkNext").click(); if (e.key === "ArrowLeft") $("wkPrev").click(); });
   render();
 })();
 </script>
