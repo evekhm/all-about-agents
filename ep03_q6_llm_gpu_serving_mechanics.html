@@ -1141,6 +1141,49 @@
   @media print { .walk, .screen-only { display: none; } }
   .print-only { display: none; }
   @media print { .print-only { display: block; } }
+
+  /* ---- Prompt caching ---- */
+  .cache-fig { background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 16px 0 18px; }
+  .cf-row { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; align-items: center; margin-bottom: 12px; }
+  .cf-lab { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); }
+  .cf-bar { display: flex; gap: 3px; min-width: 0; }
+  .cf-bar .seg { display: block; min-width: 0; padding: 7px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1.5px solid; }
+  .seg.compute { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+  .seg.hit { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+  .seg.miss { background: var(--bad-soft, var(--warn-soft)); border-color: var(--bad, var(--warn)); color: var(--bad, var(--warn)); text-align: center; }
+  .cf-note { grid-column: 2; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .cf-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; }
+  .cf-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid; }
+  .cf-legend i.compute { background: var(--amber-soft); border-color: var(--amber); } .cf-legend i.hit { background: var(--good-soft); border-color: var(--good); }
+  .cache-h { font-size: 16.5px; margin: 20px 0 6px; }
+  .cache-tiers { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin: 8px 0 12px; }
+  .ct { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); font-size: 13.5px; line-height: 1.5; }
+  .ct b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+  .ct span { color: var(--muted); }
+  .ct-hbm { border-color: var(--warn); } .ct-hbm b { color: var(--warn); }
+  .ct-cpu { border-color: var(--cyan); } .ct-cpu b { color: var(--cyan); }
+  .ct-ssd b { color: var(--muted); }
+  @media screen and (max-width: 720px) {
+    .cf-row { grid-template-columns: 1fr; } .cf-note { grid-column: 1; }
+    .cf-bar .seg { font-size: 11.5px; padding: 6px; }
+    .cache-tiers { grid-template-columns: 1fr; }
+  }
+  .pv-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 12px 0 8px; }
+  .pv { border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  .pv-h { padding: 10px 14px; background: var(--panel-2); border-bottom: 1px solid var(--line-2); }
+  .pv-h b { display: block; font-size: 15.5px; } .pv-h span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .pv dl { margin: 0; padding: 4px 14px 12px; }
+  .pv dt { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-top: 10px; }
+  .pv dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; }
+  @supports (grid-template-rows: subgrid) {
+    @media screen and (min-width: 901px) {
+      .pv-grid { grid-template-rows: repeat(13, auto); row-gap: 0; }
+      .pv { display: grid; grid-row: span 13; grid-template-rows: subgrid; }
+      .pv dl { display: contents; }
+      .pv dt { padding: 0 14px; margin-top: 10px; } .pv dd { padding: 0 14px; } .pv dd:last-child { padding-bottom: 12px; }
+    }
+  }
+  @media screen and (max-width: 900px) { .pv-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -1158,6 +1201,7 @@
     <a href="#sec-5">1→100 Users</a>
     <a href="#sec-6">4x–8x Math</a>
     <a href="#simulator">Simulator</a>
+    <a href="#caching">Caching</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-icon">◑</span><span class="theme-label"> Switch to Dark Mode</span></button>
   </nav>
@@ -2191,6 +2235,64 @@
           <p class="sim-msg" id="simMsg" aria-live="polite"></p>
           <p class="sim-note">Simplified model: Llama-3-8B-class weights in BF16 (<code>16 GB</code>), KV cache of <code>128 KB</code> per token, ideal peak bandwidth and compute, attention math and kernel overheads ignored. Ridge point = <code>295 FLOPs/byte</code>. Real systems land below these numbers, but the shape of the result is the same.</p>
         </div>
+
+        <h3 id="caching">Why Prompt Caching Cuts the Input Bill</h3>
+        <p>Output tokens are expensive because each one makes its own trip through HBM. Input tokens are cheaper, but they are not free: prefill still has to run every prompt token through all 80 layers on the Tensor Cores. That work is often repeated needlessly. A chat assistant or an agent sends the same long opening on every call: the system prompt, the tool definitions, reference documents, and the conversation so far. Without caching, the GPU recomputes the same Keys and Values for those identical tokens on every call, and you pay full input price for each recomputation.</p>
+        <p><strong>Prompt caching</strong> (also called <em>prefix caching</em> or <em>context caching</em>) keeps the KV cache from one request and reuses it for the next request that begins with exactly the same tokens. It is the same KV cache described in Section 5, kept alive after the request finishes instead of being thrown away. Only the new tokens at the end need prefill.</p>
+
+        <div class="cache-fig" id="fig-cache">
+          <div class="cf-row">
+            <div class="cf-lab">Call 1</div>
+            <div class="cf-bar"><span class="seg compute" style="flex:10">Shared prefix · 10K tokens</span><span class="seg compute" style="flex:1.6">new</span></div>
+            <div class="cf-note">The prefix (system prompt, tools, documents) plus the new message: prefill computes all 11,000 tokens, then <b>writes</b> their Keys and Values to the cache.</div>
+          </div>
+          <div class="cf-row">
+            <div class="cf-lab">Call 2</div>
+            <div class="cf-bar"><span class="seg hit" style="flex:11">Cache hit · 11K tokens loaded</span><span class="seg compute" style="flex:1.6">new</span></div>
+            <div class="cf-note">Only the new tokens run through prefill. The rest is a <b>read</b> of stored Keys and Values.</div>
+          </div>
+          <div class="cf-row">
+            <div class="cf-lab">Call 3</div>
+            <div class="cf-bar"><span class="seg miss" style="flex:0.6">!</span><span class="seg compute" style="flex:11.6">Miss · all recomputed</span></div>
+            <div class="cf-note">One token changed at the very start, such as a timestamp. A cache hit needs an <b>exact</b> match from the first token, so everything after the change is recomputed.</div>
+          </div>
+          <div class="cf-legend"><span><i class="compute"></i>computed by prefill (full input price)</span><span><i class="hit"></i>read from cache (discounted)</span></div>
+          <div class="diagram-cap mem-cap"><span class="badge">Figure 7b</span><span>Prompt caching reuses the stored Keys and Values of an identical prefix, so only new tokens need prefill. It saves input cost and time to first token; it does not change output tokens.</span></div>
+        </div>
+
+        <h4 class="cache-h">Why reusing is so much cheaper than recomputing</h4>
+        <p>Take the 70B FP8 model and a <code>10,000</code>-token shared prefix. Recomputing it takes about <code>2 &times; 70&thinsp;B &times; 10,000 &asymp; 1.4</code> PFLOPs, about <code>1.4 s</code> of a whole H100's Tensor Core time even at ideal peak. The stored result is far smaller: at <code>~160 KB</code> of KV cache per token in FP8, the prefix is about <code>1.6 GB</code>. Reading that back from HBM takes about <code>0.5 ms</code>, and fetching it from host memory over PCIe takes about <code>25 ms</code>. Loading the answer is hundreds to thousands of times cheaper than recomputing it, and providers pass part of that saving on as a discount. The same physics shortens time to first token, because prefill is most of that wait.</p>
+
+        <h4 class="cache-h">Where the cache is stored</h4>
+        <div class="cache-tiers">
+          <div class="ct ct-hbm"><b>GPU HBM</b><span>Fastest to reuse, but it competes for the same memory as live users' KV caches (Section 5), so it is evicted first when the GPU gets busy.</span></div>
+          <div class="ct ct-cpu"><b>Host CPU memory</b><span>Much larger and slower: blocks come back over PCIe. Serving stacks move older prefixes here instead of deleting them.</span></div>
+          <div class="ct ct-ssd"><b>Local SSD or remote storage</b><span>Terabytes of capacity for long-lived caches, at the slowest reload speed.</span></div>
+        </div>
+        <p>Open-source servers show how this works. <a href="https://docs.vllm.ai/en/latest/design/prefix_caching.html" target="_blank" rel="noopener">vLLM's automatic prefix caching</a> stores KV in fixed-size blocks, identifies each block by a hash of its tokens and every token before it, and lets any later request with the same prefix point at the same physical block. Unused blocks are reclaimed least-recently-used first, and vLLM can also tier blocks out to host memory and SSD. Managed APIs work the same way behind the scenes, which is why caches <em>expire</em>: space in HBM and host memory is limited and shared, so providers set a time-to-live, charge a premium to write, or bill storage by the hour.</p>
+
+        <h4 class="cache-h">How Google, OpenAI, and Anthropic price it</h4>
+        <p>All three providers cache the same thing, the KV cache of an exact prompt prefix, and all three discount cache reads steeply. They differ in whether caching is automatic, whether writing costs extra, how long a cache lives, and whether you pay to store it.</p>
+        <div class="pv-grid">
+            <div class="pv"><div class="pv-h"><b>Google Gemini</b><span>Vertex AI and Gemini API</span></div><dl><dt>Turned on by</dt><dd><b>Implicit:</b> automatic. <b>Explicit:</b> you create a named cache and reference it</dd><dt>Minimum prompt</dt><dd>About <code>1,024</code>–<code>2,048</code> tokens, depending on the model</dd><dt>Writing to cache</dt><dd>Standard input price; no extra write charge</dd><dt>Reading from cache</dt><dd><code>90%</code> off input on Gemini 2.5 and later (explicit is guaranteed; implicit applies when a hit occurs)</dd><dt>How long it lives</dt><dd>Implicit: evicted as memory is reclaimed. Explicit: a time-to-live you choose</dd><dt>Storage fee</dt><dd>Implicit: none. Explicit: billed per million tokens per hour</dd></dl></div>
+            <div class="pv"><div class="pv-h"><b>OpenAI</b><span>GPT models</span></div><dl><dt>Turned on by</dt><dd>Automatic; optional <code>prompt_cache_key</code> to improve matching</dd><dt>Minimum prompt</dt><dd><code>1,024</code> tokens, then hits in <code>128</code>-token steps</dd><dt>Writing to cache</dt><dd>Varies by model; on some models it is billed at a separate cache-write rate</dd><dt>Reading from cache</dt><dd>Discounted cached-input rate, <code>50%</code>–<code>90%</code> off depending on the model</dd><dt>How long it lives</dt><dd>Minutes by default; extended retention (up to <code>24&nbsp;h</code>) on supported models</dd><dt>Storage fee</dt><dd>None</dd></dl></div>
+            <div class="pv"><div class="pv-h"><b>Anthropic Claude</b><span>Claude API, Bedrock, Vertex AI</span></div><dl><dt>Turned on by</dt><dd>Mark cacheable blocks with <code>cache_control</code></dd><dt>Minimum prompt</dt><dd>Model-dependent minimum (about <code>1,024</code> tokens or more)</dd><dt>Writing to cache</dt><dd><code>1.25&times;</code> base input for a 5-minute cache; <code>2&times;</code> for a 1-hour cache</dd><dt>Reading from cache</dt><dd><code>0.1&times;</code> base input (<code>90%</code> off) on most models; <code>0.05&times;</code> on some newer ones</dd><dt>How long it lives</dt><dd><code>5&nbsp;min</code> or <code>1&nbsp;h</code>, refreshed each time it is used</dd><dt>Storage fee</dt><dd>None (covered by the write premium)</dd></dl></div>
+        </div>
+        <p style="font-size:13px;color:var(--muted);">Sources: <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/context-cache/context-cache-overview" target="_blank" rel="noopener">Vertex AI context caching</a>, <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">OpenAI prompt caching</a>, and <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">Anthropic prompt caching</a>, as published in late 2026. Rates differ by model and change often, so check current pricing before building a business case on them.</p>
+
+        <h4 class="cache-h">What it saves in an agent</h4>
+        <p>Consider an agent with a <code>10,000</code>-token opening (instructions, tools, documents) that runs <code>20</code> steps and adds about <code>1,000</code> tokens of history per step. Without caching, the GPU processes about <code>410,000</code> input tokens across the run, nearly all of them repeats. With caching, only about <code>30,000</code> are new; the other <code>380,000</code> are cache reads. At Anthropic-style multipliers (writes <code>1.25&times;</code>, reads <code>0.1&times;</code>), the input bill falls by about <code>80%</code>, and every step after the first starts responding sooner.</p>
+
+        <div class="why-close" style="margin-top:12px;"><strong>What caching does not do.</strong> It discounts <em>input</em> tokens only. Output tokens still go through decode one at a time, reading all the weights and the KV cache on every step, so the input-versus-output price gap explained in this section remains. Caching also does not change the model's answer: it reuses exactly the numbers prefill would have produced.</div>
+
+        <h4 class="cache-h">Designing prompts that cache well</h4>
+        <ul>
+          <li><strong>Stable content first, changing content last.</strong> Put the system prompt, tool definitions, and reference documents at the start, and the user's new message at the end.</li>
+          <li><strong>Keep the prefix byte-for-byte identical.</strong> Do not put timestamps, request IDs, or user names near the top, and keep tool definitions in a fixed order.</li>
+          <li><strong>Append, don't rewrite.</strong> Adding new turns to the end of the conversation keeps the earlier prefix reusable; editing or summarizing earlier turns invalidates everything after the edit.</li>
+          <li><strong>Mind the minimums and the clock.</strong> Very short prompts are not cached, and caches expire after minutes to hours unless they are reused or extended.</li>
+          <li><strong>Measure the hit rate.</strong> API responses report cached tokens (for example <code>cache_read_input_tokens</code> or <code>cached_tokens</code>); track the share of input served from cache.</li>
+        </ul>
 
         <h3>Common GPU Serving Pitfalls</h3>
         <div class="nine-q-wrap">
