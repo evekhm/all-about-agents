@@ -122,7 +122,24 @@ def _run_pytest_local(
 
 
 def _docker_available() -> bool:
-    return shutil.which("docker") is not None
+    """True only when the docker CLI exists, the daemon answers, and SANDBOX_IMAGE is built.
+
+    Checking for the CLI alone is not enough: with no daemon or no image, every
+    `docker run` exits non-zero and a correct patch is misreported as
+    `post_patch_pytest_failed`.
+    """
+    if shutil.which("docker") is None:
+        return False
+    try:
+        probe: subprocess.CompletedProcess[str] = subprocess.run(
+            ["docker", "image", "inspect", SANDBOX_IMAGE],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return probe.returncode == 0
 
 
 def run_clean_room_verification(req: SandboxVerifyRequest) -> SandboxVerifyResponse:
@@ -132,8 +149,9 @@ def run_clean_room_verification(req: SandboxVerifyRequest) -> SandboxVerifyRespo
 
     if run_in_docker and not _docker_available():
         raise RuntimeError(
-            "Docker CLI not found for isolated sandbox execution. "
-            "Install docker CLI or build ep02-sandbox:latest."
+            f"Docker sandbox unavailable: the docker CLI, a running daemon, and the "
+            f"{SANDBOX_IMAGE} image are all required. Build the image with "
+            f"`docker build -t {SANDBOX_IMAGE} -f services/sandbox_runner/Dockerfile.sandbox .`"
         )
 
     SANDBOX_WORK_ROOT.mkdir(parents=True, exist_ok=True)
