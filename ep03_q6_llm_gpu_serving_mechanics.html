@@ -1138,9 +1138,206 @@
   .walk-dots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
   .walk-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); } .walk-dots span.on { background: var(--cyan); }
   @media screen and (max-width: 720px) { .walk { padding: 12px 10px; } .walk-bars div { grid-template-columns: 1fr 64px; } .walk-bars i { grid-column: 1 / -1; } .walk-text { min-height: 230px; } }
-  @media print { .walk, .screen-only { display: none; } }
+  @media print { .walk, .screen-only { display: none; } .skip-tbl, .cache-fig, .pv { break-inside: avoid; } }
   .print-only { display: none; }
   @media print { .print-only { display: block; } }
+
+  /* ---- Prompt caching ---- */
+  .cache-fig { background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 16px 0 18px; }
+  .cf-row { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; align-items: center; margin-bottom: 12px; }
+  .cf-lab { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); }
+  .cf-bar { display: flex; gap: 3px; min-width: 0; }
+  .cf-bar .seg { display: block; min-width: 0; padding: 7px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1.5px solid; }
+  .seg.compute { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+  .seg.hit { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+  .seg.miss { background: var(--bad-soft, var(--warn-soft)); border-color: var(--bad, var(--warn)); color: var(--bad, var(--warn)); text-align: center; }
+  .cf-note { grid-column: 2; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .cf-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; }
+  .cf-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid; }
+  .cf-legend i.compute { background: var(--amber-soft); border-color: var(--amber); } .cf-legend i.hit { background: var(--good-soft); border-color: var(--good); }
+  .skip-tbl { border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; margin: 12px 0; font-size: 13.5px; }
+  .sk-row { display: grid; grid-template-columns: 1.1fr 1.3fr 1fr; border-top: 1px solid var(--line-2); }
+  .sk-row:first-child { border-top: 0; }
+  .sk-row span { padding: 8px 12px; line-height: 1.45; }
+  .sk-head { background: var(--panel-2); font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .sk-row .skip { background: var(--good-soft); color: var(--good); font-weight: 600; }
+  .sk-row .run { color: var(--ink); } .sk-row .na { color: var(--dim); }
+  @media screen and (max-width: 720px) { .sk-row { grid-template-columns: 1fr; } .sk-head { display: none; } .sk-row span:first-child { font-weight: 700; padding-bottom: 2px; } .sk-row span:nth-child(2)::before { content: "Cached: "; font-weight: 700; } .sk-row span:nth-child(3)::before { content: "New: "; font-weight: 700; } }
+  .cache-h { font-size: 16.5px; margin: 20px 0 6px; }
+  .cache-tiers { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin: 8px 0 12px; }
+  .ct { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); font-size: 13.5px; line-height: 1.5; }
+  .ct b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+  .ct span { color: var(--muted); }
+  .ct-hbm { border-color: var(--warn); } .ct-hbm b { color: var(--warn); }
+  .ct-cpu { border-color: var(--cyan); } .ct-cpu b { color: var(--cyan); }
+  .ct-ssd b { color: var(--muted); }
+  @media screen and (max-width: 720px) {
+    .cf-row { grid-template-columns: 1fr; } .cf-note { grid-column: 1; }
+    .cf-bar .seg { font-size: 11.5px; padding: 6px; }
+    .cache-tiers { grid-template-columns: 1fr; }
+  }
+  .pv-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 12px 0 8px; }
+  .pv { border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  .pv-h { padding: 10px 14px; background: var(--panel-2); border-bottom: 1px solid var(--line-2); }
+  .pv-h b { display: block; font-size: 15.5px; } .pv-h span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .pv dl { margin: 0; padding: 4px 14px 12px; }
+  .pv dt { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-top: 10px; }
+  .pv dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; }
+  @supports (grid-template-rows: subgrid) {
+    @media screen and (min-width: 901px) {
+      .pv-grid { grid-template-rows: repeat(13, auto); row-gap: 0; }
+      .pv { display: grid; grid-row: span 13; grid-template-rows: subgrid; }
+      .pv dl { display: contents; }
+      .pv dt { padding: 0 14px; margin-top: 10px; } .pv dd { padding: 0 14px; } .pv dd:last-child { padding-bottom: 12px; }
+    }
+  }
+  @media screen and (max-width: 900px) { .pv-grid { grid-template-columns: 1fr; } }
+
+  /* ---- Walkthrough v2: layer counter, KV cache panel, candidates ---- */
+  .walk-layer { text-align: center; font-family: var(--mono); font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .walk-layer b { color: var(--warn); display: inline-block; min-width: 2ch; }
+  .walk-kv { margin: 10px 0 4px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .kv-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; margin-bottom: 8px; }
+  .kv-head b { color: var(--warn); font-family: var(--mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+  .kv-head span { color: var(--muted); }
+  .kv-rows { display: flex; flex-wrap: wrap; gap: 5px; }
+  .kv-r { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 6px; border: 1.5px solid var(--line); font-family: var(--mono); font-size: 11.5px; transition: background .25s, border-color .25s; }
+  .kv-kv { display: flex; gap: 2px; } .kv-kv i { font-style: normal; font-size: 10px; font-weight: 700; width: 15px; text-align: center; border-radius: 3px; padding: 1px 0; border: 1px solid var(--line); color: var(--dim); }
+  .kv-r.st-w .kv-kv i, .kv-legend i.st-w { background: var(--amber); border-color: var(--amber); color: var(--panel); }
+  .kv-r.st-s .kv-kv i, .kv-legend i.st-s { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  .kv-r.st-c .kv-kv i, .kv-legend i.st-c { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+  .kv-r.st-w { border-color: var(--amber); } .kv-r.st-e { border-style: dashed; color: var(--dim); }
+  .kv-r.rd { border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet-soft); }
+  .kv-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .kv-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--line); margin-right: 5px; vertical-align: -1px; }
+  .kv-legend i.rd-k { border: 2px solid var(--violet); }
+  .wk-cand { display: grid; gap: 4px; width: 100%; max-width: 420px; }
+  .wk-cand div { display: grid; grid-template-columns: 90px 1fr 40px; gap: 8px; align-items: center; font-family: var(--mono); font-size: 12.5px; }
+  .wk-cand i { display: block; height: 10px; background: var(--panel-3); border-radius: 3px; overflow: hidden; } .wk-cand em { display: block; height: 100%; background: var(--line); }
+  .wk-cand .pick em { background: var(--violet); } .wk-cand .pick span, .wk-cand .pick b { color: var(--violet); font-weight: 700; }
+  .wk-ans { display: flex; flex-direction: column; gap: 2px; }
+  .wk-anstxt { font-size: 16px; font-weight: 600; }
+  .wk-caret { display: inline-block; width: 2px; height: 1em; background: var(--violet); margin-left: 2px; vertical-align: -2px; }
+  .wk-cached { background: var(--good-soft); color: var(--good); border-radius: 4px; padding: 0 3px; } .wk-newt { background: var(--amber-soft); color: var(--amber); border-radius: 4px; padding: 0 3px; }
+  .wk-phase { min-height: 1.4em; margin: 8px 0 0; font-family: var(--mono); font-size: 12.5px; color: var(--violet); }
+  .walk-bars .wk-k { grid-column: 1 / -1; }
+  .walk-text p.wk-phase { font-size: 12.5px; line-height: 1.5; margin: 8px 0 0; }
+  .walk-text p#wkBarsLab { font-size: 10.5px; line-height: 1.4; margin: 0; }
+  @media screen and (max-width: 720px) { .walk-dots { display: none; } .walk-nav button { white-space: nowrap; } }
+
+  /* ---- Refresher: visual glossary ---- */
+  .vg { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin: 16px 0 10px; }
+  .vg-panel { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .vg-panel p { margin: 10px 0 0; font-size: 13.5px; line-height: 1.55; }
+  .vg-title { font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cyan); margin-bottom: 8px; }
+  .vg svg { width: 100%; height: auto; display: block; }
+  .vg svg text { font-family: var(--sans); fill: var(--ink); }
+  .vg .vg-h { font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--cyan); }
+  .vg .vg-l { font-size: 14px; font-weight: 700; } .vg .vg-s { font-size: 12.5px; fill: var(--muted); } .vg .vg-m { font-family: var(--mono); font-size: 12px; font-weight: 700; fill: var(--violet); }
+  .vg-wide { grid-column: 1 / -1; }
+  .pd { display: grid; gap: 14px; }
+  .pd-row { display: grid; grid-template-columns: 130px 1fr; gap: 6px 14px; align-items: center; }
+  .pd-lab b { display: block; font-size: 15px; } .pd-lab span { font-size: 12px; color: var(--muted); }
+  .pd-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pd-trip { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--warn); background: var(--warn-soft); border: 1.3px solid var(--warn); border-radius: 5px; padding: 3px 7px; }
+  .pd-trip.big { padding: 6px 10px; font-size: 12px; }
+  .pd-arrow { color: var(--muted); font-weight: 700; }
+  .pd-batch { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 5px; border: 1.5px solid var(--good); border-radius: 7px; background: var(--good-soft); }
+  .pd-tok { font-family: var(--mono); font-size: 11.5px; padding: 2px 6px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); }
+  .pd-tok.one { border-color: var(--violet); color: var(--violet); }
+  .pd-step { display: inline-flex; align-items: center; gap: 3px; }
+  .pd-step + .pd-step::before { content: "→"; color: var(--dim); margin-right: 3px; }
+  .pd-res { grid-column: 2; font-size: 12.5px; } .pd-res.good { color: var(--good); } .pd-res.bad { color: var(--warn); }
+  @media screen and (max-width: 720px) { .pd-row { grid-template-columns: 1fr; } .pd-res { grid-column: 1; } }
+  .tl-c { fill: var(--panel-2); stroke: var(--line); stroke-width: 1; } .tl-hot { fill: var(--violet-soft); stroke: var(--violet); stroke-width: 1.6; } .tl-hot2 { fill: var(--panel-2); stroke: var(--line); stroke-width: 1; }
+  .tl-in { fill: var(--violet); opacity: .55; } .tl-sm { fill: var(--good-soft); stroke: var(--good); stroke-width: 1.6; } .tl-tc { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.4; }
+  .tl-arr { fill: none; stroke: var(--violet); stroke-width: 2; } .vg .vg-s2 { font-size: 12px; font-weight: 700; fill: var(--amber); }
+  .which-nums { margin: 10px 0 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel-2); }
+  .wn-h { font-weight: 700; font-size: 13.5px; margin-bottom: 8px; }
+  .wn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wn-grid div { background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 8px; font-size: 12.5px; line-height: 1.4; }
+  .wn-grid b { display: block; font-size: 13px; } .wn-grid span { display: block; color: var(--muted); } .wn-grid em { display: block; font-style: normal; font-family: var(--mono); font-size: 11.5px; color: var(--violet); margin-top: 2px; }
+  .vg-panel p.wn-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  @media screen and (max-width: 420px) { .wn-grid { grid-template-columns: 1fr; } }
+  .hbm-gen { margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 12.5px; }
+  .hg-row { display: grid; grid-template-columns: 1.1fr 0.9fr 1fr 1.4fr; border-top: 1px solid var(--line-2); }
+  .hg-row:first-child { border-top: 0; } .hg-row span { padding: 5px 8px; line-height: 1.4; }
+  .hg-head { background: var(--panel-2); font-family: var(--mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .hg-key { background: var(--warn-soft); font-weight: 700; }
+  .hs-tbl { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 12.5px; }
+  .hs-row { display: grid; grid-template-columns: 0.9fr 1.2fr 1.2fr; border-top: 1px solid var(--line-2); }
+  .hs-row:first-child { border-top: 0; } .hs-row span { padding: 6px 8px; line-height: 1.4; }
+  .hs-head { background: var(--panel-2); font-family: var(--mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .hs-row span:nth-child(2) { color: var(--good); } .hs-row span:nth-child(3) { color: var(--warn); } .hs-head span { color: var(--muted) !important; }
+  .hs-row span:first-child { font-weight: 600; }
+  .bf-lost { background: var(--warn-soft); border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+  .vg-panel .bf-lost p { margin: 0 0 6px; } .vg-panel .bf-lost p:last-child { margin: 8px 0 0; }
+  .lost-chain { margin: 4px 0 8px; padding-left: 20px; font-size: 13.5px; line-height: 1.5; } .lost-chain li { margin: 3px 0; }
+  .lost-ex { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+  .lost-q { grid-column: 1 / -1; font-size: 13px; } .lost-q span { color: var(--dim); font-size: 12px; }
+  .lost-h { display: block; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .lost-bar { display: grid; grid-template-columns: 68px 1fr 34px; gap: 6px; align-items: center; font-family: var(--mono); font-size: 12px; margin: 3px 0; }
+  .lost-bar i { display: block; height: 10px; background: var(--panel-3); border-radius: 3px; overflow: hidden; } .lost-bar em { display: block; height: 100%; background: var(--line); }
+  .lost-bar.win em { background: var(--good); } .lost-bar.win span, .lost-bar.win b { color: var(--good); font-weight: 700; }
+  .lost-bar.win.bad em { background: var(--bad, var(--warn)); } .lost-bar.win.bad span, .lost-bar.win.bad b { color: var(--bad, var(--warn)); }
+  @media screen and (max-width: 720px) { .lost-ex { grid-template-columns: 1fr; } }
+  .vg-cell { fill: var(--cyan-soft); stroke: var(--cyan); stroke-width: 1; } .vg-cell.hot { fill: var(--violet-soft); stroke: var(--violet); }
+  .vg-cell.b2 { opacity: .75; } .vg-cell.b3 { opacity: .5; }
+  .vg-sram rect { fill: var(--good-soft); stroke: var(--good); stroke-width: 1.4; } .vg-dram rect { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.4; }
+  .vg-wire { fill: none; stroke: var(--muted); stroke-width: 1.4; } .vg-cap { fill: none; stroke: var(--warn); stroke-width: 3; }
+  .vg-lvl rect.s { fill: var(--good-soft); stroke: var(--good); stroke-width: 1.4; } .vg-lvl rect.d { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.4; }
+  .vg-brace { fill: none; stroke-width: 3; } .vg-brace.s { stroke: var(--good); } .vg-brace.d { stroke: var(--warn); }
+  .bf-row { display: grid; grid-template-columns: 74px 1fr; gap: 4px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line-2); }
+  .bf-row.bf-key { background: var(--cyan-soft); border-radius: 6px; padding: 6px; margin: 0 -6px; }
+  .bf-name b { display: block; font-family: var(--mono); font-size: 12.5px; } .bf-name span { font-size: 11px; color: var(--muted); }
+  .bf-bits { display: flex; gap: 1px; height: 14px; }
+  .bf-bits i { flex: 1 1 0; max-width: 8px; border-radius: 1.5px; }
+  .bf-bits i.sg, .bf-legend i.sg { background: var(--bad, var(--warn)); } .bf-bits i.ex, .bf-legend i.ex { background: var(--cyan); } .bf-bits i.ma, .bf-legend i.ma { background: var(--violet); }
+  .bf-val { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11.5px; color: var(--muted); align-items: baseline; }
+  .bf-val b { font-family: var(--mono); font-size: 12px; color: var(--ink); }
+  .bf-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  .bf-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  @media screen and (max-width: 900px) { .vg { grid-template-columns: 1fr; } }
+  .fl-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; font-family: var(--mono); font-size: 14px; }
+  .fl-n { padding: 2px 7px; border-radius: 5px; border: 1.3px solid var(--line); background: var(--panel-2); }
+  .fl-n.w { border-color: var(--violet); color: var(--violet); } .fl-n.x { border-color: var(--cyan); color: var(--cyan); }
+  .fl-op { color: var(--muted); font-weight: 700; }
+  .fl-tag { font-size: 11px; font-weight: 700; color: var(--amber); background: var(--amber-soft); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+  .fl-cap { font-size: 12.5px; color: var(--muted); margin: 4px 0 10px; }
+  .fl-scale { border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
+  .fl-scale div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; font-size: 12.5px; border-top: 1px solid var(--line-2); }
+  @media screen and (max-width: 720px) { .fl-scale div { flex-direction: column; gap: 0; } .fl-scale b { text-align: left; } .fl-eq { font-size: 13px; } }
+  .fl-scale div:first-child { border-top: 0; } .fl-scale span { color: var(--muted); } .fl-scale b { font-family: var(--mono); font-size: 12px; text-align: right; }
+  @media print { .vg svg, .hx svg { max-width: 420px; margin: 0 auto; } .vg { grid-template-columns: 1fr; } .vg-panel { break-inside: avoid; } }
+
+  /* ---- Refresher: HBM cross-section ---- */
+  .hx { margin: 16px 0 6px; } .hx svg { width: 100%; max-width: 640px; height: auto; display: block; margin: 0 auto; }
+  .hx svg text { font-family: var(--sans); fill: var(--ink); }
+  .hx .hx-lab { font-size: 14px; font-weight: 700; } .hx .hx-sub { font-size: 12px; fill: var(--muted); } .hx .hx-in { font-size: 11.5px; font-weight: 600; fill: var(--ink); }
+  .hx-dram { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.3; }
+  .hx-base { fill: var(--panel-3); stroke: var(--warn); stroke-width: 1.3; }
+  .hx-tsv { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 2 2; }
+  .hx-gpu { fill: var(--good-soft); stroke: var(--good); stroke-width: 1.6; }
+  .hx-bump { fill: var(--muted); }
+  .hx-int { fill: var(--cyan-soft); stroke: var(--cyan); stroke-width: 1.3; }
+  .hx-wire { fill: none; stroke: var(--cyan); stroke-width: 1.2; }
+  .hx-sub-r { fill: var(--panel-2); stroke: var(--line); stroke-width: 1.3; }
+  .hx-ball { fill: var(--panel-3); stroke: var(--muted); stroke-width: 1; }
+  .hx-pcb { fill: var(--panel-3); stroke: var(--line); stroke-width: 1.3; }
+  @media print { .hx { break-inside: avoid; } }
+
+  /* ---- Precision sensitivity ---- */
+  .sens { margin: 18px 0 20px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 16px; }
+  .sens-h { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
+  .sens p.sens-lead { margin: 0 0 12px; font-size: 15px; line-height: 1.6; }
+  .sens-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+  .sens-col { border-radius: 10px; padding: 10px 12px; border: 1.5px solid; }
+  .sens-col.more { border-color: var(--warn); background: var(--warn-soft); } .sens-col.less { border-color: var(--good); background: var(--good-soft); }
+  .sens-t { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; } .more .sens-t { color: var(--warn); } .less .sens-t { color: var(--good); }
+  .sens-col ul { margin: 0; padding-left: 18px; } .sens-col li { font-size: 13.5px; line-height: 1.55; margin: 6px 0; }
+  .sens p.sens-foot { margin: 12px 0 0; font-size: 14px; line-height: 1.6; border-left: 4px solid var(--violet); padding: 6px 12px; background: var(--violet-soft); border-radius: 0 8px 8px 0; }
+  @media screen and (max-width: 760px) { .sens-grid { grid-template-columns: 1fr; } }
+  @media print { .sens { break-inside: avoid; } }
   </style>
 </head>
 <body>
@@ -1158,6 +1355,7 @@
     <a href="#sec-5">1→100 Users</a>
     <a href="#sec-6">4x–8x Math</a>
     <a href="#simulator">Simulator</a>
+    <a href="#caching">Caching</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-icon">◑</span><span class="theme-label"> Switch to Dark Mode</span></button>
   </nav>
@@ -1171,7 +1369,7 @@
         <span class="eyebrow"><a href="index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03</a> · Question 06</span>
         <h1>How an LLM Actually Runs on a GPU</h1>
         <p>A visual walkthrough of data movement across the GPU memory hierarchy—tokens, HBM vs. SRAM, numerical precision, the 4 VRAM pools, Roofline physics, scaling from 1 to 100 concurrent users, and why output tokens cost 4x–8x more than input tokens.</p>
-        <p style="font-family:var(--mono);font-size:12px;">By Eva Khmelinskaya · December 2026 · about 30 minutes to read</p>
+        <p style="font-family:var(--mono);font-size:12px;">By Eva Khmelinskaya · December 2026 · about 45 minutes to read</p>
       </div>
     </div>
     <div class="sheet-b">
@@ -1183,12 +1381,11 @@
         <div class="scope-note">
           <span class="tq-label">Scope: transformer models</span>
           <p>This article is about <strong>decoder-only transformers</strong>, the architecture behind essentially all of today&rsquo;s chat and agent LLMs, including open models such as Llama, Gemma, Mistral, and Qwen. A transformer is a stack of identical layers, each made of an <em>attention</em> block and a <em>feed-forward</em> block. It generates text one token at a time, and its attention blocks keep every earlier token&rsquo;s Keys and Values in the <em>KV cache</em>. Every figure, formula, and number on this page assumes that design.</p>
-          <p>Two variants change some of the numbers, and the conclusions still hold. <strong>Mixture-of-experts (MoE)</strong> transformers, such as Mixtral, use only a few of their feed-forward &ldquo;experts&rdquo; for each token, so fewer weight bytes move per token, but every expert must still sit in HBM. <strong>Non-transformer designs</strong>, such as state-space models like Mamba, keep a fixed-size memory instead of a KV cache that grows with context, which changes the concurrency math in Sections 3 and 5.</p>
         </div>
 
         <h2 id="why" style="margin-top:22px;">Why This Question Matters</h2>
         <div class="why">
-          <p class="why-hook">Discussions of LLM deployment usually treat cost, latency, and capacity as three independent figures reported by a vendor. They are not independent. All three are governed by one physical quantity: the number of bytes that must be transferred from high-bandwidth memory (HBM) to the compute units to generate each token. This section states that quantity precisely and derives six consequences for the design of agentic systems. The remainder of the article supplies the mechanisms behind each one.</p>
+          <p class="why-hook">To produce each output token, the GPU has to move data from its memory (HBM) to its compute units: all of the model&rsquo;s weights, plus the KV cache of the request. The number of bytes in that transfer, and how fast HBM can deliver them, sets three things you have to plan for: how much each token costs, how long users wait, and how many users one GPU can serve. The formula below shows what makes up those bytes. The six cards after it show what follows for the design of agents, and the rest of the article explains each one.</p>
 
           <div class="why-formula">
             <div class="why-formula-label">Governing relation (one decode step)</div>
@@ -1239,7 +1436,7 @@
               <p><a class="why-link" href="#simulator">→ Simulator</a></p>
             </div>
           </div>
-          <p class="why-close"><strong>Synthesis.</strong> An agent executes a sequence of model invocations, so the cost, latency, and memory of a single invocation scale with the length of its trajectory. Understanding how one invocation executes on a GPU is therefore a prerequisite for sizing, pricing, and justifying an agent architecture before deployment rather than explaining its behavior afterward.</p>
+          <p class="why-close"><strong>In short:</strong> an agent calls the model many times in a row. Whatever one call costs in money, time, and GPU memory is paid again at every step. Knowing how one call runs on a GPU lets you estimate an agent&rsquo;s cost, speed, and capacity before you build it.</p>
         </div>
 
         <div class="the-question">
@@ -1326,16 +1523,183 @@
               </svg>
             </div>
             <div class="diagram-cap mem-cap"><span class="badge">Refresher</span><span>Anatomy of an NVIDIA H100 SXM5. The die is built from 132 Streaming Multiprocessors (SMs), each a small processor with its own Tensor Cores and SRAM. Data starts in HBM (left and right), crosses the 3.35 TB/s link into the die, passes through the shared L2 cache, and lands in a single SM's L1 / shared memory, where its Tensor Cores can finally use it.</span></div>
+
+
+            <div class="hx" id="fig-hbm-stack">
+              <svg viewBox="0 0 460 300" role="img" aria-labelledby="hxt hxd"><title id="hxt">Side view of the H100 package: a stacked HBM next to the GPU die</title><desc id="hxd">From the bottom: the server board, solder balls, the package substrate, and a silicon interposer. On the interposer sit an HBM stack of eight DRAM dies on a base logic die, connected vertically by through-silicon vias, and the GPU die. Fine wires in the interposer connect the stack to the GPU.</desc>
+                <text x="96" y="62" text-anchor="middle" class="hx-lab">HBM3 stack · 16 GB</text>
+                <text x="96" y="80" text-anchor="middle" class="hx-sub">8 DRAM dies, 2 GB each</text>
+                <rect x="40" y="96" width="112" height="8" rx="1.5" class="hx-dram"/><rect x="40" y="106" width="112" height="8" rx="1.5" class="hx-dram"/><rect x="40" y="116" width="112" height="8" rx="1.5" class="hx-dram"/><rect x="40" y="126" width="112" height="8" rx="1.5" class="hx-dram"/><rect x="40" y="136" width="112" height="8" rx="1.5" class="hx-dram"/><rect x="40" y="146" width="112" height="8" rx="1.5" class="hx-dram"/><rect x="40" y="156" width="112" height="8" rx="1.5" class="hx-dram"/><rect x="40" y="166" width="112" height="8" rx="1.5" class="hx-dram"/>
+                <rect x="40" y="178" width="112" height="20" rx="2" class="hx-base"/>
+                <line x1="66" y1="94" x2="66" y2="198" class="hx-tsv"/><line x1="96" y1="94" x2="96" y2="198" class="hx-tsv"/><line x1="126" y1="94" x2="126" y2="198" class="hx-tsv"/>
+                <text x="96" y="192" text-anchor="middle" class="hx-in">base logic die</text>
+                <rect x="190" y="118" width="240" height="80" rx="4" class="hx-gpu"/>
+                <text x="310" y="152" text-anchor="middle" class="hx-lab">GPU die</text>
+                <text x="310" y="172" text-anchor="middle" class="hx-sub">132 SMs · 50 MB L2</text>
+                <circle cx="46" cy="201" r="2.2" class="hx-bump"/><circle cx="56" cy="201" r="2.2" class="hx-bump"/><circle cx="66" cy="201" r="2.2" class="hx-bump"/><circle cx="76" cy="201" r="2.2" class="hx-bump"/><circle cx="86" cy="201" r="2.2" class="hx-bump"/><circle cx="96" cy="201" r="2.2" class="hx-bump"/><circle cx="106" cy="201" r="2.2" class="hx-bump"/><circle cx="116" cy="201" r="2.2" class="hx-bump"/><circle cx="126" cy="201" r="2.2" class="hx-bump"/><circle cx="136" cy="201" r="2.2" class="hx-bump"/><circle cx="146" cy="201" r="2.2" class="hx-bump"/><circle cx="196" cy="201" r="2.2" class="hx-bump"/><circle cx="208" cy="201" r="2.2" class="hx-bump"/><circle cx="220" cy="201" r="2.2" class="hx-bump"/><circle cx="232" cy="201" r="2.2" class="hx-bump"/><circle cx="244" cy="201" r="2.2" class="hx-bump"/><circle cx="256" cy="201" r="2.2" class="hx-bump"/><circle cx="268" cy="201" r="2.2" class="hx-bump"/><circle cx="280" cy="201" r="2.2" class="hx-bump"/><circle cx="292" cy="201" r="2.2" class="hx-bump"/><circle cx="304" cy="201" r="2.2" class="hx-bump"/><circle cx="316" cy="201" r="2.2" class="hx-bump"/><circle cx="328" cy="201" r="2.2" class="hx-bump"/><circle cx="340" cy="201" r="2.2" class="hx-bump"/><circle cx="352" cy="201" r="2.2" class="hx-bump"/><circle cx="364" cy="201" r="2.2" class="hx-bump"/><circle cx="376" cy="201" r="2.2" class="hx-bump"/><circle cx="388" cy="201" r="2.2" class="hx-bump"/><circle cx="400" cy="201" r="2.2" class="hx-bump"/><circle cx="412" cy="201" r="2.2" class="hx-bump"/><circle cx="424" cy="201" r="2.2" class="hx-bump"/>
+                <rect x="20" y="204" width="420" height="20" rx="3" class="hx-int"/>
+                <path d="M152 209 H190 M152 213 H190 M152 217 H190 M152 221 H190" class="hx-wire"/>
+                <text x="310" y="218" text-anchor="middle" class="hx-in">silicon interposer · 1,024 wires per stack</text>
+                <rect x="12" y="228" width="436" height="22" rx="3" class="hx-sub-r"/>
+                <text x="230" y="243" text-anchor="middle" class="hx-in">package substrate</text>
+                <circle cx="32" cy="256" r="4.5" class="hx-ball"/><circle cx="54" cy="256" r="4.5" class="hx-ball"/><circle cx="76" cy="256" r="4.5" class="hx-ball"/><circle cx="98" cy="256" r="4.5" class="hx-ball"/><circle cx="120" cy="256" r="4.5" class="hx-ball"/><circle cx="142" cy="256" r="4.5" class="hx-ball"/><circle cx="164" cy="256" r="4.5" class="hx-ball"/><circle cx="186" cy="256" r="4.5" class="hx-ball"/><circle cx="208" cy="256" r="4.5" class="hx-ball"/><circle cx="230" cy="256" r="4.5" class="hx-ball"/><circle cx="252" cy="256" r="4.5" class="hx-ball"/><circle cx="274" cy="256" r="4.5" class="hx-ball"/><circle cx="296" cy="256" r="4.5" class="hx-ball"/><circle cx="318" cy="256" r="4.5" class="hx-ball"/><circle cx="340" cy="256" r="4.5" class="hx-ball"/><circle cx="362" cy="256" r="4.5" class="hx-ball"/><circle cx="384" cy="256" r="4.5" class="hx-ball"/><circle cx="406" cy="256" r="4.5" class="hx-ball"/><circle cx="428" cy="256" r="4.5" class="hx-ball"/>
+                <rect x="4" y="262" width="452" height="22" rx="3" class="hx-pcb"/>
+                <text x="230" y="277" text-anchor="middle" class="hx-in">server board · power · PCIe to the CPU · NVLink to other GPUs</text>
+                <text x="310" y="104" text-anchor="middle" class="hx-sub">the cooler sits on top of both</text>
+              </svg>
+              <div class="diagram-cap mem-cap"><span class="badge">Refresher</span><span>Drawing 3: the H100 package from the side, with one of its five active HBM stacks. HBM is DRAM built as a tower: eight memory dies stacked on a base logic die and connected straight through by thousands of vertical wires called through-silicon vias (TSVs). The tower sits millimeters from the GPU on a silicon interposer, which carries <code>1,024</code> wires per stack; five stacks give the <code>5,120</code>-bit bus behind <code>3.35 TB/s</code>. Ordinary GDDR memory, as on the L4, uses separate chips spread across the board, each connected by only 32 wires.</span></div>
+            </div>
+            <div class="vg" id="visual-glossary">
+              <div class="vg-panel">
+                <div class="vg-title">What is a tensor?</div>
+                <svg viewBox="0 0 480 210" role="img" aria-labelledby="vgt1 vgd1"><title id="vgt1">Scalar, vector, matrix, tensor</title><desc id="vgd1">A single number, a row of numbers, a grid of numbers, and a stack of grids, each labelled with where it appears in an LLM.</desc>
+<rect x="31" y="64" width="18" height="18" rx="2" class="vg-cell hot"/><text x="40" y="22" text-anchor="middle" class="vg-h">0-D</text><text x="40" y="40" text-anchor="middle" class="vg-l">scalar</text><text x="40" y="118" text-anchor="middle" class="vg-s">one weight</text><text x="40" y="134" text-anchor="middle" class="vg-m">0.0341</text>
+<rect x="92" y="66" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="103" y="66" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="114" y="66" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="125" y="66" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="136" y="66" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="147" y="66" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="158" y="66" width="9" height="9" rx="1.5" class="vg-cell"/><text x="130" y="22" text-anchor="middle" class="vg-h">1-D</text><text x="130" y="40" text-anchor="middle" class="vg-l">vector</text><text x="130" y="118" text-anchor="middle" class="vg-s">one token's</text><text x="130" y="134" text-anchor="middle" class="vg-s">embedding</text><text x="130" y="150" text-anchor="middle" class="vg-m">8,192 numbers</text>
+<rect x="229" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="240" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="251" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="262" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="273" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="284" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="229" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="240" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="251" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="262" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="273" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="284" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="229" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="240" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="251" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="262" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="273" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="284" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="229" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="240" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="251" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="262" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="273" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="284" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="229" y="96" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="240" y="96" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="251" y="96" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="262" y="96" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="273" y="96" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="284" y="96" width="9" height="9" rx="1.5" class="vg-cell"/><text x="262" y="22" text-anchor="middle" class="vg-h">2-D</text><text x="262" y="40" text-anchor="middle" class="vg-l">matrix</text><text x="262" y="118" text-anchor="middle" class="vg-s">one weight</text><text x="262" y="134" text-anchor="middle" class="vg-s">matrix</text><text x="262" y="150" text-anchor="middle" class="vg-m">8,192 × 8,192</text>
+<rect x="380" y="64" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="391" y="64" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="402" y="64" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="413" y="64" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="424" y="64" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="435" y="64" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="380" y="75" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="391" y="75" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="402" y="75" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="413" y="75" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="424" y="75" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="435" y="75" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="380" y="86" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="391" y="86" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="402" y="86" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="413" y="86" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="424" y="86" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="435" y="86" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="380" y="97" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="391" y="97" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="402" y="97" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="413" y="97" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="424" y="97" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="435" y="97" width="9" height="9" rx="1.5" class="vg-cell b3"/><rect x="374" y="58" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="385" y="58" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="396" y="58" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="407" y="58" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="418" y="58" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="429" y="58" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="374" y="69" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="385" y="69" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="396" y="69" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="407" y="69" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="418" y="69" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="429" y="69" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="374" y="80" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="385" y="80" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="396" y="80" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="407" y="80" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="418" y="80" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="429" y="80" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="374" y="91" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="385" y="91" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="396" y="91" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="407" y="91" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="418" y="91" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="429" y="91" width="9" height="9" rx="1.5" class="vg-cell b2"/><rect x="368" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="379" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="390" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="401" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="412" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="423" y="52" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="368" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="379" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="390" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="401" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="412" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="423" y="63" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="368" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="379" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="390" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="401" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="412" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="423" y="74" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="368" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="379" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="390" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="401" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="412" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><rect x="423" y="85" width="9" height="9" rx="1.5" class="vg-cell"/><text x="405" y="22" text-anchor="middle" class="vg-h">3-D and up</text><text x="405" y="40" text-anchor="middle" class="vg-l">tensor</text><text x="405" y="118" text-anchor="middle" class="vg-s">a batch of</text><text x="405" y="134" text-anchor="middle" class="vg-s">activations</text><text x="405" y="150" text-anchor="middle" class="vg-m">users × tokens</text><text x="405" y="166" text-anchor="middle" class="vg-m">× 8,192</text>
+<text x="240" y="200" text-anchor="middle" class="vg-s">All of these are tensors: grids of numbers with any number of dimensions.</text>
+</svg>
+                <p>A <b>tensor</b> is a grid of numbers with any number of dimensions. Everything an LLM stores or computes is a tensor: the weights are huge matrices, each token becomes a vector, and a batch of requests is a 3-D block of activations. A <b>Tensor Core</b> is a circuit that multiplies small tiles of these grids very quickly.</p>
+              </div>
+              <div class="vg-panel">
+                <div class="vg-title">SRAM, DRAM, and the cache levels</div>
+                <svg viewBox="0 0 400 268" role="img" aria-labelledby="vgt2 vgd2"><title id="vgt2">SRAM cell versus DRAM cell, and the cache levels</title><desc id="vgd2">An SRAM bit is held by six transistors in a loop; a DRAM bit is a charge on a tiny capacitor behind one transistor. Below, registers, L1 and L2 are SRAM on the die, and HBM is DRAM beside it.</desc>
+<text x="100" y="18" text-anchor="middle" class="vg-h">SRAM bit</text><text x="100" y="34" text-anchor="middle" class="vg-s">6 transistors</text>
+<g class="vg-sram"><rect x="40" y="46" width="28" height="18" rx="3"/><rect x="86" y="46" width="28" height="18" rx="3"/><rect x="132" y="46" width="28" height="18" rx="3"/><rect x="40" y="86" width="28" height="18" rx="3"/><rect x="86" y="86" width="28" height="18" rx="3"/><rect x="132" y="86" width="28" height="18" rx="3"/></g>
+<path d="M68 55 H86 M114 55 H132 M68 95 H86 M114 95 H132 M146 64 V86 M54 64 V86" class="vg-wire"/>
+<text x="100" y="128" text-anchor="middle" class="vg-s">fast · large per bit</text><text x="100" y="145" text-anchor="middle" class="vg-s">built into the GPU die</text>
+<text x="300" y="18" text-anchor="middle" class="vg-h">DRAM bit</text><text x="300" y="34" text-anchor="middle" class="vg-s">1 transistor + capacitor</text>
+<g class="vg-dram"><rect x="262" y="46" width="28" height="18" rx="3"/></g>
+<path d="M290 55 H312 V80 M312 88 V104" class="vg-wire"/>
+<path d="M300 80 H324" class="vg-cap"/><path d="M300 88 H324" class="vg-cap"/>
+<text x="332" y="88" class="vg-s">charge</text>
+<text x="300" y="128" text-anchor="middle" class="vg-s">slower · tiny per bit</text><text x="300" y="145" text-anchor="middle" class="vg-s">leaks, so it is refreshed</text>
+<g class="vg-lvl"><rect x="6" y="166" width="82" height="46" rx="6" class="s"/><rect x="94" y="166" width="82" height="46" rx="6" class="s"/><rect x="182" y="166" width="96" height="46" rx="6" class="s"/><rect x="298" y="166" width="96" height="46" rx="6" class="d"/></g>
+<text x="47" y="185" text-anchor="middle" class="vg-l">Registers</text><text x="47" y="203" text-anchor="middle" class="vg-m">256 KB/SM</text>
+<text x="135" y="185" text-anchor="middle" class="vg-l">L1 cache</text><text x="135" y="203" text-anchor="middle" class="vg-m">256 KB/SM</text>
+<text x="230" y="185" text-anchor="middle" class="vg-l">L2 cache</text><text x="230" y="203" text-anchor="middle" class="vg-m">50 MB</text>
+<text x="346" y="185" text-anchor="middle" class="vg-l">HBM</text><text x="346" y="203" text-anchor="middle" class="vg-m">80 GB</text>
+<path d="M6 222 H278" class="vg-brace s"/><path d="M298 222 H394" class="vg-brace d"/>
+<text x="142" y="242" text-anchor="middle" class="vg-s">SRAM, on the die</text><text x="142" y="259" text-anchor="middle" class="vg-s">L = level, counted outward</text><text x="346" y="242" text-anchor="middle" class="vg-s">DRAM, beside it</text>
+</svg>
+                <p><b>SRAM</b> (static random-access memory) holds each bit in six transistors, so it is very fast but takes so much chip area that a GPU has only megabytes of it. <b>DRAM</b> (dynamic random-access memory, the kind HBM is made of) holds each bit as a charge on a tiny capacitor, which is far denser (gigabytes) but slower, and the charge leaks, so it is refreshed constantly. A <b>cache</b> keeps a copy of recently used data closer to the math; <b>L1</b> and <b>L2</b> are levels 1 and 2 counted outward from the Tensor Cores. If the data is there (a hit) the trip to HBM is saved; if not (a miss) it is fetched from the next level out.</p>
+                <div class="hs-tbl" role="table" aria-label="On-chip SRAM versus HBM on the H100">
+                  <div class="hs-row hs-head" role="row"><span role="columnheader">On the H100</span><span role="columnheader">On-chip SRAM</span><span role="columnheader">HBM</span></div>
+                  <div class="hs-row" role="row"><span role="cell">What it is</span><span role="cell">Transistors built into the GPU die</span><span role="cell">DRAM chips stacked beside the die</span></div>
+                  <div class="hs-row" role="row"><span role="cell">Capacity</span><span role="cell">~33 MB L1 / shared memory + 50 MB L2</span><span role="cell">80 GB, about 1,000&times; more</span></div>
+                  <div class="hs-row" role="row"><span role="cell">Bandwidth</span><span role="cell">Tens of TB/s, combined</span><span role="cell">3.35 TB/s</span></div>
+                  <div class="hs-row" role="row"><span role="cell">Time to reach</span><span role="cell">Tens of nanoseconds</span><span role="cell">Several hundred nanoseconds</span></div>
+                  <div class="hs-row" role="row"><span role="cell">What lives there</span><span role="cell">The tiles being multiplied right now</span><span role="cell">All weights, the KV cache, activations</span></div>
+                </div>
+              </div>
+              <div class="vg-panel">
+                <div class="vg-title">What is BF16?</div>
+                <div class="bf" role="img" aria-label="Bit layouts of FP32, BF16, FP16 and FP8, and how each stores pi">
+                  <div class="bf-row"><div class="bf-name"><b>FP32</b><span>4 bytes</span></div><div class="bf-bits"><i class="sg"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i></div><div class="bf-val"><span>π stored as</span><b>3.1415927</b><span>largest: ≈ 3.4 × 10³⁸</span></div></div><div class="bf-row bf-key"><div class="bf-name"><b>BF16</b><span>2 bytes</span></div><div class="bf-bits"><i class="sg"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i></div><div class="bf-val"><span>π stored as</span><b>3.140625</b><span>largest: ≈ 3.4 × 10³⁸</span></div></div><div class="bf-row"><div class="bf-name"><b>FP16</b><span>2 bytes</span></div><div class="bf-bits"><i class="sg"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i></div><div class="bf-val"><span>π stored as</span><b>3.140625</b><span>largest: 65,504</span></div></div><div class="bf-row"><div class="bf-name"><b>FP8 (E4M3)</b><span>1 byte</span></div><div class="bf-bits"><i class="sg"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ex"></i><i class="ma"></i><i class="ma"></i><i class="ma"></i></div><div class="bf-val"><span>π stored as</span><b>3.25</b><span>largest: 448</span></div></div>
+                  <div class="bf-legend"><span><i class="sg"></i>sign</span><span><i class="ex"></i>exponent: range</span><span><i class="ma"></i>mantissa: precision</span></div>
+                </div>
+                <div class="which-nums">
+                  <div class="wn-h">Precision applies to four kinds of numbers, each chosen separately</div>
+                  <div class="wn-grid">
+                    <div><b>Weights</b><span>the stored model, read for every token</span><em>BF16, FP8, or INT4</em></div>
+                    <div><b>Activations</b><span>each token&rsquo;s vector as it flows through the layers</span><em>usually BF16 or FP8</em></div>
+                    <div><b>Accumulators</b><span>running sums inside a matrix multiplication</span><em>kept higher, typically FP32</em></div>
+                    <div><b>KV cache</b><span>stored Keys and Values for every token</span><em>BF16 or FP8</em></div>
+                  </div>
+                  <p class="wn-note">Mixing them is normal (<em>mixed precision</em>). A label like <code>W4A16</code> means 4-bit weights with 16-bit activations; an FP8 KV cache halves the memory per token, so more users or longer contexts fit. Sums are kept in higher precision because adding thousands of rounded products would otherwise let the error pile up.</p>
+                </div>
+                <div class="bf-lost">
+                  <p><b>What &ldquo;losing accuracy&rdquo; means:</b> the weights hold the model&rsquo;s knowledge, and the activations and KV cache carry what it is working on right now. Lower precision rounds these numbers, and the error travels:</p>
+                  <ol class="lost-chain">
+                    <li><b>Each number is rounded.</b> &pi; becomes <code>3.140625</code> in BF16 and <code>3.25</code> in FP8; INT4 allows only 16 values per group of weights, so many small weights collapse onto the same value. Activations and cached Keys and Values are rounded the same way each time they are stored.</li>
+                    <li><b>Each layer&rsquo;s output is slightly off,</b> and the error is passed through all 80 layers. Formats with few exponent bits can also run out of <em>range</em>: an unusually large activation overflows or a tiny one becomes zero.</li>
+                    <li><b>The next-token scores shift.</b> Usually the same token still wins and nothing visible changes. But when two candidates are close, the winner can flip.</li>
+                  </ol>
+                  <div class="lost-ex" role="img" aria-label="Illustrative example: in BF16 the correct answer Canberra has the highest score; after aggressive rounding the common wrong answer Sydney overtakes it.">
+                    <div class="lost-q">Prompt: <q>What is the capital of Australia?</q> <span>(illustrative scores)</span></div>
+                    <div class="lost-col"><span class="lost-h">BF16</span>
+                      <div class="lost-bar win"><span>Canberra</span><i><em style="width:48%"></em></i><b>48%</b></div>
+                      <div class="lost-bar"><span>Sydney</span><i><em style="width:37%"></em></i><b>37%</b></div></div>
+                    <div class="lost-col"><span class="lost-h">Rounded too aggressively</span>
+                      <div class="lost-bar"><span>Canberra</span><i><em style="width:40%"></em></i><b>40%</b></div>
+                      <div class="lost-bar win bad"><span>Sydney</span><i><em style="width:45%"></em></i><b>45%</b></div></div>
+                  </div>
+                  <p>The model still knows that Canberra is the capital; Sydney was already a close second, and the rounding blurred the scores just enough for it to win. With a clear winner, the same rounding would change nothing. A flipped token can be a wrong fact like this, a wrong number, or a bug in code, and because every token feeds the next, one early flip can derail the rest of the answer. That is why the damage shows up most on math, code, long contexts, and multi-step reasoning, and why it is measured as a drop in benchmark scores. BF16 almost never flips a choice, well-calibrated FP8 rarely does, and INT4 sometimes does, so lower precision always needs testing on your own tasks.</p>
+                </div>
+                <p><b>BF16</b> (&ldquo;brain floating point,&rdquo; created at Google Brain) stores a number in 16 bits: 1 sign bit, 8 exponent bits, and 7 mantissa bits. It keeps FP32&rsquo;s 8-bit exponent, so it covers the same enormous range of sizes, but drops 16 bits of precision, keeping about 2&ndash;3 significant digits. Neural networks tolerate that rounding well, and halving the bytes halves what must cross the memory bus. That is why BF16 is the default format for training and serving, and why the article quotes the H100&rsquo;s speed as <code>989 TFLOPS</code> of dense BF16. FP16 has more precision but a much smaller range, and FP8 halves the bytes again (<a href="#sec-2">Section 2</a>).</p>
+              </div>
+              <div class="vg-panel">
+                <div class="vg-title">What is a FLOP?</div>
+                <div class="fl" role="img" aria-label="One multiply and one add are two floating-point operations; one token through a 70B model takes about 140 billion of them.">
+                  <div class="fl-eq"><span class="fl-n w">0.034</span><span class="fl-op">&times;</span><span class="fl-n x">1.7</span><span class="fl-op">=</span><span class="fl-n">0.0578</span><span class="fl-tag">1 FLOP</span></div>
+                  <div class="fl-eq"><span class="fl-n">0.0578</span><span class="fl-op">+</span><span class="fl-n">2.31</span><span class="fl-op">=</span><span class="fl-n">2.3678</span><span class="fl-tag">1 FLOP</span></div>
+                  <div class="fl-cap">weight &times; input, added to a running total: one <b>multiply-add</b> = 2 FLOPs</div>
+                  <div class="fl-scale">
+                    <div><span>Each weight, once per token</span><b>1 multiply-add</b></div>
+                    <div><span>70B model, one token</span><b>&asymp; 140 billion FLOPs</b></div>
+                    <div><span>H100 peak (dense BF16)</span><b>989 trillion FLOPs per second</b></div>
+                    <div><span>Math time for that token</span><b>&asymp; 0.14 ms</b></div>
+                  </div>
+                </div>
+                <p>A <b>FLOP</b> is one <em>floating-point operation</em>: a single multiplication or addition of two decimal numbers. Running a model is almost entirely multiply-adds, one for each weight, so a token through a 70-billion-parameter model costs about <code>2 &times; 70&thinsp;B = 140</code> billion FLOPs. <b>FLOPS</b> (capital S) means FLOPs <em>per second</em>, a speed: the H100&rsquo;s Tensor Cores reach <code>989 TFLOPS</code>, or 989 trillion per second. The math for one token therefore takes about <code>0.14 ms</code>; the rest of the <code>~21 ms</code> per decode step is waiting for bytes, which is the point of this article.</p>
+              </div>
+              <div class="vg-panel">
+                <div class="vg-title">What is a tile?</div>
+                <svg viewBox="0 0 400 236" role="img" aria-labelledby="tlt tld"><title id="tlt">A large matrix split into tiles</title><desc id="tld">An 8 by 8 grid stands for a large matrix in HBM. One 2 by 2 block, a tile, is copied into a Streaming Multiprocessor's shared memory, where the Tensor Cores work on it, before the next tile is loaded.</desc>
+<text x="83" y="200" text-anchor="middle" class="vg-h">Big matrix in HBM</text>
+<rect x="20" y="40" width="14" height="14" rx="2" class="tl-hot"/><rect x="36" y="40" width="14" height="14" rx="2" class="tl-hot"/><rect x="52" y="40" width="14" height="14" rx="2" class="tl-c"/><rect x="68" y="40" width="14" height="14" rx="2" class="tl-c"/><rect x="84" y="40" width="14" height="14" rx="2" class="tl-c"/><rect x="100" y="40" width="14" height="14" rx="2" class="tl-c"/><rect x="116" y="40" width="14" height="14" rx="2" class="tl-c"/><rect x="132" y="40" width="14" height="14" rx="2" class="tl-c"/><rect x="20" y="56" width="14" height="14" rx="2" class="tl-hot"/><rect x="36" y="56" width="14" height="14" rx="2" class="tl-hot"/><rect x="52" y="56" width="14" height="14" rx="2" class="tl-c"/><rect x="68" y="56" width="14" height="14" rx="2" class="tl-c"/><rect x="84" y="56" width="14" height="14" rx="2" class="tl-c"/><rect x="100" y="56" width="14" height="14" rx="2" class="tl-c"/><rect x="116" y="56" width="14" height="14" rx="2" class="tl-c"/><rect x="132" y="56" width="14" height="14" rx="2" class="tl-c"/><rect x="20" y="72" width="14" height="14" rx="2" class="tl-c"/><rect x="36" y="72" width="14" height="14" rx="2" class="tl-c"/><rect x="52" y="72" width="14" height="14" rx="2" class="tl-c"/><rect x="68" y="72" width="14" height="14" rx="2" class="tl-c"/><rect x="84" y="72" width="14" height="14" rx="2" class="tl-c"/><rect x="100" y="72" width="14" height="14" rx="2" class="tl-c"/><rect x="116" y="72" width="14" height="14" rx="2" class="tl-c"/><rect x="132" y="72" width="14" height="14" rx="2" class="tl-c"/><rect x="20" y="88" width="14" height="14" rx="2" class="tl-c"/><rect x="36" y="88" width="14" height="14" rx="2" class="tl-c"/><rect x="52" y="88" width="14" height="14" rx="2" class="tl-c"/><rect x="68" y="88" width="14" height="14" rx="2" class="tl-c"/><rect x="84" y="88" width="14" height="14" rx="2" class="tl-c"/><rect x="100" y="88" width="14" height="14" rx="2" class="tl-c"/><rect x="116" y="88" width="14" height="14" rx="2" class="tl-c"/><rect x="132" y="88" width="14" height="14" rx="2" class="tl-c"/><rect x="20" y="104" width="14" height="14" rx="2" class="tl-c"/><rect x="36" y="104" width="14" height="14" rx="2" class="tl-c"/><rect x="52" y="104" width="14" height="14" rx="2" class="tl-c"/><rect x="68" y="104" width="14" height="14" rx="2" class="tl-c"/><rect x="84" y="104" width="14" height="14" rx="2" class="tl-c"/><rect x="100" y="104" width="14" height="14" rx="2" class="tl-c"/><rect x="116" y="104" width="14" height="14" rx="2" class="tl-c"/><rect x="132" y="104" width="14" height="14" rx="2" class="tl-c"/><rect x="20" y="120" width="14" height="14" rx="2" class="tl-c"/><rect x="36" y="120" width="14" height="14" rx="2" class="tl-c"/><rect x="52" y="120" width="14" height="14" rx="2" class="tl-c"/><rect x="68" y="120" width="14" height="14" rx="2" class="tl-c"/><rect x="84" y="120" width="14" height="14" rx="2" class="tl-c"/><rect x="100" y="120" width="14" height="14" rx="2" class="tl-c"/><rect x="116" y="120" width="14" height="14" rx="2" class="tl-c"/><rect x="132" y="120" width="14" height="14" rx="2" class="tl-c"/><rect x="20" y="136" width="14" height="14" rx="2" class="tl-c"/><rect x="36" y="136" width="14" height="14" rx="2" class="tl-c"/><rect x="52" y="136" width="14" height="14" rx="2" class="tl-c"/><rect x="68" y="136" width="14" height="14" rx="2" class="tl-c"/><rect x="84" y="136" width="14" height="14" rx="2" class="tl-c"/><rect x="100" y="136" width="14" height="14" rx="2" class="tl-c"/><rect x="116" y="136" width="14" height="14" rx="2" class="tl-c"/><rect x="132" y="136" width="14" height="14" rx="2" class="tl-c"/><rect x="20" y="152" width="14" height="14" rx="2" class="tl-c"/><rect x="36" y="152" width="14" height="14" rx="2" class="tl-c"/><rect x="52" y="152" width="14" height="14" rx="2" class="tl-c"/><rect x="68" y="152" width="14" height="14" rx="2" class="tl-c"/><rect x="84" y="152" width="14" height="14" rx="2" class="tl-c"/><rect x="100" y="152" width="14" height="14" rx="2" class="tl-c"/><rect x="116" y="152" width="14" height="14" rx="2" class="tl-c"/><rect x="132" y="152" width="14" height="14" rx="2" class="tl-c"/>
+<text x="83" y="216" text-anchor="middle" class="vg-s">far too big for SRAM</text>
+<path d="M54 40 C 120 6, 200 14, 242 62" class="tl-arr"/><path d="M234 58 L243 63 L240 53" class="tl-arr"/>
+<text x="175" y="14" text-anchor="middle" class="vg-m">copy one tile</text>
+<rect x="246" y="40" width="148" height="140" rx="8" class="tl-sm"/>
+<text x="320" y="60" text-anchor="middle" class="vg-l">One SM</text>
+<text x="320" y="77" text-anchor="middle" class="vg-s">shared memory</text><text x="320" y="92" text-anchor="middle" class="vg-s">(SRAM)</text>
+<rect x="286" y="102" width="30" height="30" rx="3" class="tl-hot"/><rect x="288" y="104" width="12" height="12" rx="1.5" class="tl-in"/><rect x="302" y="104" width="12" height="12" rx="1.5" class="tl-in"/><rect x="288" y="118" width="12" height="12" rx="1.5" class="tl-in"/><rect x="302" y="118" width="12" height="12" rx="1.5" class="tl-in"/>
+<rect x="326" y="108" width="38" height="18" rx="3" class="tl-tc"/><text x="345" y="121" text-anchor="middle" class="vg-s2">TC</text>
+<text x="320" y="154" text-anchor="middle" class="vg-s">reused many times,</text><text x="320" y="170" text-anchor="middle" class="vg-s">then the next tile</text>
+<text x="320" y="200" text-anchor="middle" class="vg-s">All 132 SMs do this</text><text x="320" y="216" text-anchor="middle" class="vg-s">at the same time</text>
+</svg>
+                <p>A <b>tile</b> is a small rectangular block cut out of a large matrix, sized to fit in one SM&rsquo;s shared memory, typically something like <code>64 &times; 64</code> or <code>128 &times; 128</code> numbers. A weight matrix of <code>8,192 &times; 8,192</code> is far too large for SRAM, so the GPU splits the work into tiles: each SM copies a tile of the weights and a tile of the inputs from HBM into its SRAM, the Tensor Cores use every number in it many times, and only then is the next tile loaded. <b>SRAM tiling</b> means organizing a calculation this way so that each byte is fetched from HBM as few times as possible. <b>FlashAttention</b> applies it to attention: it processes the Queries, Keys, and Values tile by tile and never writes the huge table of attention scores back to HBM.</p>
+              </div>
+              <div class="vg-panel vg-wide">
+                <div class="vg-title">Prefill vs. decode: reading vs. writing</div>
+                <div class="pd" role="img" aria-label="Prefill makes one trip for all prompt tokens at once; decode makes one trip for every output token.">
+                  <div class="pd-row">
+                    <div class="pd-lab"><b>Prefill</b><span>reading the prompt</span></div>
+                    <div class="pd-flow"><span class="pd-trip big">1 trip: all weights from HBM</span><span class="pd-arrow">&rarr;</span><span class="pd-batch"><span class="pd-tok">What</span><span class="pd-tok">is</span><span class="pd-tok">the</span><span class="pd-tok">capital</span><span class="pd-tok">of</span><span class="pd-tok">France</span><span class="pd-tok">?</span></span></div>
+                    <div class="pd-res good">1 trip for 7 tokens · Tensor Cores busy · <b>compute-bound</b></div>
+                  </div>
+                  <div class="pd-row">
+                    <div class="pd-lab"><b>Decode</b><span>writing the answer</span></div>
+                    <div class="pd-flow dec"><div class="pd-step"><span class="pd-trip">trip</span><span class="pd-tok one">The</span></div><div class="pd-step"><span class="pd-trip">trip</span><span class="pd-tok one">capital</span></div><div class="pd-step"><span class="pd-trip">trip</span><span class="pd-tok one">of</span></div><div class="pd-step"><span class="pd-trip">trip</span><span class="pd-tok one">France</span></div><div class="pd-step"><span class="pd-trip">trip</span><span class="pd-tok one">is</span></div><div class="pd-step"><span class="pd-trip">trip</span><span class="pd-tok one">Paris</span></div><div class="pd-step"><span class="pd-trip">trip</span><span class="pd-tok one">.</span></div></div>
+                    <div class="pd-res bad">1 trip per token · Tensor Cores mostly waiting · <b>memory-bound</b></div>
+                  </div>
+                </div>
+                <p>Every request has two phases. <b>Prefill</b> is the model <em>reading</em> your prompt. The whole prompt is known in advance, so all of its tokens can be processed at the same time: the GPU fetches each layer&rsquo;s weights from HBM once and applies them to every prompt token together. One trip to the warehouse feeds hundreds or thousands of tokens, so the Tensor Cores stay busy, and speed is limited by how fast they can calculate (<em>compute-bound</em>). Prefill decides how long you wait for the first word.</p>
+                <p><b>Decode</b> is the model <em>writing</em> its answer, and the answer is still being generated. Each new token depends on the token before it, so tokens are produced one at a time, each feeding the next. For every single token the GPU must fetch all the weights again, and the Tensor Cores finish that small share of math long before the next batch of bytes arrives, so they sit waiting and speed is limited by memory (<em>memory-bound</em>). Decode decides how fast the words appear after the first one. In kitchen terms: prefill is one trip to the warehouse to cook a thousand dishes at once; decode is a separate trip for every dish. That is why output tokens cost several times more than input tokens.</p>
+              </div>
+            </div>
             <ul style="margin:0;padding-left:20px;">
-              <li><strong>GPU die and package:</strong> The <em>die</em> is the processor itself, a single slab of silicon. The <em>package</em> is the die plus the memory chips mounted beside it on the same base, which is what you would see if you lifted the cooler off an H100. Everything in drawing 1 sits on one package about the size of a hand.</li>
+              <li><strong>Tensor:</strong> A grid of numbers with any number of dimensions: a single number, a vector (one row), a matrix (a table), or a stack of matrices. Model weights, token embeddings, and the KV cache are all stored as tensors, and GPUs are built to multiply them (see the visual glossary above).</li>
+              <li><strong>GPU die and package:</strong> The <em>die</em> is the processor itself, a single slab of silicon (drawing 3 shows it from the side). The <em>package</em> is the die plus the memory chips mounted beside it on the same base, which is what you would see if you lifted the cooler off an H100. Everything in drawing 1 sits on one package about the size of a hand.</li>
               <li><strong>Streaming Multiprocessor (SM):</strong> The building block of the die, shown as the green squares in drawing 1 and opened up in drawing 2. An H100 has <code>132</code> SMs, each a small processor with its own math units and its own fast memory. A large matrix multiplication is split into tiles, and all 132 SMs work on different tiles at the same time.</li>
               <li><strong>Tensor Core:</strong> A circuit inside each SM built for one job: multiplying small blocks of numbers and adding the results. Each SM has <code>4</code>, so the H100 has <code>528</code>, and together they deliver the <code>989 TFLOPS</code> of dense BF16 math. They hold no data of their own; they can only work on numbers already sitting in the SM's registers and L1 / shared memory.</li>
-              <li><strong>SRAM vs. DRAM:</strong> Two ways to build memory. <em>SRAM</em> (static RAM) stores each bit in a group of transistors on the processor die itself; it is extremely fast but takes so much chip area that there is very little of it. <em>DRAM</em> (dynamic RAM) stores each bit as a tiny electrical charge on separate memory chips; it is far denser, so you get gigabytes, but it is slower to reach. On a GPU, registers, L1, and L2 are SRAM. HBM is DRAM.</li>
+              <li><strong>SRAM vs. DRAM:</strong> Two ways to build memory. <em>SRAM</em> (static random-access memory: <em>static</em> because a bit stays put while the power is on, <em>random-access</em> because any location can be read directly) stores each bit in a group of transistors on the processor die itself; it is extremely fast but takes so much chip area that there is very little of it. <em>DRAM</em> (dynamic random-access memory: <em>dynamic</em> because the charge leaks and must be refreshed) stores each bit as a tiny electrical charge on separate memory chips; it is far denser, so you get gigabytes, but it is slower to reach. On a GPU, registers, L1, and L2 are SRAM. HBM is DRAM.</li>
               <li><strong>Registers, L1, and L2 (cache levels):</strong> The &ldquo;L&rdquo; stands for <em>level</em>, counted outward from the math. <em>Registers</em> hold the handful of numbers being used this instant. <em>L1</em> is the first level: <code>256 KB</code> inside each SM, part of which programmers can claim as <em>shared memory</em> and fill deliberately, which is what FlashAttention does. <em>L2</em> is the second level: one <code>50 MB</code> pool in the middle of the die that every SM draws from. The H100 has no L3 or L4 cache; after L2 comes HBM.</li>
               <li><strong>The warehouse and the workbench:</strong> The metaphor used throughout this article. <em>HBM is the warehouse</em>: huge, but off to the side. <em>The 3.35 TB/s link is the road</em> to it. <em>L2 is the loading dock</em> shared by everyone. <em>Each SM's L1 / shared memory and registers are its workbench</em>, and <em>the Tensor Cores are the workers</em> standing at it. Workers can only use what is on their bench, and the bench is tiny, so materials are hauled from the warehouse again and again. The road sets the pace.</li>
               <li><strong>H100 vs. L4 (two separate GPUs):</strong> This article mentions two NVIDIA GPUs. The <em>H100</em> is the large data-center GPU used for every worked example. The <em>L4</em> is a separate, much smaller GPU for low-cost inference: <code>24 GB</code> of GDDR6 memory at about <code>300 GB/s</code>, about <code>121 TFLOPS</code> of dense FP16, in a <code>72 W</code> card. On Google Cloud it powers the G2 machine series. The &ldquo;L&rdquo; is part of its product name and is unrelated to the L1 and L2 cache levels.</li>
-              <li><strong>Bandwidth vs. FLOPS:</strong> Two different speed limits. <em>Bandwidth</em> is how many bytes per second can move along the road, measured in TB/s (trillions of bytes per second). <em>FLOPS</em> is how many floating-point operations (multiplies and adds) per second the workers can perform, measured in TFLOPS (trillions per second). Every workload is held back by whichever limit it reaches first.</li>
+              <li><strong>Bandwidth vs. FLOPS:</strong> (A FLOP is one multiplication or addition of decimal numbers; see the visual glossary.) Two different speed limits. <em>Bandwidth</em> is how many bytes per second can move along the road, measured in TB/s (trillions of bytes per second). <em>FLOPS</em> is how many floating-point operations (multiplies and adds) per second the workers can perform, measured in TFLOPS (trillions per second). Every workload is held back by whichever limit it reaches first.</li>
               <li><strong>HBM (High Bandwidth Memory):</strong> The GPU's main memory—what spec sheets call &ldquo;VRAM&rdquo; or &ldquo;GPU memory.&rdquo; Instead of separate chips spread across a circuit board, HBM stacks several DRAM dies vertically and places the stacks on the same package as the GPU chip, connected through a very wide bus (<code>5,120</code> bits on the H100, versus <code>192</code> bits for the GDDR6 on an L4). That width is what buys the bandwidth: the H100's <code>80 GB</code> of HBM3 moves <code>3.35 TB/s</code>, about <code>11x</code> the L4's <code>~300 GB/s</code>. HBM is huge and fast by normal standards, but it does no math—everything must be copied out of it to be computed on.</li>
+              <li><strong>HBM3 and the HBM generations:</strong> &ldquo;HBM&rdquo; is the technology; the number is its generation under the JEDEC memory standard. Every generation keeps the same idea, stacked DRAM beside the GPU, and gets faster mainly by moving more bits per second through each wire, and from HBM4 on by doubling the number of wires. The H100 uses <code>HBM3</code>: five active stacks at about <code>670 GB/s</code> each give its <code>3.35 TB/s</code>.
+                <div class="hbm-gen" role="table" aria-label="HBM generations">
+                  <div class="hg-row hg-head" role="row"><span role="columnheader">Generation</span><span role="columnheader">Wires per stack</span><span role="columnheader">Max per stack</span><span role="columnheader">Example GPUs</span></div>
+                  <div class="hg-row" role="row"><span role="cell">HBM (2015)</span><span role="cell">1,024</span><span role="cell">128 GB/s</span><span role="cell">AMD Radeon Fury</span></div>
+                  <div class="hg-row" role="row"><span role="cell">HBM2 / HBM2E</span><span role="cell">1,024</span><span role="cell">256–460 GB/s</span><span role="cell">NVIDIA V100, A100</span></div>
+                  <div class="hg-row hg-key" role="row"><span role="cell">HBM3</span><span role="cell">1,024</span><span role="cell">~819 GB/s</span><span role="cell">NVIDIA H100</span></div>
+                  <div class="hg-row" role="row"><span role="cell">HBM3E</span><span role="cell">1,024</span><span role="cell">~1.2 TB/s</span><span role="cell">NVIDIA H200, B200</span></div>
+                  <div class="hg-row" role="row"><span role="cell">HBM4 (2026)</span><span role="cell">2,048</span><span role="cell">~2 TB/s and up</span><span role="cell">NVIDIA Rubin, AMD MI400</span></div>
+                </div>
+                Each step raises bandwidth per GPU, which is why newer GPUs decode faster even when compute grows less: decode speed follows the memory.</li>
               <li><strong>The GPU Memory Hierarchy:</strong> When we say data moves &ldquo;across the hierarchy,&rdquo; we mean the ladder below. Each step up is smaller and faster; each step down is bigger and slower. Tensor Cores can only work on data that has climbed to the top, so every weight and every KV-cache entry makes the trip from HBM up into on-chip SRAM, over and over. The trip up from HBM is the bottleneck this whole article is about.</li>
             </ul>
             <div class="mem-ladder" id="fig-hierarchy" role="img" aria-label="GPU memory hierarchy on an NVIDIA H100 SXM5: Tensor Cores at the top, then on-chip SRAM, L2 cache, HBM3, and host CPU memory at the bottom.">
@@ -1356,11 +1720,12 @@
             </div>
             <ul style="margin:10px 0 0;padding-left:20px;">
               <li><strong>Ridge Point (<code>295 FLOPs/byte</code>):</strong> The ratio of peak compute (<code>989 TFLOPS</code>) to memory bandwidth (<code>3.35 TB/s</code>); kernels below this ratio wait on HBM bytes.</li>
-              <li><strong>Numerical Precision (<code>FP32</code> / <code>BF16</code> / <code>FP8</code> / <code>INT4</code>):</strong> Bytes per stored weight (<code>4 B</code>, <code>2 B</code>, <code>1 B</code>, <code>~0.55 B</code>); lower precision shrinks VRAM footprint and multiplies decode speed and concurrency.</li>
+              <li><strong>Numerical Precision (<code>FP32</code> / <code>BF16</code> / <code>FP8</code> / <code>INT4</code>):</strong> How many bits store each number: <code>4 B</code>, <code>2 B</code>, <code>1 B</code>, and <code>~0.55 B</code>. It is chosen separately for the weights, the activations flowing between layers, the running sums inside multiplications (usually kept in FP32), and the KV cache. Fewer bits is a <em>trade-off</em>. What you gain: a smaller memory footprint, fewer bytes to move per token, faster decode, and room for more users. What you lose: <strong>accuracy</strong>. Each number is rounded to the nearest value the format can represent, and fewer bits means fewer representable values: FP32 can tell apart about 4 billion values, BF16 about 65,000, FP8 256, and INT4 only 16. Each rounding error is tiny, but they pass through every layer and shift the scores the model gives each possible next token; when two candidates are close, the wrong one can win, producing a wrong digit, a code bug, or a wrong fact. That is why very low precision hurts most where choices are close, one wrong token is costly, or mistakes compound: long reasoning, agent plans, code, JSON tool calls, and long contexts (Section 2 compares where it matters most and least). Formats with few exponent bits also lose <em>range</em>: numbers too large or too small to represent overflow or vanish. In practice <code>BF16</code> is effectively lossless for serving, <code>FP8</code> is usually close to it with careful scaling, and <code>INT4</code> needs testing on your own tasks (Section 2 and the visual glossary).</li>
               <li><strong>4 VRAM Pools &amp; KV Cache:</strong> GPU memory holds static model weights, dynamic per-user Key/Value attention cache, transient activation buffers, and CUDA/NCCL runtime context.</li>
-              <li><strong>FlashAttention (SRAM Tiling):</strong> Computes exact attention in small SRAM tiles with online softmax, keeping the full <code>O(N²)</code> attention matrix out of slow HBM.</li>
+              <li><strong>Tile:</strong> A small block cut out of a large matrix, sized to fit in one SM&rsquo;s shared memory. GPUs split big multiplications into tiles so each number fetched from HBM can be reused many times while it sits in fast SRAM (see the visual glossary).</li>
+              <li><strong>FlashAttention (SRAM Tiling):</strong> Computes exact attention one tile of Queries, Keys, and Values at a time in SRAM, using a running (&ldquo;online&rdquo;) softmax, so the full <code>O(N²)</code> table of attention scores is never written to slow HBM.</li>
               <li><strong>PagedAttention &amp; Continuous Batching:</strong> OS-style virtual memory pages for KV cache (cutting waste under <code>4%</code>) paired with iteration-level request scheduling.</li>
-              <li><strong>Prefill vs. Decode:</strong> Parallel prompt reading saturates Tensor Cores (compute-bound), whereas serial token generation streams weights per step (bandwidth-bound), driving <code>4x–8x</code> higher output token pricing.</li>
+              <li><strong>Prefill vs. Decode:</strong> The two phases of every request. <em>Prefill</em> reads the prompt: all its tokens are processed together, so one fetch of the weights serves them all and the Tensor Cores stay busy (compute-bound). <em>Decode</em> writes the answer one token at a time, because each token depends on the previous one, so every output token needs its own full fetch of the weights while the Tensor Cores mostly wait (memory-bound). That difference is why output tokens cost <code>4x–8x</code> more (see the visual glossary and the walkthrough in Section 1).</li>
             </ul>
           </div>
         </div>
@@ -1558,9 +1923,9 @@
 </div>
 
         <p class="print-only">Figure 2 shows how text enters the hardware. Figure 2b follows one request through every step on the H100: which part does the work, what has to move, and whether the step runs once in prefill or on every decode step.</p>
-        <p class="screen-only">Figure 2 shows how text enters the hardware. The walkthrough below follows one request all the way through, one step at a time: press <b>Next</b> to see which part of the H100 does the work and what has to move. Figure 2b then summarizes every step on one screen.</p>
+        <p class="screen-only">Figure 2 shows how text enters the hardware. The walkthrough below follows one request from prompt to finished answer, one step at a time. Press <b>Next</b> to see which part of the H100 does the work, what has to move, and how the KV cache fills up; the last steps show a follow-up call that reuses that cache. Figure 2b then summarizes every step on one screen.</p>
         <div class="walk" id="walk" aria-roledescription="step-by-step walkthrough">
-          <div class="walk-top"><span class="walk-badge">Walkthrough</span><span class="walk-count" id="wkCount">1 / 12</span></div>
+          <div class="walk-top"><span class="walk-badge">Walkthrough</span><span class="walk-count" id="wkCount">1 / 17</span></div>
           <svg class="walk-svg" viewBox="0 0 460 272" role="img" aria-labelledby="wkT wkD">
             <title id="wkT">One request moving through an H100</title>
             <desc id="wkD">Schematic of the host CPU and the H100 package: HBM with weights, embeddings and KV cache, the L2 cache, and a Streaming Multiprocessor with SRAM and Tensor Cores. The parts used by the current step are highlighted.</desc>
@@ -1588,14 +1953,21 @@
             <text x="230" y="30" text-anchor="middle" class="wk-s" id="wk-outlab">to the user</text>
             <g id="wk-dots"></g>
           </svg>
+          <div class="walk-layer" id="wkLayer" hidden></div>
+          <div class="walk-kv" id="wkKV" hidden>
+            <div class="kv-head"><b>KV cache in HBM</b><span id="wkKVnote"></span></div>
+            <div class="kv-rows" id="wkKVrows"></div>
+            <div class="kv-legend"><span><i class="st-e"></i>not computed</span><span><i class="st-w"></i>being written</span><span><i class="st-s"></i>stored</span><span><i class="st-c"></i>reused from an earlier call</span><span><i class="rd-k"></i>read in this step</span></div>
+          </div>
           <div class="walk-text">
             <div class="walk-tokens" id="wkTok" aria-live="polite"></div>
             <h4 id="wkTitle"></h4>
             <p id="wkBody"></p>
             <div class="walk-meta" id="wkMeta"></div>
             <div class="walk-loop" id="wkLoop" hidden>
-              <button type="button" id="wkGen">Generate the next token ↻</button>
-              <div class="walk-bars"><div><span>Waiting on HBM</span><b id="wkMem">0 ms</b><i><em id="wkMemBar"></em></i></div><div><span>Tensor Core math</span><b id="wkCmp">0 ms</b><i><em id="wkCmpBar" class="c"></em></i></div></div>
+              <button type="button" id="wkGen">Generate token 3 ↻</button>
+              <p class="wk-phase" id="wkPhase" aria-live="polite"></p>
+              <div class="walk-bars"><p class="wk-k" id="wkBarsLab" style="margin:0"></p><div><span>Waiting on HBM</span><b id="wkMem">0 ms</b><i><em id="wkMemBar"></em></i></div><div><span>Tensor Core math</span><b id="wkCmp">0 ms</b><i><em id="wkCmpBar" class="c"></em></i></div></div>
             </div>
           </div>
           <div class="walk-nav">
@@ -1750,6 +2122,33 @@
             </table>
           </div>
         </div>
+        <p><strong>What lower precision costs.</strong> Fewer bits trade accuracy for speed, and precision covers more than the weights. Every number the model handles has a format: the <em>weights</em> (what it learned), the <em>activations</em> (each token&rsquo;s vector as it moves through the layers), the <em>accumulators</em> (running sums inside each matrix multiplication), and the <em>KV cache</em> (stored Keys and Values). Serving systems choose these separately, for example 4-bit weights with 16-bit activations (<code>W4A16</code>), or an FP8 KV cache to fit more users, while sums are usually kept in FP32 so rounding errors do not pile up across thousands of additions. Wherever a number is stored with fewer bits, it is rounded more coarsely, and formats with few exponent bits can also overflow or underflow on unusually large or small values. These small errors pass through all 80 layers and nudge the score the model gives each possible next token. Most of the time the same token still wins, but when two candidates are close the wrong one can win: a wrong fact, a wrong number, or a bug in generated code, and every later token builds on that mistake. In practice <code>BF16</code> is effectively lossless, <code>FP8</code> with careful scaling usually costs little, and <code>INT4</code> weights can measurably lower quality on math, code, and long reasoning, so every choice should be tested on your own tasks before deployment (the visual glossary in the Quick Refresher shows a worked example).</p>
+        <div class="sens" id="precision-sensitivity">
+          <div class="sens-h">Where precision loss matters most, and least</div>
+          <p class="sens-lead">Rounding only hurts when it flips a choice that matters. Three things decide that: how close the model&rsquo;s top choices are (the <em>margin</em>), how costly one wrong token is, and whether a mistake <em>compounds</em> through the rest of the output.</p>
+          <div class="sens-grid">
+            <div class="sens-col more">
+              <div class="sens-t">More sensitive</div>
+              <ul>
+                <li><b>Long reasoning and multi-step agent plans.</b> One early token that diverges changes every token after it, so a single flip can send the whole trajectory somewhere else.</li>
+                <li><b>Strict formats: code, JSON tool calls, numbers.</b> One wrong token breaks the output: a syntax error, an invalid tool call, a wrong figure.</li>
+                <li><b>Outlier activations.</b> A few channels in the activations carry values hundreds of times larger than the rest. With few bits, the format&rsquo;s scale must stretch to fit those giants, so the many small values round to zero and that information is lost. This is why naive 8-bit or 4-bit activation quantization fails, and why practical methods keep outliers in higher precision or rescale them first.</li>
+                <li><b>Aggressive quantization.</b> 4-bit weights and low-bit KV caches round coarsely enough that close calls flip often, and KV-cache errors build up over long contexts because every new token reads all the cached Keys and Values.</li>
+              </ul>
+            </div>
+            <div class="sens-col less">
+              <div class="sens-t">Less sensitive</div>
+              <ul>
+                <li><b>Short answers with a clear winner.</b> When the right token leads by a wide margin, small shifts in its score do not change the outcome.</li>
+                <li><b>Style and phrasing.</b> Swapping one reasonable word for another (&ldquo;large&rdquo; for &ldquo;big&rdquo;) changes the wording while keeping quality intact.</li>
+                <li><b>16-bit inference (BF16 or FP16) on well-behaved models.</b> This typically matches FP32 within a fraction of a percent on standard benchmarks, which is why BF16 is the default.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="sens-foot"><b>For agent builders:</b> an agent&rsquo;s value depends on exactly the sensitive cases, long multi-step trajectories and strictly formatted tool calls, so a quantized model that looks fine in a quick chat test can still fail more often inside an agent. Evaluate a lower-precision model on your own agent tasks before switching.</p>
+        </div>
+
+
 
         <p>
           <strong>Why precision multiplies concurrency:</strong> Consider serving a <strong>32B model at 4K context</strong> on a single <code>80 GB</code> H100 (reserving ~15% for runtime overhead, so <code>80 × 0.85 = 68 GB</code> is usable, and each 4K-context user needs about <code>1 GB</code> of KV cache). In <code>BF16</code>, weights consume <code>64 GB</code>, leaving only <code>68 − 64 = 4 GB</code> for KV cache—roughly <strong>4 concurrent users</strong>. <code>FP8</code> weights take <code>32 GB</code> and leave <code>36 GB</code>—roughly <strong>35 users</strong> (<code>~9x</code>). Quantizing to <code>INT4</code> shrinks weights to <code>~18 GB</code>, freeing <code>~50 GB</code> for KV cache—roughly <strong>50 concurrent users</strong>, a <strong><code>~12x</code> leap in user capacity</strong> on the exact same GPU.
@@ -2192,6 +2591,78 @@
           <p class="sim-note">Simplified model: Llama-3-8B-class weights in BF16 (<code>16 GB</code>), KV cache of <code>128 KB</code> per token, ideal peak bandwidth and compute, attention math and kernel overheads ignored. Ridge point = <code>295 FLOPs/byte</code>. Real systems land below these numbers, but the shape of the result is the same.</p>
         </div>
 
+        <h3 id="caching">Why Prompt Caching Cuts the Input Bill</h3>
+        <p>Output tokens are expensive because each one makes its own trip through HBM. Input tokens cost less, yet prefill still runs every prompt token through all 80 layers on the Tensor Cores. That work is often repeated needlessly. A chat assistant or an agent sends the same long opening on every call: the system prompt, the tool definitions, reference documents, and the conversation so far. Without caching, the GPU recomputes the same Keys and Values for those identical tokens on every call, and you pay full input price for each recomputation.</p>
+        <p><strong>Prompt caching</strong> (also called <em>prefix caching</em> or <em>context caching</em>) keeps the KV cache from one request and reuses it for the next request that begins with exactly the same tokens. It is the same KV cache described in Section 5, kept alive after the request finishes instead of being thrown away. Only the new tokens at the end need prefill.</p>
+
+        <div class="cache-fig" id="fig-cache">
+          <div class="cf-row">
+            <div class="cf-lab">Call 1</div>
+            <div class="cf-bar"><span class="seg compute" style="flex:10">Shared prefix · 10K tokens</span><span class="seg compute" style="flex:1.6">new</span></div>
+            <div class="cf-note">The prefix (system prompt, tools, documents) plus the new message: prefill computes all 11,000 tokens, then <b>writes</b> those Keys and Values to the cache.</div>
+          </div>
+          <div class="cf-row">
+            <div class="cf-lab">Call 2</div>
+            <div class="cf-bar"><span class="seg hit" style="flex:11">Cache hit · 11K tokens loaded</span><span class="seg compute" style="flex:1.6">new</span></div>
+            <div class="cf-note">Only the new tokens run through prefill. The rest is a <b>read</b> of stored Keys and Values.</div>
+          </div>
+          <div class="cf-row">
+            <div class="cf-lab">Call 3</div>
+            <div class="cf-bar"><span class="seg miss" style="flex:0.6">!</span><span class="seg compute" style="flex:11.6">Miss · all recomputed</span></div>
+            <div class="cf-note">One token changed at the very start, such as a timestamp. A cache hit needs an <b>exact</b> match from the first token, so everything after the change is recomputed.</div>
+          </div>
+          <div class="cf-legend"><span><i class="compute"></i>computed by prefill (full input price)</span><span><i class="hit"></i>read from cache (discounted)</span></div>
+          <div class="diagram-cap mem-cap"><span class="badge">Figure 7b</span><span>Prompt caching reuses the stored Keys and Values of an identical prefix, so only new tokens need prefill. It saves input cost and time to first token; output tokens still decode one at a time.</span></div>
+        </div>
+
+        <h4 class="cache-h">What exactly is cached, and which steps are skipped</h4>
+        <p>The cache holds only Key and Value vectors. For every token in the prefix, it stores that token's <strong>Key</strong> and <strong>Value</strong> vectors from <em>each</em> of the 80 layers: the same numbers the attention blocks write during prefill<span class="screen-only"> (the walkthrough in Section 1 shows them filling up row by row)</span>. For the 70B model that is <code>80</code> layers &times; <code>8</code> key-value heads &times; <code>128</code> numbers, for both the Key and the Value, or about <code>160 KB</code> per token in FP8.</p>
+        <p>Two properties of a decoder-only transformer make those vectors enough. First, attention is <em>causal</em>: a token's Key and Value in any layer depend strictly on that token and earlier tokens. An identical prefix therefore always produces identical Keys and Values, whatever new text is appended. Second, later tokens interact with earlier ones <em>only</em> through those Keys and Values. Everything else prefill computed for the prefix tokens, such as Queries, feed-forward outputs, and final vectors, is never needed again.</p>
+        <div class="skip-tbl" role="table" aria-label="Which inference steps run on a cache hit">
+          <div class="sk-row sk-head" role="row"><span role="columnheader">Step (Figure 2b)</span><span role="columnheader">Cached prefix tokens</span><span role="columnheader">New tokens</span></div>
+          <div class="sk-row" role="row"><span role="cell">1–2 · Tokenize and send IDs</span><span role="cell" class="run">Still runs: cheap, and needed to match the prefix</span><span role="cell" class="run">Runs</span></div>
+          <div class="sk-row" role="row"><span role="cell">3 · Embedding lookup</span><span role="cell" class="skip">Skipped</span><span role="cell" class="run">Runs</span></div>
+          <div class="sk-row" role="row"><span role="cell">4 · Attention, all 80 layers</span><span role="cell" class="skip">Skipped: Keys and Values read from the cache instead</span><span role="cell" class="run">Runs, attending to cached and new rows</span></div>
+          <div class="sk-row" role="row"><span role="cell">5 · Feed-forward, all 80 layers</span><span role="cell" class="skip">Skipped</span><span role="cell" class="run">Runs</span></div>
+          <div class="sk-row" role="row"><span role="cell">6–8 · Score, pick, stream</span><span role="cell" class="na">Never needed for prefix tokens</span><span role="cell" class="run">Runs for the last token only</span></div>
+          <div class="sk-row" role="row"><span role="cell">Decode (every output token)</span><span role="cell" class="na">Unchanged</span><span role="cell" class="run">Unchanged</span></div>
+        </div>
+        <p>So a cache hit removes almost all of the prefill work for the prefix: the Tensor Core multiplications in steps 3 to 5 for every cached token in every layer. What remains is reading the stored rows, which is a memory transfer.</p>
+
+        <h4 class="cache-h">Why reusing is so much cheaper than recomputing</h4>
+        <p>Take the 70B FP8 model and a <code>10,000</code>-token shared prefix. Recomputing it takes about <code>2 &times; 70&thinsp;B &times; 10,000 &asymp; 1.4</code> PFLOPs—about <code>1.4 s</code> at the H100's <code>989 TFLOPS</code> BF16 rate (or about <code>0.7 s</code> at native FP8 peak). The stored result is far smaller: at <code>~160 KB</code> of KV cache per token in FP8, the prefix is about <code>1.6 GB</code>. Reading that back from HBM takes about <code>0.5 ms</code>, and fetching it from host memory over PCIe takes about <code>25 ms</code>. Loading the answer is hundreds to thousands of times cheaper than recomputing it, and providers pass part of that saving on as a discount. The same physics shortens time to first token, because prefill is most of that wait.</p>
+
+        <h4 class="cache-h">Where the cache is stored</h4>
+        <div class="cache-tiers">
+          <div class="ct ct-hbm"><b>GPU HBM</b><span>Fastest to reuse, but it competes for the same memory as live users' KV caches (Section 5), so it is evicted first when the GPU gets busy.</span></div>
+          <div class="ct ct-cpu"><b>Host CPU memory</b><span>Much larger and slower: blocks come back over PCIe. Serving stacks move older prefixes here instead of deleting them.</span></div>
+          <div class="ct ct-ssd"><b>Local SSD or remote storage</b><span>Terabytes of capacity for long-lived caches, at the slowest reload speed.</span></div>
+        </div>
+        <p>Open-source servers show how this works. <a href="https://docs.vllm.ai/en/latest/design/prefix_caching.html" target="_blank" rel="noopener">vLLM's automatic prefix caching</a> stores KV in fixed-size blocks, identifies each block by a hash of its tokens and every token before it, and lets any later request with the same prefix point at the same physical block. Unused blocks are reclaimed least-recently-used first, and vLLM can also tier blocks out to host memory and SSD. Managed APIs work the same way behind the scenes; OpenAI, for example, notes that cached key/value tensors may be kept in GPU-local storage and live on individual machines. That is why caches <em>expire</em>: space in HBM and host memory is limited and shared, so providers set a time-to-live, charge a premium to write, or bill storage by the hour.</p>
+
+        <h4 class="cache-h">How Google, OpenAI, and Anthropic price it</h4>
+        <p>All three providers cache the same thing, the KV cache of an exact prompt prefix, and all three discount cache reads steeply. They differ in whether caching is automatic, how long a cache lives, and how you pay for the memory it occupies. Keeping a cache always costs something: Google&rsquo;s explicit caches bill storage by the hour, while OpenAI and Anthropic build the cost into a higher price for writing to the cache, which rises with the lifetime you choose.</p>
+        <div class="pv-grid">
+            <div class="pv"><div class="pv-h"><b>Google Gemini</b><span>Vertex AI and Gemini API</span></div><dl><dt>Turned on by</dt><dd><b>Implicit:</b> automatic, and the only mode on Gemini 4. <b>Explicit</b> (Gemini 2.5 and 3): you create a named cache and reference it</dd><dt>Minimum prompt</dt><dd><code>4,096</code> tokens on Gemini 3 and 4 (<code>6,144</code> on some Flash models); <code>2,048</code> on Gemini 2.x</dd><dt>Writing to cache</dt><dd>Standard input price today; from January 12, 2027, Gemini 4 Hydrogen and later charge <code>1.25&times;</code> for writes when you set a custom time-to-live</dd><dt>Reading from cache</dt><dd><code>90%</code> off on Gemini 2.5 and 3; <code>95%</code> off on Gemini 4 and later (explicit is guaranteed; implicit applies when a hit occurs)</dd><dt>How long it lives</dt><dd>Implicit: managed by Google and cleared within 24 hours at most. Explicit: a time-to-live you choose</dd><dt>Paying to keep it</dt><dd>Implicit: no charge. Explicit: a separate storage fee per million tokens per hour, for as long as the cache exists</dd></dl></div>
+            <div class="pv"><div class="pv-h"><b>OpenAI</b><span>GPT models</span></div><dl><dt>Turned on by</dt><dd>Automatic; optional <code>prompt_cache_key</code> to improve matching</dd><dt>Minimum prompt</dt><dd><code>1,024</code> tokens, then hits in <code>128</code>-token steps</dd><dt>Writing to cache</dt><dd>GPT-5.6 and later: <code>1.25&times;</code> uncached input for the default 30-minute cache; <code>2.5&times;</code> for a 12-hour cache. Earlier models: no extra write charge</dd><dt>Reading from cache</dt><dd>Discounted cached-input rate, up to <code>95%</code> off depending on the model</dd><dt>How long it lives</dt><dd>GPT-5.6 and later: <code>30&nbsp;min</code> or <code>12&nbsp;h</code>. Earlier models: about 5–10 minutes in memory, or extended retention up to <code>24&nbsp;h</code></dd><dt>Paying to keep it</dt><dd>No hourly fee; on newer models the cost is priced into the cache-write premium, which rises with the lifetime you choose</dd></dl></div>
+            <div class="pv"><div class="pv-h"><b>Anthropic Claude</b><span>Claude API, Bedrock, Vertex AI</span></div><dl><dt>Turned on by</dt><dd>Mark cacheable blocks with <code>cache_control</code></dd><dt>Minimum prompt</dt><dd><code>512</code> to <code>4,096</code> tokens, depending on the model</dd><dt>Writing to cache</dt><dd><code>1.25&times;</code> base input for a 5-minute cache; <code>2&times;</code> for a 1-hour cache</dd><dt>Reading from cache</dt><dd><code>0.1&times;</code> base input (<code>90%</code> off) on most models; <code>0.05&times;</code> or <code>0.025&times;</code> on some newer ones</dd><dt>How long it lives</dt><dd><code>5&nbsp;min</code> or <code>1&nbsp;h</code>; each use refreshes the timer at no extra cost</dd><dt>Paying to keep it</dt><dd>No hourly fee; the cost is priced into the write premium (<code>1.25&times;</code> for 5 minutes, <code>2&times;</code> for 1 hour)</dd></dl></div>
+        </div>
+        <p style="font-size:13px;color:var(--muted);">Sources: <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/context-cache/context-cache-overview" target="_blank" rel="noopener">Vertex AI context caching</a>, <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">OpenAI prompt caching</a>, and <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">Anthropic prompt caching</a>, as published in late 2026. Rates differ by model and change often, so check current pricing before building a business case on them.</p>
+
+        <h4 class="cache-h">What it saves in an agent</h4>
+        <p>Consider an agent with a <code>10,000</code>-token opening (instructions, tools, documents) that runs <code>20</code> steps, adding about <code>1,000</code> tokens of history on each step (from <code>11,000</code> on step 1 to <code>30,000</code> on step 20). Without caching, the GPU processes about <code>410,000</code> input tokens across the run, nearly all of them repeats. With caching, only about <code>30,000</code> are new; the other <code>380,000</code> are cache reads. At Anthropic-style multipliers (writes <code>1.25&times;</code>, reads <code>0.1&times;</code>), the input bill falls by about <code>80%</code>, and every step after the first starts responding sooner.</p>
+
+        <div class="why-close" style="margin-top:12px;"><strong>Scope of prompt caching.</strong> It discounts <em>input</em> tokens only. Output tokens still go through decode one at a time, reading all the weights and the KV cache on every step, so the input-versus-output price gap explained in this section remains. In math, cached Keys and Values match full recomputation; in live serving, different batching or kernel reduction orders can still introduce tiny floating-point rounding differences that occasionally flip a near-tie token.</div>
+
+        <h4 class="cache-h">Designing prompts that cache well</h4>
+        <ul>
+          <li><strong>Stable content first, changing content last.</strong> Put the system prompt, tool definitions, and reference documents at the start, and the user's new message at the end.</li>
+          <li><strong>Keep the prefix byte-for-byte identical.</strong> Place timestamps, request IDs, and user names at the end of the prompt, and keep tool definitions in a fixed order.</li>
+          <li><strong>Append new turns at the end.</strong> Adding new turns to the end of the conversation keeps the earlier prefix reusable; editing or summarizing earlier turns invalidates everything after the edit.</li>
+          <li><strong>Mind the minimums and the clock.</strong> Very short prompts are not cached, and caches expire after minutes to hours unless they are reused or extended.</li>
+          <li><strong>Measure the hit rate.</strong> API responses report cached tokens (for example <code>cache_read_input_tokens</code> or <code>cached_tokens</code>); track the share of input served from cache.</li>
+        </ul>
+
         <h3>Common GPU Serving Pitfalls</h3>
         <div class="nine-q-wrap">
           <div class="nine-q-head">Table 4 · Common Architecture Mistakes and Hardware Corrections</div>
@@ -2278,6 +2749,10 @@
           <li><a href="https://huggingface.co/Qwen/Qwen3-8B/tree/main" target="_blank" rel="noopener">Qwen3-8B Live Checkpoint Files (Hugging Face)</a> — Real-world sharded <code>.safetensors</code> weights and configuration files.</li>
           <li><a href="https://bbycroft.net/llm" target="_blank" rel="noopener">LLM Visualization (Brendan Bycroft)</a> — Interactive 3D walkthrough of every matrix multiply inside a transformer.</li>
           <li><a href="https://www.3blue1brown.com/lessons/gpt" target="_blank" rel="noopener">But what is a GPT? Visual Intro to Transformers (3Blue1Brown)</a> — Visual intuition for embeddings, weights, and attention.</li>
+          <li><a href="https://docs.vllm.ai/en/latest/design/prefix_caching.html" target="_blank" rel="noopener">vLLM Automatic Prefix Caching Design</a> — Block-hashed KV-cache sharing and tiering to host memory and SSD.</li>
+          <li><a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/context-cache/context-cache-overview" target="_blank" rel="noopener">Google Cloud Vertex AI Context Caching Overview</a> — Implicit and explicit caching mechanics, minimum token thresholds, and Gemini model pricing.</li>
+          <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">OpenAI Prompt Caching Guide</a> — Automatic prefix caching, <code>prompt_cache_key</code>, retention tiers, and read/write rates.</li>
+          <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">Anthropic Prompt Caching Documentation</a> — <code>cache_control</code> breakpoints, 5-minute and 1-hour TTLs, and per-model minimums.</li>
         </ol>
         <div class="back-home">
           <a href="ep03_foundational_questions.html">← Episode 03 · Foundational Questions</a>
@@ -2366,68 +2841,99 @@ syncThemeButton(document.getElementById("theme-toggle"), document.documentElemen
   const root = document.getElementById("walk");
   if (!root) return;
   const $ = (id) => document.getElementById(id);
-  const PROMPT = [["Why", 10445], [" is", 374], [" decode", 17322], [" slow", 6435], ["?", 30]];
-  const OUT = [" Because", " every", " new", " token", " re-reads", " all", " the", " weights", "."];
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const P = [["What", 3923], [" is", 374], [" the", 279], [" capital", 6864], [" of", 315], [" France", 9822], ["?", 30]];
+  const A = [" The", " capital", " of", " France", " is", " Paris", "."];
+  const F = [[" And", 1628], [" Germany", 10057], ["?", 30]];
+  const A2 = [" Berlin", "."];
   const CHIP = { cpu: "CPU", pcie: "PCIe", hbm: "HBM", l2: "L2", sram: "SM SRAM", tc: "Tensor Cores" };
+  const vis = (w) => w.replace(/ /g, "␣");
+  const rows = (list, st, rd) => list.map((x) => ({ w: Array.isArray(x) ? x[0] : x, st: st, rd: !!rd }));
   const S = [
-    { t: "A request arrives", b: "A user sends <q>Why is decode slow?</q> to a 70-billion-parameter model stored in FP8 on one H100. We will follow this request through the hardware, one step at a time.", on: [], p: [], tok: "text" },
-    { t: "Step 1 · Tokenize on the CPU", b: "The host CPU splits the text into tokens and replaces each one with its integer ID from the model's vocabulary. From here on, the GPU works only with these numbers.", on: ["cpu"], p: [], tok: "ids", run: ["cpu"], mv: "5 integers", ph: "p1" },
-    { t: "Step 2 · Send the IDs to the GPU", b: "The five IDs cross the PCIe link into HBM, a few bytes in total. The model itself, all 70 GB of it, already lives in HBM and never leaves the GPU.", on: ["cpu", "hbm"], p: ["in"], tok: "ids", run: ["cpu", "pcie", "hbm"], mv: "A few bytes", ph: "p1" },
-    { t: "Step 3 · Look up each token's vector", b: "Each ID selects one row of the embedding table in HBM: a list of 8,192 numbers that represents that token. The rows travel up the bus, through the shared L2 cache, into the L1 / shared memory of the Streaming Multiprocessors (SMs).", on: ["e", "l2", "sm", "sram"], p: ["up"], tok: "ids", run: ["hbm", "l2", "sram"], mv: "16 KB per token", ph: "pd" },
-    { t: "Step 4 · Attention, layer 1 of 80", b: "The model is a transformer: a stack of 80 identical layers, each with an attention block and a feed-forward block. Layer 1's attention weights stream from HBM into the SMs, and the Tensor Cores multiply them with the token vectors. Each token's new Key and Value vectors are written back to the KV cache, so that later tokens can look back at them.", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], tok: "ids", run: ["hbm", "l2", "sram", "tc"], mv: "Attention weights in; Keys and Values out", ph: "pd" },
-    { t: "Step 5 · Feed-forward, layer 1 of 80", b: "Layer 1's feed-forward weights, the larger part of each layer, stream in the same way and the Tensor Cores multiply again. The result becomes the input to layer 2.", on: ["w", "l2", "sm", "sram", "tc"], p: ["up"], tok: "ids", run: ["hbm", "l2", "sram", "tc"], mv: "Feed-forward weights", ph: "pd" },
-    { t: "Steps 4 and 5, repeated for 80 layers", b: "Every layer has its own weights, so by the end of layer 80 the entire 70 GB has crossed the bus once. The on-chip SRAM is hundreds of times too small to keep it, so nothing carries over from one layer to the next.", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], tok: "layers", run: ["hbm", "l2", "sram", "tc"], mv: "All 70 GB of weights", ph: "pd" },
-    { t: "Steps 6 and 7 · Score the vocabulary and pick", b: "The output head gives a score to every one of the 128,256 tokens in the vocabulary, and a sampler picks one. Here it picks <q>Because</q>.", on: ["w", "sm", "sram", "tc"], p: ["up"], tok: "pick", run: ["hbm", "sram", "tc"], mv: "About 1 GB of output-head weights", ph: "pd" },
-    { t: "Step 8 · Stream it to the user", b: "The new token ID returns over PCIe to the CPU, which turns it back into text and streams it out. The user sees the first word of the answer.", on: ["sm", "sram", "cpu"], p: ["out"], tok: "out", run: ["sram", "pcie", "cpu"], mv: "A few bytes", ph: "pd" },
-    { t: "That was prefill", b: "Steps 1 to 7 ran once for all five prompt tokens together. The 70 GB weight trip was shared by five tokens, and with a long prompt it is shared by thousands, so the Tensor Cores stay busy. That is why input tokens are cheap.", on: [], p: [], tok: "out" },
-    { t: "Now decode: one token per trip", b: "To write each next word, the model repeats steps 3 to 8 for a single token. Every repetition reads all 70 GB of weights plus this user's KV cache, about 21 ms at 3.35 TB/s, while the math needs only about 0.14 ms. Press the button and watch the times add up.", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], tok: "out", loop: true },
-    { t: "The takeaway", b: "Writing is slow because every output token makes the whole trip from HBM on its own, while the Tensor Cores wait more than 99% of the time. Batching lets many users share each trip, but each user's KV cache still has to be read separately. <a href=\"#sec-4\">Section 4</a> turns this into the Roofline, and <a href=\"#sec-6\">Section 6</a> into the 4x–8x price gap.", on: [], p: [], tok: "out" },
+    { t: "A request arrives", b: "A user asks a 70-billion-parameter model, stored in FP8 on one H100: <q>What is the capital of France?</q> We will follow the request through the hardware until the full answer has been written, and then see what happens when the user asks a follow-up.", tok: "text", on: [], p: [] },
+    { t: "Step 1 · Tokenize on the CPU", b: "The host CPU splits the text into tokens and replaces each with its integer ID in the model's vocabulary. From here on the GPU sees only numbers. (The IDs shown come from a Llama 3 tokenizer and are illustrative.)", tok: "ids", on: ["cpu"], p: [], run: ["cpu"], mv: "7 integers", ph: "p1" },
+    { t: "Step 2 · Send the IDs to the GPU", b: "The seven IDs cross the PCIe link into HBM, a few bytes in total. The model itself, all 70 GB, already lives in HBM and never leaves the GPU.", tok: "ids", on: ["cpu", "hbm"], p: ["in"], run: ["cpu", "pcie", "hbm"], mv: "A few bytes", ph: "p1" },
+    { t: "Step 3 · Look up each token's vector", b: "Prefill handles all seven tokens at once. Each ID selects one row of the embedding table: 8,192 numbers that represent that token. The rows travel up the bus, through L2, into the Streaming Multiprocessors (SMs). The KV cache for this request is still empty.", tok: "ids", kv: () => rows(P, "e"), kvn: "Empty: nothing has been computed yet", on: ["e", "l2", "sm", "sram"], p: ["up"], run: ["hbm", "l2", "sram"], mv: "7 × 16 KB of embeddings", ph: "pd" },
+    { t: "Step 4 · Attention in layer 1", b: "For every token, the Tensor Cores multiply its vector by three weight matrices to produce a <b>Query</b> (what this token is looking for), a <b>Key</b> (what it offers to others) and a <b>Value</b> (the information it passes on). The Keys and Values are written to the KV cache. Each token's Query is then compared with the Keys of itself and every <em>earlier</em> token, and the matching Values are blended into its vector.", tok: "ids", kv: () => rows(P, "w"), kvn: "Layer 1 of 80: Keys and Values being written", layer: "1", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "Layer 1 attention weights in; Keys and Values out", ph: "pd" },
+    { t: "Step 5 · Feed-forward in layer 1", b: "Each token's vector now goes through the layer's feed-forward block: two more large weight multiplications, done for each token on its own. Nothing from this block is kept; its output simply becomes the input to layer 2.", tok: "ids", kv: () => rows(P, "w"), kvn: "Layer 1 of 80: Keys and Values written", layer: "1", on: ["w", "l2", "sm", "sram", "tc"], p: ["up"], run: ["hbm", "l2", "sram", "tc"], mv: "Layer 1 feed-forward weights", ph: "pd" },
+    { t: "Steps 4 and 5 in layers 2 to 80", b: "Every layer has its own weights, so by the end of layer 80 the entire 70 GB has crossed the bus once. Because prefill processes all seven tokens together, that one trip is shared by all of them. Every layer also stores its own Keys and Values for every token.", tok: "ids", kv: () => rows(P, "s"), kvn: "7 tokens × 80 layers × (Key + Value) ≈ 1.1 MB in FP8", layer: "anim", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "All 70 GB of weights, once for all 7 tokens", ph: "pd" },
+    { t: "Steps 6 and 7 · Score the vocabulary and pick", b: "To predict what comes next, only the <em>last</em> token's final vector is needed. The output head turns it into a score for each of the 128,256 tokens in the vocabulary, and a sampler picks one. Here it picks <q>The</q>: chat models usually answer in a full sentence. (Probabilities are illustrative.)", tok: "cand", cand: [[" The", 41], [" Paris", 33], [" France", 6], [" It", 5]], kv: () => rows(P, "s"), kvn: "Prompt rows stay in HBM for the rest of the request", on: ["w", "sm", "sram", "tc"], p: ["up"], run: ["hbm", "sram", "tc"], mv: "About 1 GB of output-head weights", ph: "pd" },
+    { t: "Step 8 · Stream the first token", b: "The new token ID returns over PCIe to the CPU, which turns it back into text and streams it to the user. Prefill is complete: the time until this moment is the <em>time to first token</em>.", tok: "out", out: 1, kv: () => rows(P, "s"), kvn: "7 rows cached", on: ["sm", "sram", "cpu"], p: ["out"], run: ["sram", "pcie", "cpu"], mv: "A few bytes", ph: "pd" },
+    { t: "Decode, token 2 · step 3", b: "Now the model feeds its own output back in. <q>The</q> is a single new token: its ID selects one embedding row, which travels up to the SMs. From here on, every step processes just one token.", tok: "out", out: 1, kv: () => rows(P, "s").concat(rows([A[0]], "e")), kvn: "One new row to fill", on: ["e", "l2", "sm", "sram"], p: ["up"], run: ["hbm", "l2", "sram"], mv: "16 KB", ph: "d" },
+    { t: "Decode, token 2 · steps 4 and 5 in all 80 layers", b: "In each layer the Tensor Cores compute the new token's Query, Key and Value, and its Key and Value are appended as the eighth row. Its Query is compared with all eight Keys. The seven prompt rows are <b>read</b> straight from the KV cache: this is the cache doing its job inside a single request. Then comes the feed-forward block. All 70 GB of weights and all eight rows cross the bus to produce this one token.", tok: "out", out: 1, kv: () => rows(P, "s", true).concat(rows([A[0]], "w")), kvn: "Reading 7 cached rows, writing 1 new row, in every layer", layer: "anim", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "All 70 GB of weights + 8 KV rows, for 1 token", ph: "d" },
+    { t: "Decode, token 2 · steps 6 to 8", b: "The output head scores the vocabulary from this one token's final vector, the sampler picks <q>capital</q>, and it is streamed out. That is one full decode step: about 21 ms of waiting for HBM against about 0.14 ms of Tensor Core math.", tok: "cand", cand: [[" capital", 88], [" French", 4], [" city", 3], [" answer", 1]], out: 1, kv: () => rows(P, "s").concat(rows([A[0]], "s")), kvn: "8 rows cached", on: ["w", "sm", "sram", "tc", "cpu"], p: ["up", "out"], run: ["hbm", "sram", "tc", "pcie", "cpu"], mv: "1 GB of output-head weights in; a few bytes out", ph: "d" },
+    { t: "Tokens 3 to 7: the decode loop", b: "Every remaining token repeats the same cycle: embed one token, run all 80 layers while reading every cached row and adding one, score, pick, stream. Press the button to generate the rest of the answer and watch the cycle run.", tok: "out", loop: true, kv: "gen", kvn: "One row added per token", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], ph: "d" },
+    { t: "Call 2 · A follow-up arrives", b: "A minute later the user asks <q>And Germany?</q> The app sends the whole conversation again: the first question, the answer, and the new question, 17 tokens in all. The CPU tokenizes it, and the server finds that the first 14 tokens match a cached prefix exactly, token for token.", tok: "call2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "e")), kvn: "14 rows found in the cache · 3 rows missing", on: ["cpu", "kv"], p: ["in"], run: ["cpu", "pcie", "hbm"], mv: "17 token IDs" },
+    { t: "Call 2 · Prefill with a cache hit", b: "For the 14 cached tokens, steps 3, 4 and 5 are <b>skipped in all 80 layers</b>: no embedding lookup, no Query, Key and Value multiplications, no feed-forward. The stored Keys and Values are read from the cache. Only the 3 new tokens go through prefill, and those Queries attend to all 17 rows. Here that skips 14 of 17 tokens; with a 10,000-token system prompt it skips about 1.4 s of H100 work on every call.", tok: "call2", kv: () => rows(P, "c", true).concat(rows(A, "c", true), rows(F, "w")), kvn: "Read 14 cached rows · compute 3 new rows", layer: "anim", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "Weights once for 3 tokens + 14 cached rows", ph: "p1" },
+    { t: "Call 2 · Decode as usual", b: "The model answers <q>Berlin.</q> Decode runs one token per trip as before, so output tokens keep the same cost. The cached Keys and Values match what prefill computed, up to tiny floating-point rounding differences from batching.", tok: "out2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "s"), rows(A2, "s")), kvn: "19 rows cached for the next turn", on: ["w", "kv", "l2", "sm", "sram", "tc", "cpu"], p: ["up", "kv", "out"], run: ["hbm", "l2", "sram", "tc", "pcie", "cpu"], mv: "All 70 GB of weights per output token", ph: "d" },
+    { t: "The takeaway", b: "Input is cheap because prefill shares each weight trip across many tokens, and cached input is cheaper still because it skips that work entirely. Output is expensive because every token makes the whole trip alone. <a href=\"#sec-4\">Section 4</a> turns this into the Roofline, <a href=\"#sec-6\">Section 6</a> into the price gap, and <a href=\"#caching\">prompt caching</a> into savings.", tok: "out2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "s"), rows(A2, "s")), kvn: "", on: [], p: [] },
   ];
-  let i = 0, gen = 1, mem = 21, cmp = 0.14, busy = false;
+  const GEN = S.findIndex((s) => s.loop);
+  let i = 0, gen = 2, busy = false, layerTimer = null;
   const dotsEl = $("wkDots");
-  S.forEach((_, k) => { const d = document.createElement("span"); dotsEl.appendChild(d); });
-  function tokens(kind) {
-    const el = $("wkTok");
-    if (kind === "text") { el.innerHTML = '<span class="wk-txt">&ldquo;Why is decode slow?&rdquo;</span>'; return; }
-    if (kind === "layers") { el.innerHTML = '<span class="wk-layer">Layer <b id="wkLayer">1</b> of 80</span>'; animLayers(); return; }
-    let h = PROMPT.map(([w, id]) => `<span class="wk-tk"><span>${w.replace(/ /g, "␣")}</span><small>${id}</small></span>`).join("");
-    if (kind === "pick" || kind === "out") h += `<span class="wk-tk new"><span>${OUT.slice(0, kind === "pick" ? 1 : gen).join("").replace(/ /g, "␣")}</span><small>${kind === "pick" ? "picked" : "answer"}</small></span>`;
+  S.forEach(() => dotsEl.appendChild(document.createElement("span")));
+  function chips(list, ids) { return list.map(([w, id]) => `<span class="wk-tk"><span>${vis(w)}</span>${ids ? `<small>${id}</small>` : ""}</span>`).join(""); }
+  function tokens(s) {
+    const el = $("wkTok"); let h = "";
+    if (s.tok === "text") h = '<span class="wk-txt">&ldquo;What is the capital of France?&rdquo;</span>';
+    else if (s.tok === "ids") h = chips(P, true);
+    else if (s.tok === "cand") h = '<div class="wk-cand">' + s.cand.map(([w, pct], k) => `<div class="${k === 0 ? "pick" : ""}"><span>${vis(w)}</span><i><em style="width:${pct}%"></em></i><b>${pct}%</b></div>`).join("") + "</div>";
+    else if (s.tok === "out") { const n = s.loop ? gen : s.out; h = '<div class="wk-ans"><span class="wk-k">Answer so far</span><span class="wk-anstxt">' + A.slice(0, n).join("").trim() + '<span class="wk-caret"></span></span></div>'; }
+    else if (s.tok === "call2") h = '<div class="wk-ans"><span class="wk-k">Call 2 prompt</span><span class="wk-anstxt"><span class="wk-cached">What is the capital of France? The capital of France is Paris.</span> <span class="wk-newt">And Germany?</span></span></div>';
+    else if (s.tok === "out2") h = '<div class="wk-ans"><span class="wk-k">Answer to call 2</span><span class="wk-anstxt">Berlin.</span></div>';
     el.innerHTML = h;
   }
-  let layerTimer = null;
-  function animLayers() {
+  function kv(s) {
+    const box = $("wkKV");
+    let r = null;
+    if (s.kv === "gen") r = rows(P, "s", true).concat(A.slice(0, gen < A.length ? gen - 1 : gen).map((w) => ({ w: w, st: "s", rd: true })));
+    else if (typeof s.kv === "function") r = s.kv();
+    if (!r) { box.hidden = true; return; }
+    box.hidden = false;
+    $("wkKVrows").innerHTML = r.map((x) => `<div class="kv-r st-${x.st}${x.rd ? " rd" : ""}"><span class="kv-w">${vis(x.w)}</span><span class="kv-kv"><i>K</i><i>V</i></span></div>`).join("");
+    $("wkKVnote").textContent = s.kvn || "";
+  }
+  function layer(s) {
     clearInterval(layerTimer);
-    if (reduce) { const l = $("wkLayer"); if (l) l.textContent = "80"; return; }
-    let n = 1;
-    layerTimer = setInterval(() => { const l = $("wkLayer"); if (!l) return clearInterval(layerTimer); n = n >= 80 ? 1 : n + 1; l.textContent = n; }, 45);
+    const el = $("wkLayer");
+    if (!s.layer) { el.hidden = true; return; }
+    el.hidden = false;
+    if (s.layer !== "anim") { el.innerHTML = "Layer <b>" + s.layer + "</b> of 80"; return; }
+    if (reduce) { el.innerHTML = "Layers <b>1–80</b>"; return; }
+    let n = 1; el.innerHTML = 'Layer <b id="wkLn">1</b> of 80';
+    layerTimer = setInterval(() => { const l = $("wkLn"); if (!l) return clearInterval(layerTimer); n = n >= 80 ? 1 : n + 1; l.textContent = n; }, 40);
   }
   function dots(paths) {
     const g = $("wk-dots"); g.innerHTML = "";
     if (reduce) return;
     const ns = "http://www.w3.org/2000/svg";
     paths.forEach((p) => [0, 0.4, 0.8].forEach((delay) => {
-      const c = document.createElementNS(ns, "circle"); c.setAttribute("r", "4"); c.setAttribute("class", "wk-dot" + (p === "kv" ? " kv" : ""));
+      const c = document.createElementNS(ns, "circle"); c.setAttribute("r", "4"); c.setAttribute("class", "wk-dot" + (p === "kv" || p === "out" ? " kv" : ""));
       const a = document.createElementNS(ns, "animateMotion"); a.setAttribute("dur", p === "up" ? "1s" : "1.4s"); a.setAttribute("repeatCount", "indefinite"); a.setAttribute("begin", delay + "s");
       const m = document.createElementNS(ns, "mpath"); m.setAttribute("href", "#wkm-" + p); a.appendChild(m); c.appendChild(a); g.appendChild(c);
     }));
   }
+  function hw(on, p) {
+    root.querySelectorAll(".wk-c").forEach((g) => g.classList.toggle("on", on.includes(g.id.slice(3))));
+    root.querySelectorAll(".wk-path").forEach((x) => x.classList.toggle("on", p.includes(x.id.slice(4))));
+    dots(p);
+  }
   function bars() {
+    const n = gen - 1, mem = 21 * n, cmp = 0.14 * n;
     $("wkMem").textContent = mem.toFixed(0) + " ms"; $("wkCmp").textContent = cmp.toFixed(2) + " ms";
     $("wkMemBar").style.width = "100%"; $("wkCmpBar").style.width = Math.max(0.6, (cmp / mem) * 100) + "%";
+    $("wkBarsLab").textContent = n + " decode step" + (n === 1 ? "" : "s") + " so far";
+    $("wkGen").textContent = gen >= A.length ? "Generate again ↺" : "Generate token " + (gen + 1) + " ↻";
+    $("wkPhase").textContent = gen >= A.length ? "Done. The model now emits an end-of-sequence token and stops; the full answer is “The capital of France is Paris.”" : "";
   }
   function render() {
     const s = S[i];
-    root.querySelectorAll(".wk-c").forEach((g) => g.classList.toggle("on", s.on.includes(g.id.slice(3))));
-    root.querySelectorAll(".wk-path").forEach((p) => p.classList.toggle("on", s.p.includes(p.id.slice(4))));
-    dots(s.p);
-    if (s.tok !== "layers") clearInterval(layerTimer);
-    tokens(s.tok);
+    hw(s.on, s.p); tokens(s); kv(s); layer(s);
     $("wkTitle").textContent = s.t; $("wkBody").innerHTML = s.b;
     let m = "";
     if (s.run) m += '<div><span class="wk-k">Runs on</span>' + s.run.map((c) => `<span class="ip-chip c-${c}">${CHIP[c]}</span>`).join("") + "</div>";
     if (s.mv) m += `<div><span class="wk-k">Moves</span><span class="ip-mv">${s.mv}</span></div>`;
-    if (s.ph) m += "<div>" + (s.ph === "p1" ? '<span class="ip-ph ph-p">prefill only</span>' : s.ph === "d" ? '<span class="ip-ph ph-d">every decode step</span>' : '<span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span>') + "</div>";
+    if (s.ph) m += "<div>" + (s.ph === "p1" ? '<span class="ip-ph ph-p">prefill</span>' : s.ph === "d" ? '<span class="ip-ph ph-d">decode</span>' : '<span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span>') + "</div>";
     $("wkMeta").innerHTML = m;
     $("wkLoop").hidden = !s.loop; if (s.loop) bars();
     $("wkCount").textContent = i + 1 + " / " + S.length;
@@ -2435,16 +2941,25 @@ syncThemeButton(document.getElementById("theme-toggle"), document.documentElemen
     $("wkNext").textContent = i === S.length - 1 ? "Start over ↺" : "Next →";
     [...dotsEl.children].forEach((d, k) => d.classList.toggle("on", k === i));
   }
-  $("wkNext").addEventListener("click", () => { i = i === S.length - 1 ? 0 : i + 1; if (i === 0) { gen = 1; mem = 21; cmp = 0.14; $("wkGen").textContent = "Generate the next token ↻"; } render(); });
-  $("wkPrev").addEventListener("click", () => { if (i > 0) { i--; render(); } });
-  root.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") $("wkNext").click(); if (e.key === "ArrowLeft") $("wkPrev").click(); });
+  const PH = [
+    ["Step 3 · embed the new token", ["e", "l2", "sm", "sram"], ["up"]],
+    ["Steps 4–5 · 80 layers: read every cached row, add one", ["w", "kv", "l2", "sm", "sram", "tc"], ["up", "kv"]],
+    ["Steps 6–7 · score the vocabulary and pick", ["w", "sm", "sram", "tc"], ["up"]],
+    ["Step 8 · stream it to the user", ["sm", "sram", "cpu"], ["out"]],
+  ];
   $("wkGen").addEventListener("click", () => {
     if (busy) return;
-    if (gen >= OUT.length) { gen = 1; mem = 21; cmp = 0.14; tokens("out"); bars(); $("wkGen").textContent = "Generate the next token ↻"; return; }
-    busy = true; root.classList.add("pulse");
-    setTimeout(() => { gen++; mem += 21; cmp += 0.14; tokens("out"); bars(); root.classList.remove("pulse"); busy = false;
-      $("wkGen").textContent = gen >= OUT.length ? "Answer done · reset ↺" : "Generate the next token ↻"; }, reduce ? 0 : 650);
+    if (gen >= A.length) { gen = 2; render(); return; }
+    busy = true; let k = 0;
+    const tick = () => {
+      if (k < PH.length) { const [cap, on, p] = PH[k]; $("wkPhase").textContent = "Token " + (gen + 1) + " · " + cap; hw(on, p); k++; setTimeout(tick, reduce ? 0 : 520); return; }
+      gen++; busy = false; const s = S[GEN]; hw(s.on, s.p); tokens(s); kv(s); bars();
+    };
+    tick();
   });
+  $("wkNext").addEventListener("click", () => { if (busy) return; i = i === S.length - 1 ? 0 : i + 1; if (i === 0 || i === GEN) gen = 2; render(); });
+  $("wkPrev").addEventListener("click", () => { if (busy || i === 0) return; i--; render(); });
+  root.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") $("wkNext").click(); if (e.key === "ArrowLeft") $("wkPrev").click(); });
   render();
 })();
 </script>
