@@ -407,6 +407,12 @@
   .closes { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0 6px; padding: 12px 16px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-2); font-family: var(--mono); font-size: 12.5px; }
   .closes b { color: var(--good); }
   .closes i { color: var(--stop); font-style: normal; }
+  .closes.answer-brief { display: block; margin: 14px 0 16px; padding: 14px 18px; font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+  .closes.answer-brief p { margin: 0 0 8px; }
+  .closes.answer-brief p:last-child { margin-bottom: 0; }
+  .closes.answer-brief ol { margin: 0 0 8px; padding-left: 22px; }
+  .closes.answer-brief ol:last-child { margin-bottom: 0; }
+  .closes.answer-brief li { margin: 4px 0; }
   .deeper { margin: 10px 0 0; font-size: 14.5px; }
   .deeper a { color: var(--cyan); font-weight: 600; }
   .node-dim { fill: var(--panel-3); stroke: var(--line); stroke-width: 1.2; }
@@ -1444,9 +1450,9 @@
           <p>Why do model providers charge several times more for output tokens than for input tokens, when the math for each token is the same? What actually happens on a GPU when a model serves a request, and what does that mean for the cost, speed, and capacity of the AI systems we build?</p>
         </div>
 
-        <div class="closes" style="margin:14px 0 16px;display:block;">
-          <p style="margin:0 0 8px;"><b>The answer in brief.</b> The floating-point math per token is identical for reading an input token and generating an output token. Output tokens cost <code>4x–8x</code> more because of how bytes move across the GPU memory hierarchy:</p>
-          <ol style="margin:0 0 8px;padding-left:22px;">
+        <div class="closes answer-brief">
+          <p><b>The answer in brief.</b> The floating-point math per token is identical for reading an input token and generating an output token. Output tokens cost <code>4x–8x</code> more because of how bytes move across the GPU memory hierarchy:</p>
+          <ol>
             <li><strong>Compute happens only in tiny on-chip SRAM; HBM bandwidth is the straw.</strong> An H100 has <code>80 GB</code> of HBM3 storage feeding roughly <code>80 MB</code> of fast on-chip memory (<code>50 MB</code> L2 cache plus <code>~33 MB</code> of L1 / shared memory spread across the GPU&rsquo;s 132 Streaming Multiprocessors, or SMs, the small processors that make up the chip) and Tensor Cores. Moving weights across the <code>3.35 TB/s</code> bus dictates serving speed.</li>
             <li><strong>Tokens are row lookups into a giant coordinate matrix.</strong> The host CPU splits text into integer token IDs; the GPU looks up each ID in the VRAM embedding table and streams frozen weight matrices into Tensor Cores layer by layer.</li>
             <li><strong>Numerical precision unlocks concurrency.</strong> Dropping weights from <code>BF16</code> (2 bytes) to <code>FP8</code> (1 byte) cuts HBM weight traffic <code>2x</code>, and <code>INT4</code> (~0.55 bytes) cuts it about <code>3.6x</code>. The freed VRAM becomes live KV-cache headroom: a 32B model on one H100 goes from <code>~4</code> concurrent users in <code>BF16</code> to <code>~35</code> in <code>FP8</code> (<code>~9x</code>) and <code>~50</code> in <code>INT4</code> (<code>~12x</code>).</li>
