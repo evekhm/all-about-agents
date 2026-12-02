@@ -48,6 +48,16 @@ jobs:
           .venv/bin/python docs/build_lab_page.py
           .venv/bin/pytest -q tests/test_snippet_sync.py tests/test_guide.py
 
+      - name: Build and test Episode 03 Domain Agent Capstone guide
+        working-directory: ep03_domain_agent_capstone-lab
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -e ".[dev]"
+          (cd guide && ../.venv/bin/zensical build)
+          .venv/bin/python docs/build_lab_page.py
+          .venv/bin/pytest -q tests/unit tests/test_snippet_sync.py tests/test_guide.py
+
       - name: Assemble GitHub Pages artifact
         if: github.event_name != 'pull_request'
         run: |
