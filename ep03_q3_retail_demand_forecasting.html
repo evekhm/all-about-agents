@@ -911,12 +911,15 @@
     .post-prose { font-size: 16px; line-height: 1.7; }
   }
 
-  /* ---- The question, stated before the short answer ---- */
+  /* ---- The question, stated before the answer in brief ---- */
   .the-question { margin: 18px 0 14px; padding: 14px 18px; border: 1.5px solid var(--cyan); border-radius: 10px; background: var(--panel); }
   .the-question .tq-label { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
   .the-question p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); font-weight: 500; }
   @media screen and (max-width: 720px) { .the-question p { font-size: 16.5px; } }
-  </style>
+    .takeaway-card { margin: 22px auto 8px; max-width: 560px; text-align: center; }
+  .takeaway-card img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
+  .takeaway-card p { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+</style>
 </head>
 <body>
 
@@ -955,7 +958,7 @@
         </div>
 
         <div class="closes" style="margin:14px 0 16px;">
-          <span><b>The short answer.</b> Keep text LLMs off raw numerical time-series prediction. Uncensor stockout zeros from POS history first, let specialized numerical models (LightGBM/XGBoost for dense promo-driven SKUs, pretrained TimesFM via BigQuery <code>AI.FORECAST</code> for zero-shot/short-history baselines, and discrete count/hurdle models for intermittent tail SKUs) compute hierarchically reconciled lead-time quantiles, and scope LLMs to three backtest-gated sidecars: unstructured feature extraction, human-approved shock cards, and a SHAP-grounded merchandiser copilot.</span>
+          <span><b>The answer in brief.</b> Keep text LLMs off raw numerical time-series prediction. Uncensor stockout zeros from POS history first, let specialized numerical models (LightGBM/XGBoost for dense promo-driven SKUs, pretrained TimesFM via BigQuery <code>AI.FORECAST</code> for zero-shot/short-history baselines, and discrete count/hurdle models for intermittent tail SKUs) compute hierarchically reconciled lead-time quantiles, and scope LLMs to three backtest-gated sidecars: unstructured feature extraction, human-approved shock cards, and a SHAP-grounded merchandiser copilot.</span>
         </div>
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
@@ -964,7 +967,6 @@
           <li><a href="#sec-3"><strong>Scoped LLM sidecars and honest framing:</strong></a> three bounded sidecars, a worked Newsvendor safety-stock check, and how to answer executive pitches honestly.</li>
           <li><a href="#sec-4"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and how forecasting connects to the rest of the series.</li>
         </ol>
-        <p>Next in Episode 03: <a href="ep03_q4_modern_rag_pairings.html">Question 04 · Modern RAG and Multi-Store Context Engineering</a> (or view the <a href="ref/ai-interview-cheat-sheet.html">5-Question Master Cheat Sheet</a>).</p>
       </div>
     </div>
   </section>
@@ -1238,6 +1240,12 @@
         <p>
           Honest scoping starts with the domain mechanics before picking a model family. Uncensor out-of-stock zeros from POS logs first so the pipeline learns true demand, route each of the three SKU regimes to the numerical engine built for it (LightGBM/XGBoost, TimesFM via BigQuery <code>AI.FORECAST</code>, and Croston-TSB/hurdle count models), reconcile forecasts hierarchically with MinT, and order to lead-time quantiles matched to Newsvendor economics (<em>Figure 1</em>). Keep language and multimodal models in three bounded sidecars—upstream feature extraction behind a walk-forward WAPE gate, human-approved shock cards for unprecedented disruptions, and a SHAP-grounded planner copilot (<em>Table 1</em>).
         </p>
+
+        <h3 id="takeaway">Takeaway Card</h3>
+        <figure class="takeaway-card">
+          <img src="img/ep03_q3_cheatcard.webp" alt="Cheat card: Let numbers forecast numbers. A numerical core of LightGBM and TimesFM produces lead-time quantiles; LLM sidecars work on text. Rule 1: uncensor stockout zeros first. Rule 2: match the model to the SKU. Rule 3: forecast quantiles over lead time. Rule 4: gate every sidecar with a backtest." width="1080" height="1350" loading="lazy" />
+          <p>Save or share it: <a href="img/ep03_q3_cheatcard.webp" download>download the card</a></p>
+        </figure>
 
         <h2 id="sec-followups">Likely Follow-Up Questions</h2>
         <ul>

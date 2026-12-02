@@ -911,12 +911,15 @@
     .post-prose { font-size: 16px; line-height: 1.7; }
   }
 
-  /* ---- The question, stated before the short answer ---- */
+  /* ---- The question, stated before the answer in brief ---- */
   .the-question { margin: 18px 0 14px; padding: 14px 18px; border: 1.5px solid var(--cyan); border-radius: 10px; background: var(--panel); }
   .the-question .tq-label { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
   .the-question p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); font-weight: 500; }
   @media screen and (max-width: 720px) { .the-question p { font-size: 16.5px; } }
-  </style>
+    .takeaway-card { margin: 22px auto 8px; max-width: 560px; text-align: center; }
+  .takeaway-card img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
+  .takeaway-card p { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+</style>
 </head>
 <body>
 
@@ -958,7 +961,7 @@
         </div>
 
         <div class="closes" style="margin:14px 0 16px;">
-          <span><b>The short answer.</b> Keep one Policy LLM Agent inside a deterministic workflow spine and move document structure, terminology, and conflict precedence into code. Compile contracts offline into intact sections, 1-hop cross-reference links, and a per-family Defined-Terms glossary; auto-inject <code>&lt;defined_terms&gt;</code> and tenant-scoped DB facts at runtime; require verbatim quotes before status; resolve hierarchy overrides (<code>Statute &gt; SOW &gt; MSA &gt; Global</code>) in code; and escalate unverified quotes, denials, missing schedules, and equal-tier contradictions to human reviewers.</span>
+          <span><b>The answer in brief.</b> Keep one Policy LLM Agent inside a deterministic workflow spine and move document structure, terminology, and conflict precedence into code. Compile contracts offline into intact sections, 1-hop cross-reference links, and a per-family Defined-Terms glossary; auto-inject <code>&lt;defined_terms&gt;</code> and tenant-scoped DB facts at runtime; require verbatim quotes before status; resolve hierarchy overrides (<code>Statute &gt; SOW &gt; MSA &gt; Global</code>) in code; and escalate unverified quotes, denials, missing schedules, and equal-tier contradictions to human reviewers.</span>
         </div>
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
@@ -1507,6 +1510,12 @@ policy_workflow: Workflow = Workflow(
           Turning a generic model into a reliable domain specialist takes deterministic scaffolding around one lean agent—kept inside a single workflow service (<em>Figure 1</em> hardened in place into <em>Figure 2</em>). Compile contracts and policy books offline into 100%-coverage section trees, 1-hop cross-references, and a per-document Defined-Terms glossary; auto-inject <code>&lt;defined_terms&gt;</code> and parameterized read-only DB records at runtime; require verbatim quotes ahead of every status; enforce temporal scope and <code>authority_tier</code> precedence in Python (<em>Table 1</em>); and route clean approvals to an immutable audit store, missing paperwork to a targeted checklist, and denials, unverified quotes, missing schedules, or equal-tier conflicts to human reviewers.
         </p>
 
+        <h3 id="takeaway">Takeaway Card</h3>
+        <figure class="takeaway-card">
+          <img src="img/ep03_q5_cheatcard.webp" alt="Cheat card: One agent, rules in code. A compiled corpus feeds one policy agent through a deterministic workflow spine. Rule 1: compile contracts before questions arrive. Rule 2: inject terms and facts at runtime. Rule 3: precedence lives in code. Rule 4: quote first, then decide." width="1080" height="1350" loading="lazy" />
+          <p>Save or share it: <a href="img/ep03_q5_cheatcard.webp" download>download the card</a></p>
+        </figure>
+
         <h2 id="sec-followups">Likely Follow-Up Questions</h2>
         <ul>
           <li><strong>"Why not put all Defined Terms into SKILL.md or a tool the agent calls when unsure?"</strong> When a model reads an ordinary English word like <em>"Affiliate"</em> or <em>"Customer Data"</em>, it assumes it knows the definition and skips calling a glossary tool. Auto-injecting <code>&lt;defined_terms&gt;</code> via deterministic lexical matching guarantees every bespoke legal definition sits in context while keeping <code>SKILL.md</code> compact and focused on the global review rubric.</li>
@@ -1566,7 +1575,7 @@ policy_workflow: Workflow = Workflow(
           <li>Google Cloud, <a href="https://docs.cloud.google.com/architecture/choose-design-pattern-agentic-ai-system" target="_blank" rel="noopener">Choose a Design Pattern for Your Agentic AI System</a>, last reviewed November 13, 2026. Selecting deterministic workflows vs. single-agent and multi-agent architectures based on latency, cost, and auditability.</li>
           <li>Guha et al., <a href="https://arxiv.org/abs/2308.11462" target="_blank" rel="noopener">LegalBench: A Collaboratively Built Benchmark for Measuring Legal Reasoning in Large Language Models</a> (arXiv:2308.11462), August 20, 2023 (NeurIPS 2023). Issue-spotting, rule-recall, rule-application, rule-conclusion, interpretation, and rhetorical-understanding tasks across legal workflows.</li>
           <li><a href="ep02_designing_agentic_systems.html">Episode 02: A Mental Model for Designing Agentic Systems</a>. Companion episode covering Dual-LLM isolation, explicit control flow, and progressive workflow design.</li>
-          <li><a href="ep03_q1_enterprise_llm_trust.html">Episode 03 · Question 01: Making an LLM Trustworthy for an Enterprise Customer</a> and <a href="ep03_q4_modern_rag_pairings.html">Question 04: Modern RAG and Multi-Store Context Engineering</a>. Checkable routing signals (Layer D), regulated decision separation, and hybrid retrieval foundations.</li>
+          <li><a href="ep03_q1_enterprise_llm_trust.html">Episode 03 · Question 01: Making an LLM Trustworthy for an Enterprise Customer</a> and <a href="ep03_q4_modern_rag_pairings.html">Question 04: Retrieval and Context Engineering in the Long-Context Era</a>. Checkable routing signals (Layer D), regulated decision separation, and hybrid retrieval foundations.</li>
         </ol>
         <div class="back-home">
           <a href="ep03_foundational_questions.html">← Episode 03 · Foundational Questions</a>
