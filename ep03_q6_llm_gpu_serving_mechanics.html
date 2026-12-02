@@ -1381,7 +1381,6 @@
         <div class="scope-note">
           <span class="tq-label">Scope: transformer models</span>
           <p>This article is about <strong>decoder-only transformers</strong>, the architecture behind essentially all of today&rsquo;s chat and agent LLMs, including open models such as Llama, Gemma, Mistral, and Qwen. A transformer is a stack of identical layers, each made of an <em>attention</em> block and a <em>feed-forward</em> block. It generates text one token at a time, and its attention blocks keep every earlier token&rsquo;s Keys and Values in the <em>KV cache</em>. Every figure, formula, and number on this page assumes that design.</p>
-          <p>Two variants change some of the numbers, and the conclusions still hold. <strong>Mixture-of-experts (MoE)</strong> transformers, such as Mixtral, use only a few of their feed-forward &ldquo;experts&rdquo; for each token, so fewer weight bytes move per token, but every expert must still sit in HBM. <strong>Non-transformer designs</strong>, such as state-space models like Mamba, keep a fixed-size memory instead of a KV cache that grows with context, which changes the concurrency math in Sections 3 and 5.</p>
         </div>
 
         <h2 id="why" style="margin-top:22px;">Why This Question Matters</h2>
