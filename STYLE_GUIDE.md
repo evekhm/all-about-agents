@@ -119,6 +119,19 @@ Every episode and question page closes with a `<section class="sheet" id="refere
 7. **Public-Only Content:** Never include internal-only codenames, unlinked internal guidance, or `go/` links in public pages.
 8. **Content Preservation:** When revising an existing episode, refine prose around code and reference lists without deleting existing code blocks or references.
 
+### 4.1 Reading Time
+
+Every article page states its reading time in the byline under the title (`By Eva Khmelinskaya · <Month Year> · about N minutes to read`), and the same number appears on its card on `index.html` and, for Episode 03 questions, on `ep03_foundational_questions.html`. The Episode 03 card on `index.html` shows the range across all questions (`six questions, 15–40 minutes each`).
+
+Whenever you add, remove, or rewrite text, figures, or tables on a page, recompute its reading time in the same change and update all three places:
+
+```bash
+python3 docs/reading_time.py ep03_q6_llm_gpu_serving_mechanics.html   # one page
+python3 docs/reading_time.py                                          # every page
+```
+
+The script uses Medium's formula (265 words per minute, plus 12 seconds for the first figure or table, 11 for the second, down to 3 seconds from the tenth onward) and skips navigation, styles, scripts, SVG text, print-only blocks, the footer, and the References section. Round **up** to a friendly number: the next multiple of 5 minutes up to 60 (for example 26.8 becomes 30), and the next multiple of 10 above 60 (87 becomes 90). Never show odd values such as 27 or 103 minutes. Rebuild the PDF for every page whose byline changed.
+
 ---
 
 ## 5. PDF Export & Verification Checklist
@@ -134,4 +147,5 @@ pdfinfo "<page>.pdf" | grep Pages
 Before committing changes:
 1. Verify all new/modified `.html` pages have `GTM-PJLS85V2`, `#refresher`, `#references`, and working breadcrumb/navigation links.
 2. Regenerate the companion `.pdf` for every modified `.html` page and check page counts with `pdfinfo`.
-3. Visually inspect any new or edited SVG diagrams (rendered via headless Chrome PNG or `pdftoppm`) to confirm zero text overlap or clipping.
+3. Run `python3 docs/reading_time.py` on every page whose text changed and update its byline and cards when the rounded time differs (Section 4.1).
+4. Visually inspect any new or edited SVG diagrams (rendered via headless Chrome PNG or `pdftoppm`) to confirm zero text overlap or clipping.
