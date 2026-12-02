@@ -33,7 +33,7 @@ NODES: dict[str, Node] = {n.key: n for n in [
     Node("q3_lab", "Forecasting lab", "Q3 Colab notebook",
          "https://colab.research.google.com/github/evekhm/all-about-agents/blob/main/ep03_q3_retail_demand_forecasting-lab/retail_demand_forecasting_lab.ipynb",
          True),
-    Node("q4", "Modern RAG", "Question 04", "ep03_q4_modern_rag_pairings.html"),
+    Node("q4", "Context & RAG", "Question 04", "ep03_q4_modern_rag_pairings.html"),
     Node("q5", "Domain agent", "Question 05", "ep03_q5_domain_specific_agent.html"),
     Node("q6", "GPU serving", "Question 06", "ep03_q6_llm_gpu_serving_mechanics.html"),
 ]}

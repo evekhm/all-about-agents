@@ -21,12 +21,12 @@
 <meta charset="UTF-8">
 <meta name="author" content="Eva Khmelinskaya">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Moving beyond fixed-window vector chunking to understand how modern retrieval works and which complementary data engines it pairs with in production.">
-<meta property="og:title" content="Modern RAG and Multi-Store Context Engineering">
-<meta property="og:description" content="Moving beyond fixed-window vector chunking to understand how modern retrieval works and which complementary data engines it pairs with in production.">
+<meta name="description" content="How retrieval, long context windows, and caching decide what a model reads at each step, and which data stores supply that context.">
+<meta property="og:title" content="Retrieval and Context Engineering in the Long-Context Era">
+<meta property="og:description" content="How retrieval, long context windows, and caching decide what a model reads at each step, and which data stores supply that context.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://evekhm.github.io/all-about-agents/ep03_q4_modern_rag_pairings.html">
-<title>All About Agents — Modern RAG and Multi-Store Context Engineering</title>
+<title>All About Agents — Retrieval and Context Engineering in the Long-Context Era</title>
 <style>
   :root,
   html[data-theme="light"] {
@@ -911,12 +911,15 @@
     .post-prose { font-size: 16px; line-height: 1.7; }
   }
 
-  /* ---- The question, stated before the short answer ---- */
+  /* ---- The question, stated before the answer in brief ---- */
   .the-question { margin: 18px 0 14px; padding: 14px 18px; border: 1.5px solid var(--cyan); border-radius: 10px; background: var(--panel); }
   .the-question .tq-label { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
   .the-question p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); font-weight: 500; }
   @media screen and (max-width: 720px) { .the-question p { font-size: 16.5px; } }
-  </style>
+    .takeaway-card { margin: 22px auto 8px; max-width: 560px; text-align: center; }
+  .takeaway-card img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
+  .takeaway-card p { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+</style>
 </head>
 <body>
 
@@ -945,14 +948,14 @@
     <div class="hero-card">
       <div class="hero-top">
         <span class="eyebrow"><a href="index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03</a> · Question 04</span>
-        <h1>Modern RAG and Multi-Store Context Engineering</h1>
-        <p>Moving beyond fixed-window vector chunking to understand how modern retrieval works and which complementary data engines it pairs with in production.</p>
+        <h1>Retrieval and Context Engineering in the Long&#8209;Context Era</h1>
+        <p>How retrieval, long context windows, and caching decide what a model reads at each step, and which data stores supply that context.</p>
         <p style="font-family:var(--mono);font-size:12px;">By Eva Khmelinskaya · December 2026 · about 40 minutes to read</p>
       </div>
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In this question, we look at how Retrieval-Augmented Generation works, how it grew from 2020 research into the multi-store systems teams run in 2026, and why million-token context windows changed where retrieval sits in the design. We start with a quick refresher on how RAG works and how it got here. Then we tackle the question customers ask most often: do we still need retrieval when a model can read a million tokens? The rest of the article is about building RAG well in production on Google Cloud and measuring whether it actually works.</p>
+        <p>In this question, we look at how a model's context is assembled: how Retrieval-Augmented Generation works, how it grew from 2020 research into the multi-store systems teams run in 2026, and why million-token context windows changed where retrieval sits in the design. We start with a quick refresher on how RAG works and how it got here. Then we take up the central question: does retrieval remain necessary when a model can read a million tokens, and how should context be selected, ordered, and maintained? The rest of the article covers building retrieval and context management in production on Google Cloud and measuring whether they work.</p>
       </div>
     </div>
   </section>
@@ -963,20 +966,15 @@
 
         <div class="the-question">
           <span class="tq-label">The question</span>
-          <p>Now that models can read a million tokens at once, do we still need retrieval? If we do, what does a modern retrieval-augmented generation (RAG) system look like in production, and which other data stores does it need beside a vector index?</p>
+          <p>As language models gain context windows of a million tokens or more, does retrieval remain necessary? If it does, how should the context of a multi-step language-model system be selected, ordered, and maintained across its sources: retrieved documents, structured data stores, conversation history, and tool outputs?</p>
         </div>
 
         <p>
-          <b>The short answer.</b> Retrieval-Augmented Generation remains essential in enterprise systems, though the early 2023 recipe of slicing PDFs into arbitrary 500-token windows, computing dense cosine similarity, and pasting the top five snippets into a prompt has evolved into a multi-stage retrieval architecture. Even with million-token context windows available, dumping an entire enterprise repository into a prompt fails on three operational grounds: enterprise knowledge bases hold millions of documents requiring access-control list (ACL) and tenant filtering before inference, uncached multi-hundred-thousand-token prompts add multi-second prefill latency and linear cost on every turn, and burying a few governing sentences inside massive noisy context degrades recall, an effect now called context rot (<a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., TACL 2024</a>; <a href="#sec-3">Section 3</a>). Modern architectures use retrieval to narrow millions of ACL-governed records down to the right three to five documents, and then use long context windows to load complete, coherent sections.
-        </p>
-
-
-        <p>
-          The question usually arrives in one of two forms. A customer asks, <em>"With one- and two-million-token context windows, do we still need RAG?"</em>, or an interviewer asks, <em>"How would you design retrieval over our enterprise data in 2026?"</em> Both have the same short answer: retrieval narrows the enterprise corpus to the right material for this user, long context reads that material whole, and caching pays for the parts of the prompt that stay the same. The rest of this question explains why, starting from the basics.
+          <b>The answer in brief.</b> Retrieval remains necessary, because a larger window raises the ceiling on how much a model can read while three constraints stay in place: enterprise corpora exceed any window and must be filtered by access rights before inference, every uncached input token adds cost and prefill latency on every call, and accuracy falls as input grows, an effect known as context rot (<a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., TACL 2024</a>; <a href="#sec-3">Section 3</a>). Context engineering, the practice of deciding what a model reads at each step, then answers how that context is built. <b>Selection</b> starts at ingestion, where layout-aware parsing and contextual chunk prefaces preserve the meaning of each passage; at query time, hybrid keyword and vector search with reranking returns the few passages that answer the question, access filters run inside the index, SQL answers questions about totals and current state, graphs answer questions about relationships, and a small, static corpus can instead be placed whole in a cached prompt (<a href="#sec-4">Sections 4</a> and <a href="#sec-5">5</a>). <b>Ordering</b> places stable instructions and reference material first so the prompt cache can reuse them, puts the strongest evidence at the start or end of the context, and leaves the question last. <b>Maintenance</b> keeps multi-step runs focused: tool outputs are cleared once used, long histories are compacted into summaries, and sub-agents explore in separate contexts and return short results. <b>Verification</b> closes the loop in production: retrieved text is screened as untrusted input, a grounding check confirms that each claim is supported by the passages it cites, the system declines to answer when evidence is weak, and an evaluation set that separates retrieval failures from generation failures gates every change to the index, the prompt, or the model (<a href="#sec-6">Sections 6</a> to <a href="#sec-8">8</a>).
         </p>
 
         <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
-          <div class="nine-q-head">Quick Refresher · Core Modern RAG &amp; Multi-Store Concepts</div>
+          <div class="nine-q-head">Quick Refresher · Core Retrieval &amp; Context Engineering Concepts</div>
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
             <p style="margin:0 0 8px;">This guide builds around six retrieval and context-engineering primitives covered in detail below:</p>
             <ul style="margin:0;padding-left:20px;">
@@ -1653,6 +1651,12 @@ How many vacation days can I carry into next year?</pre>
         <div class="closes">
           <span><b>Takeaway:</b> Modern RAG pairs structure-aware Contextual Retrieval, inline ACL pre-filtering, BM25 + dense RRF, and cross-encoder reranking with SQL tools, deterministic or entity graphs, prefix-cached whole-section hydration, and a grounding backend matched to data residency and chunking control. Retrieval narrows, long context reads, caching pays for the stable part.</span>
         </div>
+
+        <h3 id="takeaway">Takeaway Card</h3>
+        <figure class="takeaway-card">
+          <img src="img/ep03_q4_cheatcard.webp" alt="Cheat card: Retrieval narrows, context reads. Hybrid retrieval with reranking hands the top 5 to 10 passages to long context, which reads whole sections and cites every claim. Rule 1: hybrid search, then rerank. Rule 2: filter by access inside the index. Rule 3: less context, better answers. Rule 4: measure retrieval and generation apart." width="1080" height="1350" loading="lazy" />
+          <p>Save or share it: <a href="img/ep03_q4_cheatcard.webp" download>download the card</a></p>
+        </figure>
 
         <h2 id="sec-followups">Likely Follow-Up Questions</h2>
         <ul>

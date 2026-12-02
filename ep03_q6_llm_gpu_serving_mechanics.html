@@ -1029,7 +1029,7 @@
   .why-close { border-left: 4px solid var(--cyan); background: var(--cyan-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 16px; line-height: 1.6; }
   @media screen and (max-width: 720px) { .why-list { grid-template-columns: 1fr; } }
 
-  /* ---- The question, stated before the short answer ---- */
+  /* ---- The question, stated before the answer in brief ---- */
   .the-question { margin: 18px 0 14px; padding: 14px 18px; border: 1.5px solid var(--cyan); border-radius: 10px; background: var(--panel); }
   .the-question .tq-label { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
   .the-question p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); font-weight: 500; }
@@ -1445,7 +1445,7 @@
         </div>
 
         <div class="closes" style="margin:14px 0 16px;display:block;">
-          <p style="margin:0 0 8px;"><b>The short answer.</b> The floating-point math per token is identical for reading an input token and generating an output token. Output tokens cost <code>4x–8x</code> more because of how bytes move across the GPU memory hierarchy:</p>
+          <p style="margin:0 0 8px;"><b>The answer in brief.</b> The floating-point math per token is identical for reading an input token and generating an output token. Output tokens cost <code>4x–8x</code> more because of how bytes move across the GPU memory hierarchy:</p>
           <ol style="margin:0 0 8px;padding-left:22px;">
             <li><strong>Compute happens only in tiny on-chip SRAM; HBM bandwidth is the straw.</strong> An H100 has <code>80 GB</code> of HBM3 storage feeding roughly <code>80 MB</code> of fast on-chip memory (<code>50 MB</code> L2 cache plus <code>~33 MB</code> of L1 / shared memory spread across the GPU&rsquo;s 132 Streaming Multiprocessors, or SMs, the small processors that make up the chip) and Tensor Cores. Moving weights across the <code>3.35 TB/s</code> bus dictates serving speed.</li>
             <li><strong>Tokens are row lookups into a giant coordinate matrix.</strong> The host CPU splits text into integer token IDs; the GPU looks up each ID in the VRAM embedding table and streams frozen weight matrices into Tensor Cores layer by layer.</li>

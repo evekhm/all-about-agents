@@ -33,7 +33,7 @@ Every episode or question page follows this vertical sequence:
 2. **Hero & Executive Summary (`<section class="hero" id="intro">` or opening `.sheet`)**
    - `.eyebrow` repeating the clickable breadcrumb (`All About Agents · Episode 03 · Question XX`)
    - `<h1>` title + 1-sentence subtitle
-   - Lead paragraph + **Short Answer** callout (`.closes`): a bold lead sentence followed by a short numbered `<ol>` in sans-serif body font (no condensed/cryptic walls of text; spell out jargon on first use)
+   - Lead paragraph + **The answer in brief** callout (formerly "The short answer") (`.closes`): a bold lead sentence followed by a short numbered `<ol>` in sans-serif body font (no condensed/cryptic walls of text; spell out jargon on first use)
    - Numbered **"What we will walk through"** anchor list (`<ol>`)
    - Companion/next-page link
 3. **Quick Refresher Card (`#refresher`)** — placed right before Section 1 (`#sec-1` or `.scenario-callout`)
