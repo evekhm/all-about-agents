@@ -1314,6 +1314,19 @@
   .hx-ball { fill: var(--panel-3); stroke: var(--muted); stroke-width: 1; }
   .hx-pcb { fill: var(--panel-3); stroke: var(--line); stroke-width: 1.3; }
   @media print { .hx { break-inside: avoid; } }
+
+  /* ---- Precision sensitivity ---- */
+  .sens { margin: 18px 0 20px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 16px; }
+  .sens-h { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
+  .sens p.sens-lead { margin: 0 0 12px; font-size: 15px; line-height: 1.6; }
+  .sens-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+  .sens-col { border-radius: 10px; padding: 10px 12px; border: 1.5px solid; }
+  .sens-col.more { border-color: var(--warn); background: var(--warn-soft); } .sens-col.less { border-color: var(--good); background: var(--good-soft); }
+  .sens-t { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; } .more .sens-t { color: var(--warn); } .less .sens-t { color: var(--good); }
+  .sens-col ul { margin: 0; padding-left: 18px; } .sens-col li { font-size: 13.5px; line-height: 1.55; margin: 6px 0; }
+  .sens p.sens-foot { margin: 12px 0 0; font-size: 14px; line-height: 1.6; border-left: 4px solid var(--violet); padding: 6px 12px; background: var(--violet-soft); border-radius: 0 8px 8px 0; }
+  @media screen and (max-width: 760px) { .sens-grid { grid-template-columns: 1fr; } }
+  @media print { .sens { break-inside: avoid; } }
   </style>
 </head>
 <body>
@@ -1593,7 +1606,7 @@
                       <div class="lost-bar"><span>Canberra</span><i><em style="width:40%"></em></i><b>40%</b></div>
                       <div class="lost-bar win bad"><span>Sydney</span><i><em style="width:45%"></em></i><b>45%</b></div></div>
                   </div>
-                  <p>The model has not forgotten that Canberra is the capital; the rounding blurred the numbers just enough for a close second choice to win. A flipped token can be a wrong fact like this, a wrong number, or a bug in code, and because every token feeds the next, one early flip can derail the rest of the answer. That is why the damage shows up most on math, code, long contexts, and multi-step reasoning, and why it is measured as a drop in benchmark scores. BF16 almost never flips a choice, well-calibrated FP8 rarely does, and INT4 sometimes does, so lower precision always needs testing on your own tasks.</p>
+                  <p>The model has not forgotten that Canberra is the capital; Sydney was already a close second, and the rounding blurred the scores just enough for it to win. With a clear winner, the same rounding would change nothing. A flipped token can be a wrong fact like this, a wrong number, or a bug in code, and because every token feeds the next, one early flip can derail the rest of the answer. That is why the damage shows up most on math, code, long contexts, and multi-step reasoning, and why it is measured as a drop in benchmark scores. BF16 almost never flips a choice, well-calibrated FP8 rarely does, and INT4 sometimes does, so lower precision always needs testing on your own tasks.</p>
                 </div>
                 <p><b>BF16</b> (&ldquo;brain floating point,&rdquo; created at Google Brain) stores a number in 16 bits: 1 sign bit, 8 exponent bits, and 7 mantissa bits. It keeps FP32&rsquo;s 8-bit exponent, so it covers the same enormous range of sizes, but drops 16 bits of precision, keeping about 2&ndash;3 significant digits. Neural networks tolerate that rounding well, and halving the bytes halves what must cross the memory bus. That is why BF16 is the default format for training and serving, and why the article quotes the H100&rsquo;s speed as <code>989 TFLOPS</code> of dense BF16. FP16 has more precision but a much smaller range, and FP8 halves the bytes again (<a href="#sec-2">Section 2</a>).</p>
               </div>
@@ -1679,7 +1692,7 @@
             </div>
             <ul style="margin:10px 0 0;padding-left:20px;">
               <li><strong>Ridge Point (<code>295 FLOPs/byte</code>):</strong> The ratio of peak compute (<code>989 TFLOPS</code>) to memory bandwidth (<code>3.35 TB/s</code>); kernels below this ratio wait on HBM bytes.</li>
-              <li><strong>Numerical Precision (<code>FP32</code> / <code>BF16</code> / <code>FP8</code> / <code>INT4</code>):</strong> How many bits store each number: <code>4 B</code>, <code>2 B</code>, <code>1 B</code>, and <code>~0.55 B</code>. It is chosen separately for the weights, the activations flowing between layers, the running sums inside multiplications (usually kept in FP32), and the KV cache. Fewer bits is a <em>trade-off</em>, not simply better. What you gain: a smaller memory footprint, fewer bytes to move per token, faster decode, and room for more users. What you lose: <strong>accuracy</strong>. Each number is rounded to the nearest value the format can represent, and fewer bits means fewer representable values: FP32 can tell apart about 4 billion values, BF16 about 65,000, FP8 256, and INT4 only 16. Each rounding error is tiny, but they pass through every layer and shift the scores the model gives each possible next token; when two candidates are close, the wrong one can win, producing a wrong digit, a code bug, or a wrong fact. That is why very low precision hurts most on math, code, long contexts, and multi-step reasoning. Formats with few exponent bits also lose <em>range</em>: numbers too large or too small to represent overflow or vanish. In practice <code>BF16</code> is effectively lossless for serving, <code>FP8</code> is usually close to it with careful scaling, and <code>INT4</code> needs testing on your own tasks (Section 2 and the visual glossary).</li>
+              <li><strong>Numerical Precision (<code>FP32</code> / <code>BF16</code> / <code>FP8</code> / <code>INT4</code>):</strong> How many bits store each number: <code>4 B</code>, <code>2 B</code>, <code>1 B</code>, and <code>~0.55 B</code>. It is chosen separately for the weights, the activations flowing between layers, the running sums inside multiplications (usually kept in FP32), and the KV cache. Fewer bits is a <em>trade-off</em>, not simply better. What you gain: a smaller memory footprint, fewer bytes to move per token, faster decode, and room for more users. What you lose: <strong>accuracy</strong>. Each number is rounded to the nearest value the format can represent, and fewer bits means fewer representable values: FP32 can tell apart about 4 billion values, BF16 about 65,000, FP8 256, and INT4 only 16. Each rounding error is tiny, but they pass through every layer and shift the scores the model gives each possible next token; when two candidates are close, the wrong one can win, producing a wrong digit, a code bug, or a wrong fact. That is why very low precision hurts most where choices are close, one wrong token is costly, or mistakes compound: long reasoning, agent plans, code, JSON tool calls, and long contexts (Section 2 compares where it matters most and least). Formats with few exponent bits also lose <em>range</em>: numbers too large or too small to represent overflow or vanish. In practice <code>BF16</code> is effectively lossless for serving, <code>FP8</code> is usually close to it with careful scaling, and <code>INT4</code> needs testing on your own tasks (Section 2 and the visual glossary).</li>
               <li><strong>4 VRAM Pools &amp; KV Cache:</strong> GPU memory holds static model weights, dynamic per-user Key/Value attention cache, transient activation buffers, and CUDA/NCCL runtime context.</li>
               <li><strong>Tile:</strong> A small block cut out of a large matrix, sized to fit in one SM&rsquo;s shared memory. GPUs split big multiplications into tiles so each number fetched from HBM can be reused many times while it sits in fast SRAM (see the visual glossary).</li>
               <li><strong>FlashAttention (SRAM Tiling):</strong> Computes exact attention one tile of Queries, Keys, and Values at a time in SRAM, using a running (&ldquo;online&rdquo;) softmax, so the full <code>O(N²)</code> table of attention scores is never written to slow HBM.</li>
@@ -2082,6 +2095,31 @@
           </div>
         </div>
         <p><strong>What lower precision costs.</strong> Fewer bits are not simply better, and precision is not only about weights. Every number the model handles has a format: the <em>weights</em> (what it learned), the <em>activations</em> (each token&rsquo;s vector as it moves through the layers), the <em>accumulators</em> (running sums inside each matrix multiplication), and the <em>KV cache</em> (stored Keys and Values). Serving systems choose these separately, for example 4-bit weights with 16-bit activations (<code>W4A16</code>), or an FP8 KV cache to fit more users, while sums are usually kept in FP32 so rounding errors do not pile up across thousands of additions. Wherever a number is stored with fewer bits, it is rounded more coarsely, and formats with few exponent bits can also overflow or underflow on unusually large or small values. These small errors pass through all 80 layers and nudge the score the model gives each possible next token. Most of the time the same token still wins, but when two candidates are close the wrong one can win: a wrong fact, a wrong number, or a bug in generated code, and every later token builds on that mistake. In practice <code>BF16</code> is effectively lossless, <code>FP8</code> with careful scaling usually costs little, and <code>INT4</code> weights can measurably lower quality on math, code, and long reasoning, so every choice should be tested on your own tasks before deployment (the visual glossary in the Quick Refresher shows a worked example).</p>
+        <div class="sens" id="precision-sensitivity">
+          <div class="sens-h">Where precision loss matters most, and least</div>
+          <p class="sens-lead">Rounding only hurts when it flips a choice that matters. Three things decide that: how close the model&rsquo;s top choices are (the <em>margin</em>), how costly one wrong token is, and whether a mistake <em>compounds</em> through the rest of the output.</p>
+          <div class="sens-grid">
+            <div class="sens-col more">
+              <div class="sens-t">More sensitive</div>
+              <ul>
+                <li><b>Long reasoning and multi-step agent plans.</b> One early token that diverges changes every token after it, so a single flip can send the whole trajectory somewhere else.</li>
+                <li><b>Strict formats: code, JSON tool calls, numbers.</b> One wrong token is not a slightly worse answer but a broken one: a syntax error, an invalid tool call, a wrong figure.</li>
+                <li><b>Outlier activations.</b> A few channels in the activations carry values hundreds of times larger than the rest. With few bits, the format&rsquo;s scale must stretch to fit those giants, so the many small values round to zero and their information is lost. This is why naive 8-bit or 4-bit activation quantization fails, and why practical methods keep outliers in higher precision or rescale them first.</li>
+                <li><b>Aggressive quantization.</b> 4-bit weights and low-bit KV caches round coarsely enough that close calls flip often, and KV-cache errors build up over long contexts because every new token reads all the cached Keys and Values.</li>
+              </ul>
+            </div>
+            <div class="sens-col less">
+              <div class="sens-t">Less sensitive</div>
+              <ul>
+                <li><b>Short answers with a clear winner.</b> When the right token leads by a wide margin, small shifts in its score do not change the outcome.</li>
+                <li><b>Style and phrasing.</b> Swapping one reasonable word for another (&ldquo;large&rdquo; for &ldquo;big&rdquo;) changes the text but not its quality.</li>
+                <li><b>16-bit inference (BF16 or FP16) on well-behaved models.</b> This typically matches FP32 within a fraction of a percent on standard benchmarks, which is why BF16 is the default.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="sens-foot"><b>For agent builders:</b> an agent&rsquo;s value depends on exactly the sensitive cases, long multi-step trajectories and strictly formatted tool calls, so a quantized model that looks fine in a quick chat test can still fail more often inside an agent. Evaluate a lower-precision model on your own agent tasks before switching.</p>
+        </div>
+
 
 
         <p>
