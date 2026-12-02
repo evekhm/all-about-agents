@@ -134,7 +134,7 @@ Every episode and question page closes with a `<section class="sheet" id="refere
         <li>Author / Org, <a href="https://..." target="_blank" rel="noopener">Title (Year)</a> — one-line context.</li>
       </ol>
       <div class="back-home">
-        <a href="ep03_foundational_questions.html">← Episode 03 · Foundational Questions</a>
+        <a href="ep03_foundational_questions.html">← Episode 03 · AI System Design Interview Questions</a>
         &nbsp;·&nbsp;
         <a href="index.html">All About Agents Home</a>
         &nbsp;·&nbsp;
