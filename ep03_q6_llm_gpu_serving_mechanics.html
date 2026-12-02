@@ -1,6 +1,16 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("aaa-theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PJLS85V2"></script>
   <script>
@@ -1018,6 +1028,12 @@
   .why-item .why-link { font-family: var(--mono); font-size: 12px; }
   .why-close { border-left: 4px solid var(--cyan); background: var(--cyan-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 16px; line-height: 1.6; }
   @media screen and (max-width: 720px) { .why-list { grid-template-columns: 1fr; } }
+
+  /* ---- The question, stated before the short answer ---- */
+  .the-question { margin: 18px 0 14px; padding: 14px 18px; border: 1.5px solid var(--cyan); border-radius: 10px; background: var(--panel); }
+  .the-question .tq-label { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
+  .the-question p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); font-weight: 500; }
+  @media screen and (max-width: 720px) { .the-question p { font-size: 16.5px; } }
   </style>
 </head>
 <body>
@@ -1110,6 +1126,11 @@
             </div>
           </div>
           <p class="why-close"><strong>Synthesis.</strong> An agent executes a sequence of model invocations, so the cost, latency, and memory of a single invocation scale with the length of its trajectory. Understanding how one invocation executes on a GPU is therefore a prerequisite for sizing, pricing, and justifying an agent architecture before deployment rather than explaining its behavior afterward.</p>
+        </div>
+
+        <div class="the-question">
+          <span class="tq-label">The question</span>
+          <p>Why do model providers charge several times more for output tokens than for input tokens, when the math for each token is the same? What actually happens on a GPU when a model serves a request, and what does that mean for the cost, speed, and capacity of the AI systems we build?</p>
         </div>
 
         <div class="closes" style="margin:14px 0 16px;display:block;">
@@ -1974,11 +1995,16 @@ document.getElementById("theme-toggle").addEventListener("click", function() {
   const current = root.getAttribute("data-theme") || "light";
   const next = current === "light" ? "dark" : "light";
   root.setAttribute("data-theme", next);
-  const toDark = next === "light";
-  this.querySelector(".theme-icon").textContent = toDark ? "◑" : "◐";
-  this.querySelector(".theme-label").textContent = toDark ? " Switch to Dark Mode" : " Switch to Light Mode";
-  this.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
+  try { localStorage.setItem("aaa-theme", next); } catch (e) {}
+  syncThemeButton(this, next);
 });
+function syncThemeButton(btn, theme) {
+  const toDark = theme === "light";
+  btn.querySelector(".theme-icon").textContent = toDark ? "◑" : "◐";
+  btn.querySelector(".theme-label").textContent = toDark ? " Switch to Dark Mode" : " Switch to Light Mode";
+  btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
+}
+syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
 
 (function () {
   const W = 16e9, P = 8e9, BW = 3.35e12, PK = 989e12, KV = 131072, MEM = 60e9;

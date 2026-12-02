@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("aaa-theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PJLS85V2"></script>
   <script>
@@ -915,6 +925,12 @@
     .hero h1 { font-size: 28px; line-height: 1.2; margin: 10px 0 12px; }
     .post-prose { font-size: 16px; line-height: 1.7; }
   }
+
+  /* ---- The question, stated before the short answer ---- */
+  .the-question { margin: 18px 0 14px; padding: 14px 18px; border: 1.5px solid var(--cyan); border-radius: 10px; background: var(--panel); }
+  .the-question .tq-label { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
+  .the-question p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); font-weight: 500; }
+  @media screen and (max-width: 720px) { .the-question p { font-size: 16.5px; } }
   </style>
 </head>
 <body>
@@ -950,6 +966,11 @@
     <div class="sheet-b">
       <div class="post-prose">
         <p>In this question, we work through a core enterprise AI architecture decision: how to choose between open-weight models, proprietary APIs, distilled small models, and classical machine learning. We evaluate every candidate through three sequential gates: hard constraints first, then GPU serving physics and utilization math, then empirical task evaluations.</p>
+        <div class="the-question">
+          <span class="tq-label">The question</span>
+          <p>A customer asks whether to build on an open-weight model they host themselves or on a proprietary API, and whether every task even needs a large language model. How do you decide which kind of model each part of the workload should use, from classical machine learning to frontier reasoning models, and what does each choice really cost to run?</p>
+        </div>
+
         <div class="closes" style="margin:14px 0 16px;display:block;">
           <p style="margin:0 0 8px;"><b>The short answer.</b> Choose a model by narrowing the options in three sequential gates, starting with the requirements that leave zero room for trade-offs.</p>
           <ol style="margin:0 0 8px;padding-left:22px;">
@@ -1886,11 +1907,16 @@ document.getElementById("theme-toggle").addEventListener("click", function() {
   const current = root.getAttribute("data-theme") || "light";
   const next = current === "light" ? "dark" : "light";
   root.setAttribute("data-theme", next);
-  const toDark = next === "light";
-  this.querySelector(".theme-icon").textContent = toDark ? "◑" : "◐";
-  this.querySelector(".theme-label").textContent = toDark ? " Switch to Dark Mode" : " Switch to Light Mode";
-  this.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
+  try { localStorage.setItem("aaa-theme", next); } catch (e) {}
+  syncThemeButton(this, next);
 });
+function syncThemeButton(btn, theme) {
+  const toDark = theme === "light";
+  btn.querySelector(".theme-icon").textContent = toDark ? "◑" : "◐";
+  btn.querySelector(".theme-label").textContent = toDark ? " Switch to Dark Mode" : " Switch to Light Mode";
+  btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
+}
+syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
 </script>
 </body>
 </html>
