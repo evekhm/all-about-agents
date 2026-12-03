@@ -48,8 +48,8 @@ CARDS = {
         link=dict(label="The handoff", mono="sources + rules", sub="every claim is checked"),
         right=dict(title="The system", mono="code + people", lines=["rules decide", "every step recorded"], pal=GREEN),
         rules=[
-            ("Ground every claim in a source", "Customer data stays inside a perimeter. Answers cite the customer's own documents, and code checks every quote.", "AB"),
-            ("Put rules and decisions in code", "Code enforces schemas, rules, and thresholds. For high-stakes cases the model reads, code decides, and a human owns every denial.", "CH"),
+            ("Ground every claim in a source", "Customer data stays inside a perimeter. Answers cite the customer's own documents, or return \"not found\" when evidence is absent.", "AB"),
+            ("Put rules and decisions in code", "Code checks every quote and enforces schemas, rules, and thresholds. For high-stakes cases the model reads, code decides, and a human owns every denial.", "CH"),
             ("Route by risk, record every step", "Uncertain or high-impact cases go to a named reviewer on checkable evidence. Every decision can be replayed.", "DE"),
             ("Gate every change", "An expert-built golden set, pinned model versions, and shadow-mode rollout behind a kill switch.", "FG"),
         ],
@@ -64,7 +64,7 @@ CARDS = {
         link=dict(label="One token", mono="sampled", sub="only the text carries on"),
         right=dict(title="The trace", mono="readable text", lines=["raw tokens · summary", "written by the model"], pal=BLUE),
         rules=[
-            ("Weights spread knowledge thinly", "Billions of fixed numbers learned in training, with no single rule or line to point to and read."),
+            ("Weights are fixed numbers in layers", "Billions of numbers learned in training, shared by every request and combined across stacked layers in each forward pass."),
             ("Activations last one token", "Each forward pass computes them, samples one token, and discards them. Only the text carries forward."),
             ("A trace is the model's own account", "Summaries condense and raw tokens can omit the real cause: in hint tests, under 20% disclosed the hint."),
             ("Looking inside is research", "Hooks, sparse autoencoders, and attribution graphs explain only part of one prompt, at research cost."),

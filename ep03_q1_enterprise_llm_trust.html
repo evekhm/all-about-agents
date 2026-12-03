@@ -21,9 +21,9 @@
 <meta charset="UTF-8">
 <meta name="author" content="Eva Khmelinskaya">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="How far we can see into a model&#x27;s reasoning traces, what &quot;black box&quot; means to a customer beyond latent activations, and the system layers that make an LLM solution transparent.">
+<meta name="description" content="How far we can see into a model&#x27;s reasoning traces, what &quot;black box&quot; means to a customer beyond internal activations, and the control layers that make an LLM system checkable.">
 <meta property="og:title" content="Making an LLM Trustworthy for an Enterprise Customer">
-<meta property="og:description" content="How far we can see into a model&#x27;s reasoning traces, what &quot;black box&quot; means to a customer beyond latent activations, and the system layers that make an LLM solution transparent.">
+<meta property="og:description" content="How far we can see into a model&#x27;s reasoning traces, what &quot;black box&quot; means to a customer beyond internal activations, and the control layers that make an LLM system checkable.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://evekhm.github.io/all-about-agents/ep03_q1_enterprise_llm_trust.html">
 <title>All About Agents — Making an LLM Trustworthy for an Enterprise Customer</title>
@@ -907,8 +907,23 @@
   .layer-card.lc-hs { border-top-color: var(--amber); }
   .layer-card.lc-hs .t-fix-row.gcp { background: color-mix(in srgb, var(--amber-soft) 35%, var(--panel)); }
   .layer-card.lc-hs .t-fix-row.gcp b { color: var(--amber); }
+  .q-group-title.gt-chg { color: var(--good); }
+  .q-group-title.gt-hs { color: var(--amber); }
+  .diagram-frame svg a { cursor: pointer; text-decoration: none; }
+  .diagram-frame svg a:hover text { opacity: 0.72; }
   .lc-details { font-size: 14.5px; line-height: 1.62; margin: 0; color: var(--ink); }
   .lc-details + .lc-details { margin-top: 8px; }
+  @media print {
+    .layer-cards { gap: 10px; margin: 10px 0 14px; }
+    .layer-card { padding: 12px 15px; border-radius: 10px; }
+    .lc-eyebrow { margin-bottom: 4px; font-size: 10px; padding: 1px 7px; }
+    .layer-card h3 { font-size: 15.5px; margin-bottom: 3px; }
+    .lc-summary { font-size: 12.8px; margin-bottom: 8px; line-height: 1.4; }
+    .layer-card .t-fix-row { padding: 6px 10px; font-size: 11.8px; line-height: 1.4; }
+    .layer-card .t-fix-row.gcp { margin-bottom: 8px; }
+    .lc-details { font-size: 12.2px; line-height: 1.46; }
+    .lc-details + .lc-details { margin-top: 5px; }
+  }
   .t-card-full.l-req { border-left: 4px solid var(--cyan); }
   .t-card-full .lc-lead { margin: 0 0 8px; color: var(--ink); font-weight: 700; font-size: 14.2px; }
   .t-card-full .t-fix-row p { margin: 6px 0 0; color: var(--ink); }
@@ -988,7 +1003,7 @@
       <div class="hero-top">
         <span class="eyebrow"><a href="index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03: AI System Design Interview Questions</a> · Question 01</span>
         <h1>Making an LLM Trustworthy for an Enterprise Customer</h1>
-        <p>How far we can see into a model's reasoning traces, what "black box" means to a customer beyond latent activations, and the system layers that make an LLM solution transparent.</p>
+        <p>How far we can see into a model's reasoning traces, what "black box" means to a customer beyond internal activations, and the control layers that make an LLM system checkable.</p>
         <p style="font-family:var(--mono);font-size:12px;">By Eva Khmelinskaya · December 2026 · about 25 minutes to read</p>
       </div>
     </div>
@@ -1001,17 +1016,17 @@
         </div>
 
         <div class="closes answer-brief">
-          <p><b>The answer in brief.</b> No one can prove why a model gave a specific answer, whether it runs behind a proprietary API or on open weights: thought summaries condense, raw thinking tokens can omit the real cause, and circuit tracing remains partial research. Trust comes from the system around the model. To a customer, &ldquo;black box&rdquo; covers nine concerns (<a href="#sec-2">Table 1</a>), and each one has a control that produces evidence the customer can check:</p>
+          <p><b>The answer in brief.</b> No one can prove why a model gave a specific answer, whether it runs behind a proprietary API or on open weights: thought summaries condense, raw thinking tokens can omit the real cause, and circuit tracing remains partial research. Trust comes from the system around the model. To a customer, &ldquo;black box&rdquo; covers nine concerns (<a href="#fig-q1-concerns">Figure 2a</a>), and each one produces evidence the customer can check:</p>
           <ol>
             <li><strong>Explainability</strong> (<em>&ldquo;We don&rsquo;t know why it gave that answer&rdquo;</em>): every answer cites the customer&rsquo;s own documents, and code checks each quote against its source.</li>
             <li><strong>Predictability</strong> (<em>&ldquo;It answers differently every time&rdquo;</em>): outputs follow a fixed schema, calculations and thresholds run in code, and consistency is measured across repeated runs.</li>
-            <li><strong>Training-data provenance</strong> (<em>&ldquo;We don&rsquo;t know what it was trained on&rdquo;</em>): the model card, data statements, licensing terms, and IP indemnification.</li>
-            <li><strong>Model weights</strong> (<em>&ldquo;We can&rsquo;t look inside the model&rdquo;</em>): a pinned model version, or self-hosted open weights where independent inspection is required.</li>
+            <li><strong>Training-data provenance</strong> (<em>&ldquo;We don&rsquo;t know what data it was trained on&rdquo;</em>): the model card, data statements, licensing terms, and IP indemnification.</li>
+            <li><strong>Model weights</strong> (<em>&ldquo;We can&rsquo;t look inside the model&rdquo;</em>): self-hosted open weights when checkpoint access or independent inspection is required (while per-decision explanations still come from the system layers).</li>
             <li><strong>Data governance</strong> (<em>&ldquo;We don&rsquo;t know where our data goes&rdquo;</em>): zero-training contract terms, regional residency, customer-managed keys, and a network perimeter.</li>
-            <li><strong>Reliability</strong> (<em>&ldquo;We can&rsquo;t tell when it is wrong&rdquo;</em>): the system says &ldquo;not found&rdquo; when evidence is missing, sends uncertain or high-impact cases to a named reviewer, and runs in shadow mode before automation.</li>
+            <li><strong>Reliability</strong> (<em>&ldquo;We can&rsquo;t tell when it is wrong&rdquo;</em>): the system says &ldquo;not found&rdquo; when evidence is missing, checks quotes and rules in code, sends uncertain or high-impact cases to a named reviewer, and runs in shadow mode before automation.</li>
             <li><strong>Accountability</strong> (<em>&ldquo;We can&rsquo;t audit a past decision&rdquo;</em>): every input, source, model version, check, and sign-off is logged, so any decision can be replayed.</li>
             <li><strong>Version stability</strong> (<em>&ldquo;You will update the model under us&rdquo;</em>): the version stays pinned until a successor passes the customer&rsquo;s test set.</li>
-            <li><strong>Quality</strong> (<em>&ldquo;We have no way to measure it&rdquo;</em>): a golden set built with domain experts is rerun on every change, and the results are shared.</li>
+            <li><strong>Quality</strong> (<em>&ldquo;We have no way to measure it&rdquo;</em>): a golden set built with domain experts is rerun on every change, and live monitoring tracks quality in production, with results shared.</li>
           </ol>
           <p>Regulation and error cost decide which controls come first. For high-stakes decisions, the model reads, code applies the rule, and a qualified human owns every denial.</p>
         </div>
@@ -1019,10 +1034,10 @@
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
           <li><a href="#sec-1"><strong>Why an LLM Is a Black Box.</strong></a> Why weights and activations stay opaque for both APIs and open weights, and the three views of its reasoning that can be inspected.</li>
-          <li><a href="#sec-2"><strong>From "Black Box" to a Checkable System.</strong></a> The nine stakeholder concerns and the business risks behind them, and the eight layers (<code>A</code>–<code>H</code>) with the Google Cloud services that address each.</li>
+          <li><a href="#sec-2"><strong>From "Black Box" to a Checkable System.</strong></a> The nine customer concerns and the business risks behind them, and the eight control layers (<code>A</code>–<code>H</code>) with the Google Cloud services that address each.</li>
           <li><a href="#sec-regs"><strong>Regulations and the Layers They Require.</strong></a> Six example frameworks and the layers that produce the evidence each one requires.</li>
-          <li><a href="#sec-3"><strong>Keep the Decision Out of the Model.</strong></a> The model reads and code decides, shown on a worked prior-authorization example.</li>
-          <li><a href="#sec-4"><strong>Summary: Putting It Together.</strong></a> Spoken wrap-up and likely interview follow-ups.</li>
+          <li><a href="#sec-3"><strong>Keep the Decision Out of the Model.</strong></a> The model reads and code decides, shown on a prior-authorization use case.</li>
+          <li><a href="#sec-4"><strong>Summary: Putting It Together.</strong></a> Concise wrap-up and likely interview follow-ups.</li>
         </ol>
       </div>
     </div>
@@ -1037,9 +1052,9 @@
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
             <p style="margin:0 0 8px;">Four terms used throughout this guide:</p>
             <ul style="margin:0;padding-left:20px;">
-              <li><strong>Thought Summaries vs. Raw Thinking Tokens:</strong> A thought summary is a short recap of the model&rsquo;s reasoning, written by a separate pass after the reasoning has finished. Raw thinking tokens are the words the model wrote to itself while reasoning. Both help with debugging. A summary condenses, so detail is lost. Raw thinking tokens are complete as text, but the model writes down only part of what it computes: something that sways the answer, such as a hint in the prompt, can act through the activations without ever being written (the hint test in <a href="#sec-1">Section 1</a>). The answer therefore needs to be verified against its cited sources and the business rules.</li>
+              <li><strong>Thought Summaries vs. Raw Thinking Tokens:</strong> A thought summary is a short recap written by a separate pass after reasoning finishes; raw thinking tokens are the words the model wrote to itself while reasoning. Both help with debugging, while the model writes down only part of what it computes in its activations, so answers still require verification against cited sources and business rules (<a href="#sec-1">Section 1</a>).</li>
               <li><strong>Circuit Tracing (Mechanistic Interpretability):</strong> Offline research tooling that maps internal feature activations across transformer layers to study model behavior in the lab.</li>
-              <li><strong>Zero Data Retention (ZDR) &amp; CMEK:</strong> Contractual and cryptographic guarantees ensuring customer prompts and outputs stay out of vendor training sets and remain encrypted with customer-managed keys.</li>
+              <li><strong>Zero-Training Terms &amp; CMEK:</strong> Contractual zero-training terms keep customer prompts and outputs out of vendor training sets, and customer-managed encryption keys (CMEK) give the customer cryptographic control over stored data and tuned adapters.</li>
               <li><strong>Golden Sets &amp; <code>pass^k</code> Reliability:</strong> A <em>golden set</em> is a collection of real past cases with the correct outcome labeled by domain experts, rerun before every change ships. <code>pass^k</code> measures consistency on that set: each case is run <code>k</code> times and counts as passed only if all <code>k</code> runs succeed. The metric exposes instability that a single run hides.</li>
             </ul>
           </div>
@@ -1073,7 +1088,7 @@
           <li><strong>Every word (token) in the text so far has a slot, and each slot holds a list of numbers (a vector).</strong> The vector has a few thousand numbers (8,192 in Llama 3.3 70B).</li>
           <li><strong>At the bottom (see <em>Figure 1a</em>), each slot describes only its own word.</strong> The starting vector comes from an embedding table, a lookup that gives every token in the vocabulary a fixed list of numbers.</li>
           <li><strong>In every layer, each slot copies in information from the slots before it.</strong> This is <em>attention</em>. The slot being processed scores each earlier slot for relevance, then adds a mix of the earlier vectors to its own vector, with each one counting in proportion to its score. For example, the slot for &ldquo;profen&rdquo; might take 60% of the mix from &ldquo;ibu&rdquo;, 30% from &ldquo;weeks&rdquo;, and 10% from &ldquo;of&rdquo; (illustrative numbers), so its vector now carries &ldquo;ibuprofen, for some weeks&rdquo;. A small neural network, the <em>feed-forward network</em>, then reworks each vector on its own.</li>
-          <li><strong>After all the layers, the last slot holds a summary of the whole text.</strong> The earlier slots are where it got that information from, and their attention results are cached so the next forward pass can reuse them.</li>
+          <li><strong>After all the layers, the last slot holds a summary of the whole text.</strong> The earlier slots are where it got that information from, and those earlier attention results are cached so the next forward pass can reuse them.</li>
           <li><strong>The model reads only that last slot to pick the next word.</strong> The last vector is compared against the <em>output matrix</em>, a table of learned weights with one row per vocabulary token (about 128,000 rows in Llama 3, each a vector of the same length). Multiplying the vector by this matrix measures how closely it matches each row, which yields one score per token, and a <em>softmax</em> function turns the scores into probabilities that sum to 1.</li>
         </ol>
 <div class="diagram-frame" id="fig-q1-pass">
@@ -1309,7 +1324,7 @@
 
         <h3 id="sec-1-one-token">One Token at a Time</h3>
         <p>
-          A model writes its answer one token at a time, and every new token costs one full forward pass. The model samples one token from the probabilities, appends it to the text, and runs the next pass on the longer text. The activations from that pass are discarded; only the sampled token carries forward. Each layer's keys and values (intermediate results from attention) are cached for speed. <em>Figure 1b</em> shows four steps of this loop on the prior-authorization case from Section 4: after reading "ibuprofen," the model writes "needs," "6 wk," "PT" (physical therapy), and "fail."
+          A model writes its answer one token at a time, and every new token costs one full forward pass. The model samples one token from the probabilities, appends it to the text, and runs the next pass on the longer text. The activations from that pass are discarded; only the sampled token carries forward. Each layer's keys and values (intermediate results from attention) are cached for speed. <em>Figure 1b</em> shows four steps of this loop on the prior-authorization use case from <a href="#sec-3">Section 4</a>: after reading "ibuprofen," the model writes "needs," "6 wk," "PT" (physical therapy), and "fail."
         </p>
 
 <div class="diagram-frame" id="fig-q1a">
@@ -1639,12 +1654,12 @@
           Downloading open weights does not explain anything by itself: the checkpoint is a static archive of trained numbers. Explaining one prompt takes three engineering steps:
         </p>
         <ol>
-          <li><strong>Record the activations.</strong> Host the model on infrastructure you control and attach hooks that save each layer's activations as the prompt runs.</li>
+          <li><strong>Record the activations.</strong> Run the model on customer-controlled infrastructure with hooks that save each layer's activations during the forward pass.</li>
           <li><strong>Split them into readable features.</strong> A single activation value usually mixes many unrelated concepts, so a second, specially trained model, a <strong>sparse autoencoder</strong> or transcoder, splits the activations into features a person can try to label. Each one has to be trained for that exact model.</li>
           <li><strong>Trace how features influence each other.</strong> Link the active features across layers into an <strong>attribution graph</strong> showing which ones pushed the final token up or down. This is an expensive, research-grade investigation that still captures only part of the computation.</li>
         </ol>
         <p>
-          <strong>Where that leaves the customer.</strong> Neither you nor the provider can reliably audit a model's internal reasons in production: summaries condense, thinking tokens can leave out the real cause, and circuit tracing is partial research. Leave the model unexplained; make everything around it checkable (<a href="#sec-2">Section 2</a>), and keep decisions that matter out of it (<a href="#sec-3">Section 4</a>).
+          <strong>Where that leaves the customer.</strong> Neither the customer nor the provider can reliably audit a model's internal reasons in production: summaries condense, thinking tokens can leave out the real cause, and circuit tracing is partial research. Trust rests on making everything around the model checkable (<a href="#sec-2">Section 2</a>) and keeping decisions that matter in code and human hands (<a href="#sec-3">Section 4</a>).
         </p>
 
       </div>
@@ -1657,195 +1672,306 @@
 
         <h2 id="sec-2">2. From "Black Box" to a Checkable System</h2>
         <div class="closes answer-brief" id="sec-2-takeaway">
-          <p><b>Takeaway.</b> Because a model's internal reasoning cannot be verified in production, trust has to rest on what can be verified: the data the model receives, the outputs it produces, and the controls that surround it. Eight layers around the model provide that verification: five check every request, one moves high-stakes decisions into code, and two gate every prompt, retrieval, or model change. Each layer produces evidence the customer can inspect, and regulation determines which layers are mandatory.</p>
+          <p><b>Takeaway.</b> Because a model's internal reasoning cannot be verified in production, trust has to rest on what can be verified: the data the model receives, the outputs it produces, and the controls that surround it. Eight control layers around the model provide that verification: five check every request, one moves high-stakes decisions into code, and two gate every prompt, retrieval, or model change. Each layer produces evidence the customer can inspect, and regulation determines which layers are mandatory.</p>
         </div>
+        <p style="break-after:avoid;">Below, we go through the details in four parts:</p>
+        <ol>
+          <li><a href="#sec-2-concerns"><strong>What "Black Box" Means to a Customer.</strong></a> Nine customer concerns, the business risk behind each, and which control layers address them.</li>
+          <li><a href="#sec-2-architecture"><strong>The System Around the Model.</strong></a> How the eight control layers wrap the opaque model in a closed loop.</li>
+          <li><a href="#sec-2-layers"><strong>The Eight Control Layers in Detail.</strong></a> What each layer produces as checkable evidence and the Google Cloud services behind it.</li>
+          <li><a href="#sec-2-gcp"><strong>Mapping the Controls to Google Cloud.</strong></a> The same architecture wired to Agent Platform and surrounding security, audit, and rollout services.</li>
+        </ol>
+
+        <h3 id="sec-2-concerns">What "Black Box" Means to a Customer</h3>
         <p>
-          To a customer, "black box" means nine different concerns. <em>Table 1</em> maps each concern to the stakeholders who usually raise it, the risk behind it, and the system layer that addresses it; <em>Figure 2</em> places these layers around the model, and the cards that follow describe each layer in detail.
+          To a customer, "black box" covers nine distinct concerns. Two are settled before deployment—training-data provenance (<code>3</code>) through model cards, data statements, licensing, and IP indemnification, and model weights (<code>4</code>) through self-hosted open weights when checkpoint access is required. The other seven map to the eight engineering control layers (<code>A</code>–<code>H</code>) in <em>Figure 2a</em>.
         </p>
 
-        <div class="nine-q-wrap" id="table-1">
-          <div class="nine-q-head">Table 1 · Nine "Black Box" Concerns: What the Customer Says, Who Raises It, and the Risk Behind It</div>
-          <div class="t1-map-legend">
-            <span><i class="t1-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Checks on every request (A–E in Figure 2)</span>
-            <span><i class="t1-dot" style="background:var(--good-soft);border-color:var(--good)"></i> Controls on every change (F–G in Figure 2)</span>
-            <span><i class="t1-dot" style="background:var(--amber-soft);border-color:var(--amber)"></i> Rule for high-stakes decisions (H in Figure 2)</span>
-            <span><i class="t1-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Self-hosted model checkpoint (Open weights)</span>
-          </div>
-          <div class="tbl-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Concern</th>
-                  <th>What the Customer Says</th>
-                  <th>Layer</th>
-                  <th>Usually Raised By</th>
-                  <th>Risk Behind It</th>
-                </tr>
-              </thead>
-              <tbody>
-<tr data-layers="B,C,H">
-<td><b>1. Explainability</b></td>
-<td><b>We don't know why it gave that answer.</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-req">B</span> <span class="layer-pill lp-req">C</span> <span class="layer-pill lp-hs">H</span></td>
-<td>End users, business owners</td>
-<td><b>Liability:</b> a wrong answer reaches a customer, patient, or ledger</td>
+<div class="diagram-frame" id="fig-q1-concerns">
+  <svg viewBox="0 0 920 750" role="img" aria-label="Matrix of nine customer black-box concerns against the eight control layers A to H. 1 Explainability: B, C, H. 2 Predictability: C, F, H. 3 Training-data provenance: pre-deployment only, addressed by model card, licensing, and IP indemnification outside runtime layers A to H. 4 Model weights: pre-deployment only, addressed by self-hosted open weights when checkpoint access or independent inspection is required. 5 Data governance: A. 6 Reliability: B, C, D, G. 7 Accountability: D, E. 8 Version stability: F. 9 Quality: F, G.">
+    <rect x="14" y="14" width="892" height="722" rx="14" style="fill:var(--panel-2);stroke:var(--cyan);stroke-width:2"/>
+    <text class="zl" x="36" y="42" style="fill:var(--cyan)">WHICH CONTROL LAYERS ADDRESS EACH CONCERN</text>
+    <text x="556" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">EVERY REQUEST</text>
+    <line x1="428" y1="72" x2="684" y2="72" style="stroke:var(--cyan);stroke-width:1.5"/>
+    <text x="750" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--good)">EVERY CHANGE</text>
+    <line x1="694" y1="72" x2="808" y2="72" style="stroke:var(--good);stroke-width:1.5"/>
+    <text x="858" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--amber)">HIGH STAKES</text>
+    <line x1="820" y1="72" x2="894" y2="72" style="stroke:var(--amber);stroke-width:1.5"/>
+    <a href="#layer-a">
+      <text class="t-b" x="452" y="91" text-anchor="middle" style="fill:var(--cyan)">A</text>
+      <text class="t-s" x="452" y="106" text-anchor="middle" style="font-size:10.5px">perimeter</text>
+    </a>
+    <a href="#layer-b">
+      <text class="t-b" x="504" y="91" text-anchor="middle" style="fill:var(--cyan)">B</text>
+      <text class="t-s" x="504" y="106" text-anchor="middle" style="font-size:10.5px">ground</text>
+    </a>
+    <a href="#layer-c">
+      <text class="t-b" x="556" y="91" text-anchor="middle" style="fill:var(--cyan)">C</text>
+      <text class="t-s" x="556" y="106" text-anchor="middle" style="font-size:10.5px">check</text>
+    </a>
+    <a href="#layer-d">
+      <text class="t-b" x="608" y="91" text-anchor="middle" style="fill:var(--cyan)">D</text>
+      <text class="t-s" x="608" y="106" text-anchor="middle" style="font-size:10.5px">route</text>
+    </a>
+    <a href="#layer-e">
+      <text class="t-b" x="660" y="91" text-anchor="middle" style="fill:var(--cyan)">E</text>
+      <text class="t-s" x="660" y="106" text-anchor="middle" style="font-size:10.5px">log</text>
+    </a>
+    <a href="#layer-f">
+      <text class="t-b" x="720" y="91" text-anchor="middle" style="fill:var(--good)">F</text>
+      <text class="t-s" x="720" y="106" text-anchor="middle" style="font-size:10.5px">eval &amp; pin</text>
+    </a>
+    <a href="#layer-g">
+      <text class="t-b" x="780" y="91" text-anchor="middle" style="fill:var(--good)">G</text>
+      <text class="t-s" x="780" y="106" text-anchor="middle" style="font-size:10.5px">roll out</text>
+      <text class="t-s" x="780" y="118" text-anchor="middle" style="font-size:10.5px">&amp; monitor</text>
+    </a>
+    <a href="#layer-h">
+      <text class="t-b" x="858" y="91" text-anchor="middle" style="fill:var(--amber)">H</text>
+      <text class="t-s" x="858" y="106" text-anchor="middle" style="font-size:10.5px">decide</text>
+    </a>
+    <text x="36" y="106" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">CONCERN · WHAT THE CUSTOMER SAYS · RISK</text>
+    <rect x="28" y="128" width="864" height="66" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="149" style="font-size:14.5px">1. Explainability</text>
+    <text x="40" y="167" style="font-family:var(--sans);font-size:12.8px;font-style:italic;fill:var(--ink)">“We don’t know why it gave that answer.”</text>
+    <text class="t-s" x="40" y="184" style="font-size:12px"><tspan style="font-weight:600;fill:var(--muted)">Liability:</tspan> wrong answer reaches a customer, patient, or ledger</text>
+    <circle cx="452" cy="161.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="504" cy="161.0" r="10.5" style="fill:var(--cyan)"/>
+    <circle cx="556" cy="161.0" r="10.5" style="fill:var(--cyan)"/>
+    <circle cx="608" cy="161.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="660" cy="161.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="720" cy="161.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="780" cy="161.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="858" cy="161.0" r="10.5" style="fill:var(--amber)"/>
+    <text class="t-b" x="40" y="215" style="font-size:14.5px">2. Predictability</text>
+    <text x="40" y="233" style="font-family:var(--sans);font-size:12.8px;font-style:italic;fill:var(--ink)">“It answers differently every time.”</text>
+    <text class="t-s" x="40" y="250" style="font-size:12px"><tspan style="font-weight:600;fill:var(--muted)">Reputational harm:</tspan> inconsistent answers in front of customers</text>
+    <circle cx="452" cy="227.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="504" cy="227.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="556" cy="227.0" r="10.5" style="fill:var(--cyan)"/>
+    <circle cx="608" cy="227.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="660" cy="227.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="720" cy="227.0" r="10.5" style="fill:var(--good)"/>
+    <circle cx="780" cy="227.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="858" cy="227.0" r="10.5" style="fill:var(--amber)"/>
+    <rect x="28" y="260" width="864" height="66" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="281" style="font-size:14.5px">3. Training-data provenance</text>
+    <text x="40" y="299" style="font-family:var(--sans);font-size:12.8px;font-style:italic;fill:var(--ink)">“We don’t know what data it was trained on.”</text>
+    <text class="t-s" x="40" y="316" style="font-size:12px"><tspan style="font-weight:600;fill:var(--muted)">Liability:</tspan> IP, licensing, and privacy exposure</text>
+    <rect x="434" y="276.0" width="448" height="34" rx="17" style="fill:var(--panel-2);stroke:var(--muted);stroke-width:1.3;stroke-dasharray:5 3"/>
+    <text x="658" y="297.5" text-anchor="middle" style="font-family:var(--sans);font-size:12.5px;fill:var(--muted)"><tspan style="font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:0.04em;fill:var(--ink)">PRE-DEPLOYMENT</tspan> · model card, licensing &amp; IP terms</text>
+    <text class="t-b" x="40" y="347" style="font-size:14.5px">4. Model weights</text>
+    <text x="40" y="365" style="font-family:var(--sans);font-size:12.8px;font-style:italic;fill:var(--ink)">“We can’t look inside the model.”</text>
+    <text class="t-s" x="40" y="382" style="font-size:12px"><tspan style="font-weight:600;fill:var(--muted)">Regulatory scrutiny:</tspan> independent validation; vendor lock-in</text>
+    <rect x="434" y="342.0" width="448" height="34" rx="17" style="fill:var(--panel-2);stroke:var(--muted);stroke-width:1.3;stroke-dasharray:5 3"/>
+    <text x="658" y="363.5" text-anchor="middle" style="font-family:var(--sans);font-size:12.5px;fill:var(--muted)"><tspan style="font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:0.04em;fill:var(--ink)">PRE-DEPLOYMENT</tspan> · self-hosted open weights (checkpoint access)</text>
+    <rect x="28" y="392" width="864" height="66" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="413" style="font-size:14.5px">5. Data governance</text>
+    <text x="40" y="431" style="font-family:var(--sans);font-size:12.8px;font-style:italic;fill:var(--ink)">“We don’t know where our data goes.”</text>
+    <text class="t-s" x="40" y="448" style="font-size:12px"><tspan style="font-weight:600;fill:var(--muted)">Confidential data exposure:</tspan> leaks into training or across users</text>
+    <circle cx="452" cy="425.0" r="10.5" style="fill:var(--cyan)"/>
+    <circle cx="504" cy="425.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="556" cy="425.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="608" cy="425.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="660" cy="425.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="720" cy="425.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="780" cy="425.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="858" cy="425.0" r="3.8" style="fill:var(--line)"/>
+    <text class="t-b" x="40" y="479" style="font-size:14.5px">6. Reliability</text>
+    <text x="40" y="497" style="font-family:var(--sans);font-size:12.8px;font-style:italic;fill:var(--ink)">“We can’t tell when it is wrong.”</text>
+    <text class="t-s" x="40" y="514" style="font-size:12px"><tspan style="font-weight:600;fill:var(--muted)">Liability &amp; reputation:</tspan> fabricated or off-policy answers</text>
+    <circle cx="452" cy="491.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="504" cy="491.0" r="10.5" style="fill:var(--cyan)"/>
+    <circle cx="556" cy="491.0" r="10.5" style="fill:var(--cyan)"/>
+    <circle cx="608" cy="491.0" r="10.5" style="fill:var(--cyan)"/>
+    <circle cx="660" cy="491.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="720" cy="491.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="780" cy="491.0" r="10.5" style="fill:var(--good)"/>
+    <circle cx="858" cy="491.0" r="3.8" style="fill:var(--line)"/>
+    <rect x="28" y="524" width="864" height="66" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="545" style="font-size:14.5px">7. Accountability</text>
+    <text x="40" y="563" style="font-family:var(--sans);font-size:12.8px;font-style:italic;fill:var(--ink)">“We can’t audit a past decision.”</text>
+    <text class="t-s" x="40" y="580" style="font-size:12px"><tspan style="font-weight:600;fill:var(--muted)">Regulatory scrutiny:</tspan> examiner asks how a decision was reached</text>
+    <circle cx="452" cy="557.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="504" cy="557.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="556" cy="557.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="608" cy="557.0" r="10.5" style="fill:var(--cyan)"/>
+    <circle cx="660" cy="557.0" r="10.5" style="fill:var(--cyan)"/>
+    <circle cx="720" cy="557.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="780" cy="557.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="858" cy="557.0" r="3.8" style="fill:var(--line)"/>
+    <text class="t-b" x="40" y="611" style="font-size:14.5px">8. Version stability</text>
+    <text x="40" y="629" style="font-family:var(--sans);font-size:12.8px;font-style:italic;fill:var(--ink)">“You will update the model under us.”</text>
+    <text class="t-s" x="40" y="646" style="font-size:12px"><tspan style="font-weight:600;fill:var(--muted)">Lock-in:</tspan> vendor changes behavior, terms, or pricing</text>
+    <circle cx="452" cy="623.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="504" cy="623.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="556" cy="623.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="608" cy="623.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="660" cy="623.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="720" cy="623.0" r="10.5" style="fill:var(--good)"/>
+    <circle cx="780" cy="623.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="858" cy="623.0" r="3.8" style="fill:var(--line)"/>
+    <rect x="28" y="656" width="864" height="66" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="677" style="font-size:14.5px">9. Quality</text>
+    <text x="40" y="695" style="font-family:var(--sans);font-size:12.8px;font-style:italic;fill:var(--ink)">“We have no way to measure it.”</text>
+    <text class="t-s" x="40" y="712" style="font-size:12px"><tspan style="font-weight:600;fill:var(--muted)">Career risk:</tspan> internal champion owns an opaque failure</text>
+    <circle cx="452" cy="689.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="504" cy="689.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="556" cy="689.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="608" cy="689.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="660" cy="689.0" r="3.8" style="fill:var(--line)"/>
+    <circle cx="720" cy="689.0" r="10.5" style="fill:var(--good)"/>
+    <circle cx="780" cy="689.0" r="10.5" style="fill:var(--good)"/>
+    <circle cx="858" cy="689.0" r="3.8" style="fill:var(--line)"/>
+  </svg>
+  <div class="fig-caption">
+    <span>Figure 2a — Nine "black box" concerns mapped to what addresses them. Training-data provenance (3) and Model weights (4) are settled before deployment through vendor terms and self-hosted open weights; the other seven map to engineering control layers A–H. Each column header (A–H) links to its card below.</span>
+  </div>
+</div>
 
-</tr>
-<tr data-layers="C,F,H">
-<td><b>2. Predictability</b></td>
-<td><b>It answers differently every time.</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-req">C</span> <span class="layer-pill lp-chg">F</span> <span class="layer-pill lp-hs">H</span></td>
-<td>Engineering</td>
-<td><b>Reputational harm:</b> inconsistent answers in front of customers</td>
+        <h3 id="sec-2-architecture">The System Around the Model</h3>
+        <p>
+          <em>Figure 2b</em> places those eight control layers around the opaque model. Five checks govern every request inside the data perimeter (<code>A</code>–<code>E</code>), one conditional rule moves high-stakes decisions into code (<code>H</code>), and two change controls evaluate updates and monitor live traffic in a closed loop (<code>F</code>–<code>G</code>).
+        </p>
 
-</tr>
-<tr data-layers="A">
-<td><b>3. Training-Data Provenance</b></td>
-<td><b>We don't know what data it was trained on.</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-req">A</span></td>
-<td>Legal</td>
-<td><b>Liability:</b> IP, licensing, and privacy exposure</td>
-
-</tr>
-<tr data-layers="F">
-<td><b>4. Model Weights</b></td>
-<td><b>We can't look inside the model.</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-chg">F</span> <span class="layer-pill lp-mdl">Open weights</span></td>
-<td>Model-risk and validation teams; security; sovereignty-bound customers</td>
-<td><b>Regulatory scrutiny:</b> independent validation; lock-in</td>
-
-</tr>
-<tr data-layers="A">
-<td><b>5. Data Governance</b></td>
-<td><b>We don't know where our data goes.</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-req">A</span></td>
-<td>Security, privacy office</td>
-<td><b>Confidential data exposure:</b> leaks into training runs or across users</td>
-
-</tr>
-<tr data-layers="B,D,G">
-<td><b>6. Reliability</b></td>
-<td><b>We can't tell when it is wrong.</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-req">B</span> <span class="layer-pill lp-req">D</span> <span class="layer-pill lp-chg">G</span></td>
-<td>Business owners, operations</td>
-<td><b>Liability and reputational harm:</b> fabricated or off-policy answers</td>
-
-</tr>
-<tr data-layers="D,E">
-<td><b>7. Accountability</b></td>
-<td><b>We can't audit a past decision.</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-req">D</span> <span class="layer-pill lp-req">E</span></td>
-<td>Compliance, internal audit</td>
-<td><b>Regulatory scrutiny:</b> an examiner asks how a decision was reached (Table 2)</td>
-
-</tr>
-<tr data-layers="F">
-<td><b>8. Version Stability</b></td>
-<td><b>You will update the model under us.</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-chg">F</span></td>
-<td>Engineering, platform owners</td>
-<td><b>Lock-in:</b> vendor changes behavior, terms, or pricing</td>
-
-</tr>
-<tr data-layers="F">
-<td><b>9. Quality</b></td>
-<td><b>We have no way to measure it.</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-chg">F</span></td>
-<td>Executive sponsor</td>
-<td><b>Career risk:</b> the internal champion owns an opaque failure</td>
-
-</tr>
-</tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="diagram-frame" id="fig-q1">
-  <svg viewBox="0 0 920 668" role="img" aria-label="The model stays opaque; trust comes from checks around it. Inside the customer's data perimeter (A), a request goes through edge input screening, has passages from customer sources retrieved and added to the prompt (B), is answered by the opaque model, has the answer and its quotes checked in code (C), decided in code when the decision is high-stakes (H), and routed by risk (D), with every step logged (E). Evaluation and pinning gate every change (F), and staged rollout with live monitoring sets how much is automated (G)">
+<div class="diagram-frame" id="fig-q1">
+  <svg viewBox="0 0 920 728" role="img" aria-label="Architecture of a checkable system around an opaque LLM. An incoming request enters across the customer data perimeter (A: zero-training, residency, CMEK, IAM boundary) into input screening (A), then grounding in ACL-filtered customer sources (B), then the opaque model which drafts an answer with verbatim quotes, then output checking in code (C, with a refuse or escalate exit when sources are missing or checks fail), then conditional high-stakes policy decisions in code (H), and risk-based routing (D), which sends low-risk cases to an answer with citations and escalates uncertain cases and all denials to a named human reviewer. Every step logs into one replayable trace (E). Traces feed staged rollout and live monitoring with a kill switch (G), and offline evaluation and version pinning (F) gate every prompt, retrieval, model, or rule change.">
   <defs>
     <marker id="arr-q1l-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--ink)"/>
+    </marker>
+    <marker id="arr-q1l-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--muted)"/>
+    </marker>
+    <marker id="arr-q1l-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--cyan)"/>
     </marker>
     <marker id="arr-q1l-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--good)"/>
     </marker>
   </defs>
 
-    <rect x="14" y="14" width="892" height="640" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.75"/>
-    <text class="zl" x="34" y="42">THE MODEL STAYS OPAQUE · TRUST COMES FROM CHECKS AROUND IT</text>
+    <rect x="14" y="14" width="892" height="700" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.75"/>
+    <text class="zl" x="34" y="40">THE MODEL STAYS OPAQUE · TRUST COMES FROM CONTROLS AROUND IT</text>
 
-    <!-- A: data perimeter + edge input screening -->
-    <g class="fig2-node" data-layer="A">
-      <rect x="34" y="58" width="852" height="434" rx="12" style="fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-dasharray:7 5"/>
-      <text class="t-m-c" x="50" y="84">A · DATA PERIMETER</text>
-      <rect class="node-card" x="220" y="116" width="380" height="42" rx="9"/>
-      <text class="t-b t-c" x="410" y="142">Screen input (PII, injection)</text>
-    </g>
+    <!-- External request entering across the perimeter -->
+    <rect class="node-dim" x="385" y="50" width="160" height="26" rx="13"/>
+    <text class="t-s t-c" x="465" y="68" style="font-size:13px;font-weight:600;fill:var(--ink)">Incoming request</text>
+    <line class="flow" x1="465" y1="76" x2="465" y2="119" marker-end="url(#arr-q1l-ink)"/>
 
-    <!-- Request path, in order -->
-    <rect class="node-dim" x="350" y="70" width="120" height="26" rx="13"/>
-    <text class="t-s t-c" x="410" y="88">request</text>
-    <line class="flow" x1="410" y1="96" x2="410" y2="112" marker-end="url(#arr-q1l-ink)"/>
-    <line class="flow" x1="410" y1="158" x2="410" y2="174" marker-end="url(#arr-q1l-ink)"/>
+    <!-- A: data perimeter boundary -->
+    <rect x="34" y="92" width="852" height="448" rx="12" style="fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-dasharray:7 5"/>
+    <text class="t-m-c" x="48" y="114">A · DATA PERIMETER</text>
+    <text class="t-s" x="48" y="132" style="font-size:11.5px">zero-training · residency</text>
+    <text class="t-s" x="48" y="147" style="font-size:11.5px">CMEK · IAM boundary</text>
 
-    <g class="fig2-node" data-layer="B">
-      <rect class="node-cyan" x="220" y="178" width="380" height="42" rx="9"/>
-      <text class="t-b t-c" x="410" y="204">B · Ground in customer sources</text>
-    </g>
-    <line class="flow" x1="410" y1="220" x2="410" y2="236" marker-end="url(#arr-q1l-ink)"/>
-    <text class="t-s" x="424" y="233" style="font-size:12.5px">passages go into the prompt</text>
+    <!-- Spine: A screen input -->
+    <rect class="node-cyan" x="288" y="124" width="354" height="46" rx="9"/>
+    <text class="t-b t-c" x="465" y="144" style="font-size:15px">A · Screen input</text>
+    <text class="t-s t-c" x="465" y="162" style="font-size:12px">filter PII, off-topic asks, and prompt injection</text>
+    <line class="flow" x1="465" y1="170" x2="465" y2="188" marker-end="url(#arr-q1l-ink)"/>
 
-    <g class="fig2-node" data-layer="Open weights">
-      <rect class="node-violet" x="220" y="240" width="380" height="42" rx="9" style="stroke-dasharray:6 4"/>
-      <text class="t-b t-c" x="410" y="266">Model (opaque)</text>
-    </g>
-    <line class="flow" x1="410" y1="282" x2="410" y2="298" marker-end="url(#arr-q1l-ink)"/>
-    <text class="t-s" x="424" y="295" style="font-size:12.5px">draft answer with quotes</text>
+    <!-- Left: Customer sources feeding B -->
+    <rect class="node-card" x="48" y="192" width="180" height="48" rx="9"/>
+    <text class="t-b t-c" x="138" y="213" style="font-size:13.5px">Customer sources</text>
+    <text class="t-s t-c" x="138" y="230" style="font-size:11.5px">ACL-filtered documents</text>
+    <line class="flow" x1="228" y1="216" x2="283" y2="216" marker-end="url(#arr-q1l-ink)"/>
+    <text class="t-s t-c" x="256" y="208" style="font-size:11px">passages</text>
 
-    <g class="fig2-node" data-layer="C">
-      <rect class="node-cyan" x="220" y="302" width="380" height="42" rx="9"/>
-      <text class="t-b t-c" x="410" y="328">C · Check outputs in code</text>
-    </g>
-    <line class="flow" x1="410" y1="344" x2="410" y2="360" marker-end="url(#arr-q1l-ink)"/>
+    <!-- Spine: B Ground -->
+    <rect class="node-cyan" x="288" y="192" width="354" height="48" rx="9"/>
+    <text class="t-b t-c" x="465" y="213" style="font-size:15px">B · Ground in customer sources</text>
+    <text class="t-s t-c" x="465" y="231" style="font-size:12px">retrieve passages with URIs, or return "not found"</text>
+    <line class="flow" x1="465" y1="240" x2="465" y2="262" marker-end="url(#arr-q1l-ink)"/>
+    <text class="t-s" x="476" y="255" style="font-size:11.5px">passages placed in prompt</text>
 
-    <g class="fig2-node" data-layer="H">
-      <rect class="node-amber" x="220" y="364" width="380" height="42" rx="9"/>
-      <text class="t-b t-c" x="410" y="390">H · Decide in code (high-stakes)</text>
-    </g>
-    <line class="flow" x1="410" y1="406" x2="410" y2="422" marker-end="url(#arr-q1l-ink)"/>
+    <!-- Spine: Opaque model -->
+    <rect class="node-violet" x="288" y="266" width="354" height="46" rx="9" style="stroke-dasharray:6 4"/>
+    <text class="t-b t-c" x="465" y="286" style="font-size:15px">Model (opaque)</text>
+    <text class="t-s t-c" x="465" y="304" style="font-size:12px">internals stay hidden · drafts answer with quotes</text>
+    <line class="flow" x1="465" y1="312" x2="465" y2="334" marker-end="url(#arr-q1l-ink)"/>
+    <text class="t-s" x="476" y="327" style="font-size:11.5px">draft answer + verbatim quotes</text>
 
-    <g class="fig2-node" data-layer="D">
-      <rect class="node-cyan" x="220" y="426" width="380" height="42" rx="9"/>
-      <text class="t-b t-c" x="410" y="452">D · Route by risk</text>
-    </g>
+    <!-- Left: Fail/refuse exit from C -->
+    <rect class="node-card" x="48" y="338" width="180" height="48" rx="9" style="stroke-dasharray:5 3"/>
+    <text class="t-b t-c" x="138" y="359" style="font-size:13.5px">Refuse or escalate</text>
+    <text class="t-s t-c" x="138" y="376" style="font-size:11.5px">unverified quote or rule fail</text>
+    <line class="flow-d" x1="288" y1="362" x2="233" y2="362" marker-end="url(#arr-q1l-muted)"/>
+    <text class="t-s t-c" x="260" y="354" style="font-size:11px">fail</text>
 
-    <!-- E: logs alongside every step -->
-    <g class="fig2-node" data-layer="E">
-      <rect class="node-cyan" x="640" y="116" width="226" height="352" rx="9"/>
-      <text class="t-b t-c" x="753" y="287">E · Log every step</text>
-      <text class="t-s t-c" x="753" y="311">replayable months later</text>
-    </g>
+    <!-- Spine: C Check outputs in code -->
+    <rect class="node-cyan" x="288" y="338" width="354" height="48" rx="9"/>
+    <text class="t-b t-c" x="465" y="359" style="font-size:15px">C · Check outputs in code</text>
+    <text class="t-s t-c" x="465" y="377" style="font-size:12px">verify quotes against sources, schema, and rules</text>
+    <line class="flow" x1="465" y1="386" x2="465" y2="404" marker-end="url(#arr-q1l-ink)"/>
 
-    <!-- Output -->
-    <line class="flow" x1="410" y1="468" x2="410" y2="508" marker-end="url(#arr-q1l-ink)"/>
-    <rect class="node-card" x="220" y="512" width="380" height="42" rx="9"/>
-    <text class="t-b t-c" x="410" y="538">Answer with citations</text>
+    <!-- Spine: H Decide in code (conditional high-stakes) -->
+    <rect class="node-amber" x="288" y="408" width="354" height="48" rx="9" style="stroke-dasharray:6 3"/>
+    <text class="t-b t-c" x="465" y="429" style="font-size:15px">H · Decide in code (high-stakes)</text>
+    <text class="t-s t-c" x="465" y="447" style="font-size:12px">conditional · pinned policy rule runs on verified facts</text>
+    <line class="flow" x1="465" y1="456" x2="465" y2="474" marker-end="url(#arr-q1l-ink)"/>
+
+    <!-- Left: Named human reviewer branch from D -->
+    <rect class="node-card" x="48" y="472" width="180" height="58" rx="9" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b t-c" x="138" y="492" style="font-size:13.5px">Named human reviewer</text>
+    <text class="t-s t-c" x="138" y="508" style="font-size:11.5px">uncertain cases &amp; denials</text>
+    <text class="t-s t-c" x="138" y="523" style="font-size:11px">owns sign-off on record</text>
+    <line class="flow" x1="288" y1="501" x2="233" y2="501" marker-end="url(#arr-q1l-ink)"/>
+    <text class="t-s t-c" x="260" y="493" style="font-size:11px">review</text>
+
+    <!-- Spine: D Route by risk -->
+    <rect class="node-cyan" x="288" y="478" width="354" height="48" rx="9"/>
+    <text class="t-b t-c" x="465" y="499" style="font-size:15px">D · Route by risk</text>
+    <text class="t-s t-c" x="465" y="517" style="font-size:12px">calibrated signals split auto-answer vs. review</text>
+
+    <!-- Dashed taps from every spine step into E -->
+    <line x1="642" y1="147" x2="680" y2="147" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1l-cyan)"/>
+    <line x1="642" y1="216" x2="680" y2="216" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1l-cyan)"/>
+    <line x1="642" y1="289" x2="680" y2="289" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1l-cyan)"/>
+    <line x1="642" y1="362" x2="680" y2="362" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1l-cyan)"/>
+    <line x1="642" y1="432" x2="680" y2="432" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1l-cyan)"/>
+    <line x1="642" y1="502" x2="680" y2="502" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1l-cyan)"/>
+
+    <!-- Right rail: E Log every step -->
+    <rect class="node-cyan" x="684" y="124" width="186" height="402" rx="9"/>
+    <text class="t-b t-c" x="777" y="238" style="font-size:15px">E · Log every step</text>
+    <text class="t-s t-c" x="777" y="258" style="font-size:12px">one trace ID per request</text>
+    <line x1="706" y1="274" x2="848" y2="274" style="stroke:var(--cyan);stroke-width:1;opacity:0.45"/>
+    <text class="t-s t-c" x="777" y="296" style="font-size:12px">input &amp; screening</text>
+    <text class="t-s t-c" x="777" y="316" style="font-size:12px">retrieved passages</text>
+    <text class="t-s t-c" x="777" y="336" style="font-size:12px">prompt &amp; model version</text>
+    <text class="t-s t-c" x="777" y="356" style="font-size:12px">code &amp; policy results</text>
+    <text class="t-s t-c" x="777" y="376" style="font-size:12px">reviewer sign-offs</text>
+    <text class="t-m-c t-c" x="777" y="404" style="font-size:11px">REPLAYABLE MONTHS LATER</text>
+
+    <!-- Low-risk output exiting perimeter -->
+    <line class="flow" x1="465" y1="526" x2="465" y2="564" marker-end="url(#arr-q1l-ink)"/>
+    <text class="t-s" x="476" y="555" style="font-size:11.5px">low risk</text>
+    <rect class="node-card" x="288" y="568" width="354" height="40" rx="9" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b t-c" x="465" y="593" style="font-size:15px">Answer with citations</text>
+
+    <!-- Closed-loop change-control arrows -->
+    <line class="flow-g" x1="138" y1="638" x2="138" y2="545" marker-end="url(#arr-q1l-good)"/>
+    <text class="t-s" x="148" y="590" style="font-size:11.5px;fill:var(--good);font-weight:600">gates every</text>
+    <text class="t-s" x="148" y="605" style="font-size:11.5px;fill:var(--good);font-weight:600">change</text>
+
+    <line x1="777" y1="526" x2="777" y2="633" style="stroke:var(--good);stroke-width:2.2;stroke-dasharray:6 4" marker-end="url(#arr-q1l-good)"/>
+    <text class="t-s t-e" x="767" y="590" style="font-size:11.5px;fill:var(--good);font-weight:600">traces &amp;</text>
+    <text class="t-s t-e" x="767" y="605" style="font-size:11.5px;fill:var(--good);font-weight:600">overrides</text>
 
     <!-- F and G: controls on every change -->
-    <g class="fig2-node" data-layer="F">
-      <rect class="node-good" x="34" y="578" width="418" height="56" rx="9"/>
-      <text class="t-b t-c" x="243" y="601">F · Evaluate and pin</text>
-      <text class="t-s t-c" x="243" y="622">golden set gates every change</text>
-    </g>
+    <rect class="node-good" x="34" y="638" width="408" height="60" rx="9"/>
+    <text class="t-b t-c" x="238" y="661" style="font-size:15px">F · Evaluate and pin</text>
+    <text class="t-s t-c" x="238" y="682" style="font-size:12px">golden set + pass^k gate prompt, retrieval, or model changes</text>
 
-    <g class="fig2-node" data-layer="G">
-      <rect class="node-good" x="468" y="578" width="418" height="56" rx="9"/>
-      <text class="t-b t-c" x="677" y="601">G · Roll out and monitor</text>
-      <text class="t-s t-c" x="677" y="622">shadow → copilot → live · live scoring · kill switch</text>
-    </g>
+    <line class="flow-g" x1="442" y1="668" x2="473" y2="668" marker-end="url(#arr-q1l-good)"/>
+
+    <rect class="node-good" x="478" y="638" width="408" height="60" rx="9"/>
+    <text class="t-b t-c" x="682" y="661" style="font-size:15px">G · Roll out and monitor</text>
+    <text class="t-s t-c" x="682" y="682" style="font-size:12px">shadow → copilot → live · live scoring · instant kill switch</text>
   </svg>
   <div class="fig-caption">
-    <span>Figure 2 — Five checks on every request (A–E), one rule for high-stakes decisions (H), and two controls on every change (F–G) wrap the opaque model. B precedes the model because grounding begins with retrieval: passages from the customer's documents are placed in the prompt before the model answers, and C then checks the model's quotes against them.</span>
+    <span>Figure 2b — Five per-request checks (A–E), one conditional rule for high-stakes decisions (H), and two change controls (F–G) wrap the opaque model in a closed loop. Layer B precedes the model because retrieval places customer passages in the prompt first, and layer C then checks the model's quotes against those passages.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Opaque model</span>
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Checks on every request</span>
@@ -1855,95 +1981,103 @@
   </div>
 </div>
 
+        <h3 id="sec-2-layers">The Eight Control Layers in Detail</h3>
         <p>
-          <strong>The eight layers.</strong> Each card names the concerns from <em>Table 1</em> it answers, what the customer receives as evidence, and the Google Cloud products behind it.
+          Each card names the concerns from <em>Figure 2a</em> it answers, the checkable evidence the customer receives, and the Google Cloud services behind it.
         </p>
+        <div class="q-group-title">Checks on Every Request (A–E)</div>
 
         <div class="layer-cards">
 <div class="layer-card" id="layer-a">
-<p class="lc-eyebrow">Answers 3 Training-Data Provenance, 5 Data Governance</p>
+<p class="lc-eyebrow">Answers 5 Data Governance</p>
 <h3>A · Data perimeter</h3>
-<p class="lc-summary">Keep customer data inside enforceable boundaries, and screen every request at the edge.</p>
-<div class="t-fix-row"><b>Customer gets:</b> zero-training terms, residency region, key ownership, and input-screening results; model card, data statements, and certifications</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://docs.cloud.google.com/vpc-service-controls/docs/overview" rel="noopener" target="_blank">VPC Service Controls</a>, customer-managed encryption keys (CMEK, in <a href="https://docs.cloud.google.com/kms/docs/cmek" rel="noopener" target="_blank">Cloud KMS</a>), <a href="https://docs.cloud.google.com/iam/docs/principal-access-boundary-policies" rel="noopener" target="_blank">IAM Principal Access Boundaries (PAB)</a>, and <a href="https://docs.cloud.google.com/run/docs/securing/agent-gateway-cloud-run" rel="noopener" target="_blank">Agent Gateway</a> with <a href="https://docs.cloud.google.com/model-armor/overview" rel="noopener" target="_blank">Model Armor</a> + <a href="https://docs.cloud.google.com/sensitive-data-protection/docs" rel="noopener" target="_blank">Sensitive Data Protection (Cloud SDP)</a> (full wiring in <a href="ep01_securing_agent_to_database.html#part-09">Episode 01</a>); published model cards</div>
-<p class="lc-details"><strong>Boundaries.</strong> Contractual zero-training on customer data, regional residency, VPC perimeters, CMEK, and explicit retention bounds.</p>
-<p class="lc-details"><strong>Model documentation.</strong> For training-data questions, provide the model card, data statements (source categories, knowledge cut-off, filtering), licensing terms, and IP indemnification.</p>
-<p class="lc-details"><strong>Input screening.</strong> Screen every request at the boundary for PII, toxicity, off-topic asks, and prompt injection. Screening lowers attack volume; the boundary that holds is the code check in <code>C · Check outputs in code</code> and the data-access rules of <a href="ep01_securing_agent_to_database.html#part-05">Episode 01</a>.</p>
+<p class="lc-summary">Customer data stays inside enforceable boundaries, and every request is screened at the edge.</p>
+<div class="t-fix-row"><b>Customer gets:</b> zero-training terms, residency region, CMEK ownership, and input-screening logs</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://docs.cloud.google.com/vpc-service-controls/docs/overview" rel="noopener" target="_blank">VPC Service Controls</a>, customer-managed encryption keys (CMEK, in <a href="https://docs.cloud.google.com/kms/docs/cmek" rel="noopener" target="_blank">Cloud KMS</a>), <a href="https://docs.cloud.google.com/iam/docs/principal-access-boundary-policies" rel="noopener" target="_blank">IAM Principal Access Boundaries (PAB)</a>, <a href="https://docs.cloud.google.com/assured-workloads/docs/overview" rel="noopener" target="_blank">Assured Workloads</a>, and <a href="https://docs.cloud.google.com/run/docs/securing/agent-gateway-cloud-run" rel="noopener" target="_blank">Agent Gateway</a> with <a href="https://docs.cloud.google.com/model-armor/overview" rel="noopener" target="_blank">Model Armor</a> + <a href="https://docs.cloud.google.com/sensitive-data-protection/docs" rel="noopener" target="_blank">Sensitive Data Protection (Cloud SDP)</a> (full wiring in <a href="ep01_securing_agent_to_database.html#part-09">Episode 01</a>)</div>
+<p class="lc-details"><strong>Perimeter.</strong> Contractual zero-training, regional residency, and customer-managed keys keep prompts and outputs inside the customer's boundary.</p>
+<p class="lc-details"><strong>Edge screening.</strong> Every request is screened for PII, off-topic asks, and prompt injection before reaching the model. Screening lowers attack volume; hard enforcement lives in code checks (<code>C</code>) and caller data-access rules (<a href="ep01_securing_agent_to_database.html#part-05">Episode 01</a>).</p>
 </div>
 <div class="layer-card" id="layer-b">
 <p class="lc-eyebrow">Answers 1 Explainability, 6 Reliability</p>
 <h3>B · Ground in customer sources</h3>
-<p class="lc-summary">Every answer cites the customer's own documents, or says it found nothing.</p>
-<div class="t-fix-row"><b>Customer gets:</b> verbatim source quotes with links; an explicit "not found in your documents" when evidence is missing</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview" rel="noopener" target="_blank">Agent Search</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/rag-overview" rel="noopener" target="_blank">RAG Engine</a>, or <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview" rel="noopener" target="_blank">Agent Retrieval / Vector Search</a> (Agent Platform); or in-place <a href="https://docs.cloud.google.com/bigquery/docs/vector-search-intro" rel="noopener" target="_blank">BigQuery</a> / <a href="https://docs.cloud.google.com/alloydb/docs/ai/work-with-embeddings" rel="noopener" target="_blank">AlloyDB</a> vector search, returning verifiable source URIs for clickable citations</div>
-<p class="lc-details">Pair retrieval with clickable inline citations linked to the customer's own documents, return structured JSON (<code>verbatim_quote</code>, <code>sources</code>, <code>assumptions</code>, <code>answer</code>), and return an explicit <em>"not found in your documents"</em> response whenever evidence is absent. Retrieval runs under the caller's verified identity, so citations never expose documents the caller cannot open (<a href="ep01_securing_agent_to_database.html#part-06">Episode 01</a>).</p>
-<p class="lc-details"><strong>Choosing a grounding backend.</strong> Picking between Agent Search, BigQuery / AlloyDB vector search, Agent Retrieval, and RAG Engine depends on data residency, latency, and chunking needs; <a href="ep03_q4_modern_rag_pairings.html">Question 04</a> covers retrieval and citation design in depth.</p>
+<p class="lc-summary">Every answer cites the customer's own documents, or returns an explicit "not found."</p>
+<div class="t-fix-row"><b>Customer gets:</b> verbatim source quotes with clickable links, or "not found in your documents" when evidence is missing</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview" rel="noopener" target="_blank">Agent Search</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/rag-overview" rel="noopener" target="_blank">RAG Engine</a>, or <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview" rel="noopener" target="_blank">Agent Retrieval / Vector Search</a> (Agent Platform); or in-place <a href="https://docs.cloud.google.com/bigquery/docs/vector-search-intro" rel="noopener" target="_blank">BigQuery</a> / <a href="https://docs.cloud.google.com/alloydb/docs/ai/work-with-embeddings" rel="noopener" target="_blank">AlloyDB</a> vector search returning verifiable source URIs</div>
+<p class="lc-details">Retrieval runs under the caller's verified identity, so citations surface only documents the caller can access (<a href="ep01_securing_agent_to_database.html#part-06">Episode 01</a>). The model receives those passages and returns structured fields (<code>verbatim_quote</code>, <code>sources</code>, <code>assumptions</code>, <code>answer</code>), or returns <em>"not found in your documents"</em> when evidence is absent. <a href="ep03_q4_modern_rag_pairings.html">Question 04</a> covers choosing a grounding backend and citation design in depth.</p>
 </div>
 <div class="layer-card" id="layer-c">
-<p class="lc-eyebrow">Answers 1 Explainability, 2 Predictability</p>
+<p class="lc-eyebrow">Answers 1 Explainability, 2 Predictability, 6 Reliability</p>
 <h3>C · Check outputs in code</h3>
-<p class="lc-summary">Code verifies every claim and applies the business rules, so the model never has the last word.</p>
-<div class="t-fix-row"><b>Customer gets:</b> quote-verification results, rule checks, and schema validation</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> two kinds of checks. <em>Managed screening of the reply:</em> <a href="https://docs.cloud.google.com/model-armor/overview" rel="noopener" target="_blank">Model Armor</a> reply screening and <a href="https://docs.cloud.google.com/sensitive-data-protection/docs" rel="noopener" target="_blank">Cloud SDP</a> de-identification at <a href="https://docs.cloud.google.com/run/docs/securing/agent-gateway-cloud-run" rel="noopener" target="_blank">Agent Gateway</a>, with tool-call authorization through <a href="https://docs.cloud.google.com/agent-registry/overview" rel="noopener" target="_blank">Agent Registry</a> (catalog), Agent Gateway IAM, and Identity-Aware Proxy (IAP). <em>The customer's own code:</em> a service that verifies quotes and enforces structured output schemas and deterministic rules. It can run on any compute platform, such as <a href="https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run" rel="noopener" target="_blank">Cloud Run</a>.</div>
-<p class="lc-details"><strong>Verify in code.</strong> Server code checks that cited passages genuinely support each claim, screens outputs for PII and off-policy content, and enforces permissions, dollar caps, and business rules (<a href="https://www.anthropic.com/research/building-effective-agents" rel="noopener" target="_blank">Anthropic, Dec 2024</a>).</p>
-<p class="lc-details"><strong>Repeatability.</strong> Constrain outputs where repeatability matters (structured output schemas, enumerated values, and a pinned thinking level) while keeping sampling parameters at the defaults current reasoning models are tuned for (<a href="https://ai.google.dev/gemini-api/docs/gemini-3" rel="noopener" target="_blank">Gemini 3 guide, 2026</a>). No decoding setting makes a hosted model repeatable: even greedy decoding on shared inference servers varies with the batch a request lands in (in one study, 1,000 identical requests to an open-weight model produced 80 distinct outputs; <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/" rel="noopener" target="_blank">He et al., Sep 2025</a>). Promise measured consistency (<code>pass^k</code>), and put calculations, thresholds, and final decisions in code.</p>
+<p class="lc-summary">Deterministic code verifies every quote, schema, and business rule before an answer leaves the system.</p>
+<div class="t-fix-row"><b>Customer gets:</b> quote-verification status, schema validation, and rule-check results</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> managed reply screening via <a href="https://docs.cloud.google.com/model-armor/overview" rel="noopener" target="_blank">Model Armor</a> and <a href="https://docs.cloud.google.com/sensitive-data-protection/docs" rel="noopener" target="_blank">Cloud SDP</a> at <a href="https://docs.cloud.google.com/run/docs/securing/agent-gateway-cloud-run" rel="noopener" target="_blank">Agent Gateway</a>, paired with a customer verification service (quotes, schemas, rules) on any compute platform such as <a href="https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run" rel="noopener" target="_blank">Cloud Run</a></div>
+<p class="lc-details"><strong>Verify in code.</strong> Server code verifies that each cited passage supports its claim, validates the output schema, screens the reply for PII and policy violations, and enforces deterministic business rules (<a href="https://www.anthropic.com/research/building-effective-agents" rel="noopener" target="_blank">Anthropic, Dec 2024</a>). Failed checks block or escalate the reply.</p>
+<p class="lc-details"><strong>Repeatability.</strong> Structured schemas, enumerated values, and a pinned thinking level narrow output variation, while sampling parameters stay at the defaults reasoning models are tuned for (<a href="https://ai.google.dev/gemini-api/docs/gemini-3" rel="noopener" target="_blank">Gemini 3 guide, 2026</a>). On shared inference servers, even greedy decoding varies with batching: in one study, 1,000 identical requests to an open-weight model produced 80 distinct outputs (<a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/" rel="noopener" target="_blank">He et al., Sep 2025</a>). Consistency is therefore measured with <code>pass^k</code>, while calculations and thresholds run in code.</p>
 </div>
 <div class="layer-card" id="layer-d">
 <p class="lc-eyebrow">Answers 6 Reliability, 7 Accountability</p>
 <h3>D · Route by risk</h3>
-<p class="lc-summary">Low-risk cases run automatically; uncertain or high-impact ones go to a named reviewer.</p>
-<div class="t-fix-row"><b>Customer gets:</b> named reviewer sign-off; the routing threshold and its measured precision</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> the customer's review queue (<a href="https://docs.cloud.google.com/pubsub/docs/overview" rel="noopener" target="_blank">Pub/Sub</a> or <a href="https://docs.cloud.google.com/workflows/docs/overview" rel="noopener" target="_blank">Workflows</a> + <a href="https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run" rel="noopener" target="_blank">Cloud Run</a>), with sign-offs stored in <a href="https://docs.cloud.google.com/sql/docs/introduction" rel="noopener" target="_blank">Cloud SQL</a> or <a href="https://cloud.google.com/products/firestore" rel="noopener" target="_blank">Firestore</a></div>
-<p class="lc-details"><strong>Route by error cost.</strong> Automate low-risk tasks, and route uncertain or high-impact cases, with dry-run previews, to named human reviewers with clear sign-off ownership (RACI: responsible, accountable, consulted, informed).</p>
-<p class="lc-details"><strong>Calibrate the signal.</strong> A model's self-reported confidence ("I am 95% sure") tends to be overconfident (<a href="https://arxiv.org/abs/2306.13063" rel="noopener" target="_blank">Xiong et al., ICLR 2024</a>), so route on evidence the system can check: whether every cited quote was found in the source, whether every rule criterion resolved, agreement across <code>k</code> independent samples (<a href="https://arxiv.org/abs/2203.11171" rel="noopener" target="_blank">Wang et al., ICLR 2023</a>), and token log-probabilities where the API exposes them. Tune the routing threshold on the golden set to hit a target precision for auto-approved cases (for example, at least 99% agreement with labels from subject-matter experts (SMEs)), and send everything below it to review.</p>
-<p class="lc-details"><strong>Prevent rubber-stamping.</strong> Show reviewers the evidence before the model's recommendation, track each reviewer's override rate, and occasionally insert known-bad cases to confirm reviews are real (<a href="ep01_securing_agent_to_database.html#residual-risk">Episode 01</a> lists approval fatigue as a residual risk).</p>
+<p class="lc-summary">Low-risk cases run automatically; uncertain or high-impact cases route to a named human reviewer.</p>
+<div class="t-fix-row"><b>Customer gets:</b> named reviewer sign-off; calibrated routing threshold and its measured precision</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> a customer review queue (for example, <a href="https://docs.cloud.google.com/pubsub/docs/overview" rel="noopener" target="_blank">Pub/Sub</a> or <a href="https://docs.cloud.google.com/workflows/docs/overview" rel="noopener" target="_blank">Workflows</a> + <a href="https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run" rel="noopener" target="_blank">Cloud Run</a>) with sign-offs stored in a database such as <a href="https://docs.cloud.google.com/sql/docs/introduction" rel="noopener" target="_blank">Cloud SQL</a> or <a href="https://cloud.google.com/products/firestore" rel="noopener" target="_blank">Firestore</a></div>
+<p class="lc-details"><strong>Route on checkable signals.</strong> A model's self-reported confidence ("95% sure") tends to be overconfident (<a href="https://arxiv.org/abs/2306.13063" rel="noopener" target="_blank">Xiong et al., ICLR 2024</a>), so routing relies on verifiable evidence: every cited quote matched in its source, every rule criterion resolved, and agreement across <code>k</code> samples (<a href="https://arxiv.org/abs/2203.11171" rel="noopener" target="_blank">Wang et al., ICLR 2023</a>). The threshold is calibrated on the golden set to a target auto-approval precision, and every case below it goes to a named reviewer.</p>
+<p class="lc-details"><strong>Prevent rubber-stamping.</strong> Reviewers inspect the verified evidence before seeing any model recommendation. Tracking override rates per reviewer and inserting occasional known-bad cases verifies that human review stays active (<a href="ep01_securing_agent_to_database.html#residual-risk">Episode 01</a> flags approval fatigue as a residual risk).</p>
 </div>
 <div class="layer-card" id="layer-e">
 <p class="lc-eyebrow">Answers 7 Accountability</p>
 <h3>E · Log every step</h3>
-<p class="lc-summary">Every input, source, model version, check, and sign-off is recorded, so any decision can be replayed.</p>
-<div class="t-fix-row"><b>Customer gets:</b> a trace ID that replays any decision</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://docs.cloud.google.com/logging/docs/overview" rel="noopener" target="_blank">Cloud Logging</a>, <a href="https://docs.cloud.google.com/trace/docs/overview" rel="noopener" target="_blank">Cloud Trace</a>, <a href="https://docs.cloud.google.com/logging/docs/audit" rel="noopener" target="_blank">Data Access audit logs</a> (<code>DATA_READ</code>, <code>DATA_WRITE</code>) in a BigQuery sink configured for 400-day+ retention joined on one trace ID, and <a href="https://docs.cloud.google.com/security-command-center/docs/security-command-center-overview" rel="noopener" target="_blank">Security Command Center (SCC)</a> (full wiring in <a href="ep01_securing_agent_to_database.html#part-13">Episode 01</a>)</div>
-<p class="lc-details"><strong>What to log.</strong> A step is one action the system takes for a request: screening the input, retrieving passages, calling the model, calling a tool, running a code check, routing the case, or recording a reviewer's sign-off. Each step is logged with what went in and what came out: the input, the retrieved chunks, the prompt version, the pinned model version, the output, each check result, and reviewer feedback. PII is redacted or tokenized before it is written to the log (<a href="ep01_securing_agent_to_database.html#part-09">Episode 01</a>). The per-step trace covers every tool call, so any decision can be reconstructed months later, and the same data feeds live drift and quality dashboards for operators.</p>
-<p class="lc-details"><strong>Model thinking.</strong> The thought summary returned with each model call is logged with that call as supporting evidence for debugging. The audit trail rests on the verified quotes, the rules that ran, and the sign-offs.</p>
-<p class="lc-details"><strong>Provider errors.</strong> Treat provider errors as part of observability: isolate HTTP 429 and timeout faults into retry queues with backoff, and record each retry in the trace so a reconstructed run shows which calls failed and why.</p>
+<p class="lc-summary">Every step of a request is recorded under one trace ID, so any decision can be replayed months later.</p>
+<div class="t-fix-row"><b>Customer gets:</b> a trace ID that replays every input, source, check, and sign-off</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://docs.cloud.google.com/logging/docs/overview" rel="noopener" target="_blank">Cloud Logging</a>, <a href="https://docs.cloud.google.com/trace/docs/overview" rel="noopener" target="_blank">Cloud Trace</a>, <a href="https://docs.cloud.google.com/logging/docs/audit" rel="noopener" target="_blank">Data Access audit logs</a> (<code>DATA_READ</code>, <code>DATA_WRITE</code>) in a long-retention BigQuery sink (for example, 400+ days) joined on one trace ID, and <a href="https://docs.cloud.google.com/security-command-center/docs/security-command-center-overview" rel="noopener" target="_blank">Security Command Center (SCC)</a>; full wiring in <a href="ep01_securing_agent_to_database.html#part-13">Episode 01</a></div>
+<p class="lc-details"><strong>One trace per request.</strong> Each step—input screening, retrieval, model call, tool call, code check, routing, and reviewer sign-off—logs its inputs, outputs, retrieved passages, prompt version, and pinned model version. PII is redacted or tokenized before write (<a href="ep01_securing_agent_to_database.html#part-09">Episode 01</a>), keeping the full decision replayable months later.</p>
+<p class="lc-details"><strong>Model thinking.</strong> Each model call's thought summary is logged alongside it for debugging, while the audit trail rests on verified quotes, executed rules, and human sign-offs.</p>
 </div>
+</div>
+        <div class="q-group-title gt-chg">Controls on Every Change (F–G)</div>
+        <div class="layer-cards">
 <div class="layer-card lc-chg" id="layer-f">
-<p class="lc-eyebrow">Answers 2 Predictability, 4 Model Weights (pinning &amp; inspection), 8 Version Stability, 9 Quality</p>
+<p class="lc-eyebrow">Answers 2 Predictability, 8 Version Stability, 9 Quality</p>
 <h3>F · Evaluate and pin</h3>
 <p class="lc-summary">A golden set built with domain experts gates every change, and the model version moves only when it passes.</p>
-<div class="t-fix-row"><b>Customer gets:</b> golden-set results, <code>pass^k</code> consistency (a case passes only if all <code>k</code> runs succeed; <a href="https://arxiv.org/abs/2406.12045" rel="noopener" target="_blank">Yao et al., ICLR 2025</a>), and failure slices; a pinned model ID and regression report before each cutover</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://adk.dev/evaluate/" rel="noopener" target="_blank">ADK Eval</a> or the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview" rel="noopener" target="_blank">Gemini Enterprise Agent Platform</a> evaluation service; pinned model version IDs; evaluation pipeline in CI</div>
-<p class="lc-details"><strong>Golden set.</strong> Co-create a <strong>golden set</strong> of real historical cases with the customer's domain specialists, sizing it to the workflow's risk and edge-case coverage; track accuracy, groundedness, hallucination rate, refusal rate, latency, and cost; rerun the set like a regression suite on every prompt, retrieval, or model change; and share the failure breakdown openly. <a href="ep02_designing_agentic_systems.html">Episode 02</a> reports <code>pass@k</code> ("at least one win in <code>k</code> tries": run a task <code>k</code> times and count it solved if any attempt passes—useful for coding with unit-test retries), whereas <code>pass^k</code> suits customer-facing consistency claims. Where an LLM judge scores a metric, first measure the judge's agreement with SME labels on a held-out slice; the judge scores offline evaluation only, while request-time verdicts come from code (<code>C · Check outputs in code</code>), as in <a href="ep02_designing_agentic_systems.html">Episode 02</a>'s Verifier.</p>
-<p class="lc-details"><strong>Pin versions.</strong> Upgrade only when the customer's golden set passes. Pinning is temporary: providers retire API model versions on a published schedule, so maintain a migration calendar and run each successor through the customer's golden set before cutover. Self-hosted open weights remove forced retirement altogether.</p>
-<p class="lc-details"><strong>Training caution.</strong> If you fine-tune or run reinforcement learning, keep the reasoning trace out of the reward signal so it stays useful for monitoring (<a href="https://arxiv.org/abs/2503.11926" rel="noopener" target="_blank">Baker et al., Mar 2025</a>).</p>
+<div class="t-fix-row"><b>Customer gets:</b> golden-set scores, <code>pass^k</code> consistency (<a href="https://arxiv.org/abs/2406.12045" rel="noopener" target="_blank">Yao et al., ICLR 2025</a>), failure slices, and a pinned model ID with regression results before each cutover</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://adk.dev/evaluate/" rel="noopener" target="_blank">ADK Eval</a> or the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview" rel="noopener" target="_blank">Gemini Enterprise Agent Platform</a> evaluation service; pinned model version IDs; CI evaluation pipeline</div>
+<p class="lc-details"><strong>Golden set.</strong> Domain specialists label a regression suite of real historical cases measuring accuracy, groundedness, hallucination, refusal, latency, and cost. Every prompt, retrieval, or model change reruns this set before shipping, with failure slices shared openly. Any LLM judge used for offline scoring is first calibrated against specialist labels, while request-time checks stay in code (<code>C</code>).</p>
+<p class="lc-details"><strong>Version pinning.</strong> Model versions stay pinned until a successor clears the golden set on a migration schedule ahead of provider retirement; self-hosted open weights remove forced retirements altogether.</p>
 </div>
 <div class="layer-card lc-chg" id="layer-g">
-<p class="lc-eyebrow">Answers 6 Reliability</p>
+<p class="lc-eyebrow">Answers 6 Reliability, 9 Quality</p>
 <h3>G · Roll out and monitor</h3>
-<p class="lc-summary">Shadow mode first, automation only when the numbers clear the bar, then live monitoring with automatic demotion and a kill switch.</p>
-<div class="t-fix-row"><b>Customer gets:</b> shadow-mode comparison results; live quality scores; demotion rules and a kill switch</div>
-<div class="t-fix-row gcp"><b>On Google Cloud:</b> shadow-mode traffic logged to <a href="https://docs.cloud.google.com/bigquery/docs/introduction" rel="noopener" target="_blank">BigQuery</a> for comparison against human decisions, plus <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview" rel="noopener" target="_blank">Agent Platform Online Monitoring</a> for live production scoring; <a href="https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration" rel="noopener" target="_blank">Cloud Run traffic splitting</a> with <a href="https://firebase.google.com/docs/remote-config/server" rel="noopener" target="_blank">Firebase Remote Config</a> or <a href="https://cloud.google.com/products/firestore" rel="noopener" target="_blank">Firestore</a> / <a href="https://docs.cloud.google.com/sql/docs/introduction" rel="noopener" target="_blank">Cloud SQL</a> flags for an instant kill switch</div>
-<p class="lc-details">Start on a low-risk, high-visibility wedge and earn promotion across stages: <code>Scoped Pilot → Shadow Mode</code> (running silently beside humans to compare outcomes) <code>→ Assisted Copilot → Partial Scoped Automation</code>, with automatic demotion when reviewer overrides spike (<a href="ep02_designing_agentic_systems.html">Episode 02</a> gives example gates). Every stage is backed by an instant operational kill switch (<a href="https://martinfowler.com/articles/feature-toggles.html" rel="noopener" target="_blank">Hodgson, Oct 2017</a>) that turns off the whole rollout; <a href="ep02_designing_agentic_systems.html">Episode 02</a> builds a per-target kill switch inside an agent's control plane, and <a href="ep01_securing_agent_to_database.html#part-13">Episode 01</a> revokes the agent's identity when it must be cut off from data.</p>
+<p class="lc-summary">Shadow mode first, scoped automation only when metrics clear the bar, then live monitoring with automatic demotion and a kill switch.</p>
+<div class="t-fix-row"><b>Customer gets:</b> shadow-mode comparison results, live quality scores, demotion thresholds, and a kill switch</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> shadow traffic logged to <a href="https://docs.cloud.google.com/bigquery/docs/introduction" rel="noopener" target="_blank">BigQuery</a>, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview" rel="noopener" target="_blank">Agent Platform Online Monitoring</a> for live scoring, <a href="https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration" rel="noopener" target="_blank">Cloud Run traffic splitting</a>, and feature-flag kill switches (for example, <a href="https://firebase.google.com/docs/remote-config/server" rel="noopener" target="_blank">Firebase Remote Config</a>, <a href="https://cloud.google.com/products/firestore" rel="noopener" target="_blank">Firestore</a>, or <a href="https://docs.cloud.google.com/sql/docs/introduction" rel="noopener" target="_blank">Cloud SQL</a>)</div>
+<p class="lc-details">Rollout advances through measurable gates: <code>Scoped Pilot → Shadow Mode</code> (running beside humans to compare outcomes) <code>→ Assisted Copilot → Partial Scoped Automation</code> (example gates in <a href="ep02_designing_agentic_systems.html">Episode 02</a>). Live monitoring scores production traffic continuously and demotes automation when reviewer overrides spike, backed by an instant operational kill switch (<a href="https://martinfowler.com/articles/feature-toggles.html" rel="noopener" target="_blank">Hodgson, Oct 2017</a>) that halts the rollout immediately.</p>
 </div>
+</div>
+        <div class="q-group-title gt-hs">Rule for High-Stakes Decisions (H)</div>
+        <div class="layer-cards">
 <div class="layer-card lc-hs" id="layer-h">
 <p class="lc-eyebrow">Answers 1 Explainability, 2 Predictability</p>
 <h3>H · Decide in code</h3>
 <p class="lc-summary">For high-stakes decisions, the model only reads; code applies the rule, and a qualified human owns every denial.</p>
-<div class="t-fix-row"><b>Customer gets:</b> the rule that ran, the verified quotes it ran on, and the named owner of any denial</div>
-<div class="t-fix-row gcp"><b>On Google Cloud:</b> a pinned declarative policy (<a href="https://cel.dev/" target="_blank" rel="noopener">CEL</a> or <a href="https://cql.hl7.org/" target="_blank" rel="noopener">HL7 CQL</a>) evaluated in the customer's own service, on any compute platform such as <a href="https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run" rel="noopener" target="_blank">Cloud Run</a></div>
-<p class="lc-details">The model turns unstructured text into facts, each with a verbatim quote and its location in the source. Code checks every quote, applies the policy rule, and returns one of three outcomes: approve, fetch missing evidence, or route to a qualified human. <a href="#sec-3">Section 4</a> works through this on a regulated prior-authorization case.</p>
+<div class="t-fix-row"><b>Customer gets:</b> the rule that ran, the verified quotes it ran on, and the named owner of any denial</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> customer decision code or a pinned declarative policy (for example, <a href="https://cel.dev/" target="_blank" rel="noopener">CEL</a> or <a href="https://cql.hl7.org/" target="_blank" rel="noopener">HL7 CQL</a>) evaluated in a customer service, on any compute platform such as <a href="https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run" rel="noopener" target="_blank">Cloud Run</a></div>
+<p class="lc-details">The model turns unstructured text into facts, each with a verbatim quote and its location in the source. Code checks every quote, applies the policy rule, and returns one of three outcomes: approve, fetch missing evidence, or route to a qualified human. <a href="#sec-3">Section 4</a> works through this on a regulated prior-authorization use case.</p>
 </div>
 </div>
 
+        <h3 id="sec-2-gcp">Mapping the Controls to Google Cloud</h3>
         <p>
-          <em>Figure 3a</em> puts the "On Google Cloud" lines from the cards above into the same picture as <em>Figure 2</em>.
+          <em>Figure 2c</em> maps the "On Google Cloud" services from the eight cards onto the closed-loop architecture in <em>Figure 2b</em>.
         </p>
 
 <div class="diagram-frame" id="fig-q1-gcp">
-  <svg viewBox="0 0 920 684" role="img" aria-label="The same eight layers on Google Cloud. Inside a VPC Service Controls, CMEK (Cloud KMS), Assured Workloads, and IAM Principal Access Boundary perimeter, a request enters via Agent Gateway or Apigee with IAP and Cloud Armor and is screened by Model Armor and Sensitive Data Protection (A), grounded with RAG Engine on Agent Platform (B), handled by Gemini on Agent Platform or open weights from Model Garden, checked twice, by Model Armor with Cloud SDP at Agent Gateway (with Semantic Governance Policies and Agent Registry) and by the customer's own service, which verifies quotes and enforces structured output schemas and rules (C), decided for high-stakes cases by a pinned declarative policy evaluated in the customer's own service, for example on Cloud Run (H), and routed by risk to the customer's review queue (Pub/Sub or Workflows) with sign-offs stored in Cloud SQL or Firestore (D), while Cloud Logging, Cloud Trace, Cloud Audit Logs, Security Command Center, and a BigQuery and Cloud Storage sink record every step for multi-month replay (E). The Agent Platform evaluation service and pinned model version IDs gate every change (F), and shadow comparisons with Cloud Run traffic splitting or a feature-flag kill switch govern staged rollout and live monitoring (G).">
+  <svg viewBox="0 0 920 742" role="img" aria-label="The same eight control layers mapped to Google Cloud. An incoming request enters across a VPC Service Controls, CMEK, Assured Workloads, and IAM Principal Access Boundary perimeter into Agent Gateway with Model Armor and Cloud SDP (A), pulls ACL-filtered passages via Agent Search, RAG Engine, Vector Search, or BigQuery (B), calls Gemini on Agent Platform or Model Garden open weights, runs Model Armor plus customer code checks (C, blocking or escalating on failure), evaluates a pinned CEL or CQL policy rule in a customer service for high-stakes cases (H), and routes through a customer review queue on Pub/Sub or Workflows (D) either to an answer with citations or a named reviewer whose sign-off is stored in Cloud SQL or Firestore. Cloud Logging, Cloud Trace, Data Access Audit logs, Security Command Center, and a 400-day+ BigQuery sink record every step (E). ADK Eval or the Agent Platform evaluation service with pinned model IDs gates every change (F), and BigQuery shadow logs with Agent Platform Online Monitoring and a kill switch govern rollout (G).">
   <defs>
     <marker id="arr-q1g-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--ink)"/>
     </marker>
+    <marker id="arr-q1g-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--muted)"/>
+    </marker>
+    <marker id="arr-q1g-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--cyan)"/>
+    </marker>
     <marker id="arr-q1g-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--good)"/>
     </marker>
-    <symbol id="icon-gcp-vpc" viewBox="0 0 32 32" data-source="vpc_service_controls.svg" data-digest="1c69dab586f3281d">
+<symbol id="icon-gcp-vpc" viewBox="0 0 32 32" data-source="vpc_service_controls.svg" data-digest="1c69dab586f3281d">
     <defs />
     <rect x="21.33" y="2.67" width="8" height="8" fill="#aecbfa" />
     <rect x="25.33" y="2.67" width="4" height="8" fill="#669df6" />
@@ -2049,90 +2183,136 @@
   </symbol>
   </defs>
 
-    <rect x="14" y="14" width="892" height="656" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.75"/>
-    <text class="zl" x="34" y="42">ON GOOGLE CLOUD · THE MODEL STAYS OPAQUE · TRUST COMES FROM CHECKS AROUND IT</text>
+    <rect x="14" y="14" width="892" height="714" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.75"/>
+    <text class="zl" x="34" y="40">ON GOOGLE CLOUD · THE SAME EIGHT CONTROLS AROUND THE OPAQUE MODEL</text>
+
+    <!-- External request entering across perimeter -->
+    <rect class="node-dim" x="378" y="50" width="160" height="26" rx="13"/>
+    <text class="t-s t-c" x="458" y="68" style="font-size:13px;font-weight:600;fill:var(--ink)">Incoming request</text>
+    <line class="flow" x1="458" y1="76" x2="458" y2="129" marker-end="url(#arr-q1g-ink)"/>
 
     <!-- A: data perimeter -->
-    <rect x="34" y="58" width="852" height="452" rx="12" style="fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-dasharray:7 5"/>
-    <text class="t-m-c" x="50" y="83">A · DATA PERIMETER:</text>
-    <use href="#icon-gcp-vpc" x="202" y="67" width="20" height="20"/>
-    <use href="#icon-gcp-kms" x="226" y="67" width="20" height="20"/>
-    <use href="#icon-gcp-aw" x="250" y="67" width="20" height="20"/>
-    <text class="t-s" x="278" y="82">VPC Service Controls · CMEK · Assured Workloads · IAM PAB</text>
+    <rect x="34" y="92" width="852" height="458" rx="12" style="fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-dasharray:7 5"/>
+    <text class="t-m-c" x="46" y="114">A · DATA PERIMETER</text>
+    <use href="#icon-gcp-vpc" x="190" y="99" width="17" height="17"/>
+    <use href="#icon-gcp-kms" x="210" y="99" width="17" height="17"/>
+    <use href="#icon-gcp-aw" x="230" y="99" width="17" height="17"/>
+    <text class="t-s" x="46" y="132" style="font-size:11px">VPC Service Controls · CMEK</text>
+    <text class="t-s" x="46" y="147" style="font-size:11px">Assured Workloads · IAM PAB</text>
 
-    <!-- Request path, in order -->
-    <rect class="node-dim" x="350" y="96" width="120" height="24" rx="12"/>
-    <text class="t-s t-c" x="410" y="112">request</text>
-    <line class="flow" x1="410" y1="120" x2="410" y2="134" marker-end="url(#arr-q1g-ink)"/>
+    <!-- Spine: A input screening -->
+    <rect class="node-cyan" x="268" y="134" width="380" height="46" rx="9"/>
+    <use href="#icon-gcp-armor" x="280" y="145" width="22" height="22"/>
+    <text class="t-b" x="310" y="154" style="font-size:14.5px">A · Agent Gateway · Model Armor + Cloud SDP</text>
+    <text class="t-s" x="310" y="171" style="font-size:12px">screen prompts, PII, and injection at the edge</text>
+    <line class="flow" x1="458" y1="180" x2="458" y2="198" marker-end="url(#arr-q1g-ink)"/>
 
-    <!-- Screen input at the perimeter edge -->
-    <rect class="node-card" x="200" y="138" width="420" height="44" rx="9"/>
-    <use href="#icon-gcp-armor" x="216" y="148" width="24" height="24"/>
-    <text class="t-b" x="250" y="157">Agent Gateway · Model Armor + SDP</text>
-    <text class="t-s" x="250" y="174">screen prompts, PII, injection</text>
-    <line class="flow" x1="410" y1="182" x2="410" y2="196" marker-end="url(#arr-q1g-ink)"/>
+    <!-- Left: Customer data stores -->
+    <rect class="node-card" x="46" y="202" width="174" height="48" rx="9"/>
+    <text class="t-b t-c" x="133" y="223" style="font-size:13px">Customer data stores</text>
+    <text class="t-s t-c" x="133" y="240" style="font-size:11.5px">caller-identity ACLs</text>
+    <line class="flow" x1="220" y1="226" x2="263" y2="226" marker-end="url(#arr-q1g-ink)"/>
 
-    <!-- B: Ground in customer sources -->
-    <rect class="node-cyan" x="200" y="200" width="420" height="44" rx="9"/>
-    <use href="#icon-gcp-ap" x="216" y="210" width="24" height="24"/>
-    <text class="t-b" x="250" y="219">B · Agent Search / RAG / Vector / BQ</text>
-    <text class="t-s" x="250" y="236">ACL-filtered grounding &amp; citations</text>
-    <line class="flow" x1="410" y1="244" x2="410" y2="258" marker-end="url(#arr-q1g-ink)"/>
+    <!-- Spine: B Ground -->
+    <rect class="node-cyan" x="268" y="202" width="380" height="48" rx="9"/>
+    <use href="#icon-gcp-ap" x="280" y="214" width="22" height="22"/>
+    <text class="t-b" x="310" y="223" style="font-size:14.5px">B · Agent Search / RAG / Vector / BigQuery</text>
+    <text class="t-s" x="310" y="240" style="font-size:12px">ACL-filtered grounding with verifiable source URIs</text>
+    <line class="flow" x1="458" y1="250" x2="458" y2="268" marker-end="url(#arr-q1g-ink)"/>
 
-    <!-- Model -->
-    <rect class="node-violet" x="200" y="262" width="420" height="44" rx="9" style="stroke-dasharray:6 4"/>
-    <use href="#icon-gcp-gemini" x="212" y="272" width="22" height="22"/>
-    <use href="#icon-gcp-ap" x="236" y="272" width="22" height="22"/>
-    <text class="t-b" x="268" y="281">Gemini on Agent Platform</text>
-    <text class="t-s" x="268" y="298">or Model Garden open weights</text>
-    <line class="flow" x1="410" y1="306" x2="410" y2="320" marker-end="url(#arr-q1g-ink)"/>
+    <!-- Spine: Model -->
+    <rect class="node-violet" x="268" y="272" width="380" height="46" rx="9" style="stroke-dasharray:6 4"/>
+    <use href="#icon-gcp-gemini" x="278" y="284" width="20" height="20"/>
+    <use href="#icon-gcp-ap" x="300" y="284" width="20" height="20"/>
+    <text class="t-b" x="328" y="292" style="font-size:14.5px">Gemini on Agent Platform</text>
+    <text class="t-s" x="328" y="309" style="font-size:12px">or Model Garden open weights (pinned version)</text>
+    <line class="flow" x1="458" y1="318" x2="458" y2="336" marker-end="url(#arr-q1g-ink)"/>
 
-    <!-- C: Check outputs in code -->
-    <rect class="node-cyan" x="200" y="324" width="420" height="44" rx="9"/>
-    <use href="#icon-gcp-armor" x="216" y="334" width="24" height="24"/>
-    <text class="t-b" x="250" y="343">C · Model Armor + your own checks</text>
-    <text class="t-s" x="250" y="360">screen the reply · verify quotes, schemas, rules</text>
-    <line class="flow" x1="410" y1="368" x2="410" y2="382" marker-end="url(#arr-q1g-ink)"/>
+    <!-- Left: Block or escalate -->
+    <rect class="node-card" x="46" y="340" width="174" height="48" rx="9" style="stroke-dasharray:5 3"/>
+    <text class="t-b t-c" x="133" y="361" style="font-size:13px">Block or escalate</text>
+    <text class="t-s t-c" x="133" y="378" style="font-size:11.5px">quote or rule check failed</text>
+    <line class="flow-d" x1="268" y1="364" x2="225" y2="364" marker-end="url(#arr-q1g-muted)"/>
+    <text class="t-s t-c" x="246" y="356" style="font-size:11px">fail</text>
 
-    <!-- H: Decide in code -->
-    <rect class="node-amber" x="200" y="386" width="420" height="44" rx="9"/>
-    <use href="#icon-gcp-run" x="216" y="396" width="24" height="24"/>
-    <text class="t-b" x="250" y="405">H · Policy rule in your own service</text>
-    <text class="t-s" x="250" y="422">pinned CEL or CQL policy · for example on Cloud Run</text>
-    <line class="flow" x1="410" y1="430" x2="410" y2="444" marker-end="url(#arr-q1g-ink)"/>
+    <!-- Spine: C Check outputs -->
+    <rect class="node-cyan" x="268" y="340" width="380" height="48" rx="9"/>
+    <use href="#icon-gcp-armor" x="280" y="352" width="22" height="22"/>
+    <text class="t-b" x="310" y="361" style="font-size:14.5px">C · Model Armor + customer checks</text>
+    <text class="t-s" x="310" y="378" style="font-size:12px">reply screening · verify quotes, schemas, rules</text>
+    <line class="flow" x1="458" y1="388" x2="458" y2="406" marker-end="url(#arr-q1g-ink)"/>
 
-    <!-- D: Route by risk -->
-    <rect class="node-cyan" x="200" y="448" width="420" height="44" rx="9"/>
-    <use href="#icon-gcp-run" x="216" y="458" width="24" height="24"/>
-    <text class="t-b" x="250" y="467">D · Customer review queue</text>
-    <text class="t-s" x="250" y="484">Workflows · Cloud SQL / Firestore</text>
+    <!-- Spine: H Decide in code -->
+    <rect class="node-amber" x="268" y="410" width="380" height="48" rx="9" style="stroke-dasharray:6 3"/>
+    <use href="#icon-gcp-run" x="280" y="422" width="22" height="22"/>
+    <text class="t-b" x="310" y="431" style="font-size:14.5px">H · Policy rule in customer service</text>
+    <text class="t-s" x="310" y="448" style="font-size:12px">e.g. CEL or CQL policy · Cloud Run or any compute</text>
+    <line class="flow" x1="458" y1="458" x2="458" y2="476" marker-end="url(#arr-q1g-ink)"/>
 
-    <!-- E: Log every step -->
-    <rect class="node-cyan" x="640" y="138" width="226" height="354" rx="9"/>
-    <use href="#icon-gcp-log" x="723" y="257" width="26" height="26"/>
-    <use href="#icon-gcp-trace" x="757" y="257" width="26" height="26"/>
-    <text class="t-b t-c" x="753" y="305">E · Logging, Trace,</text>
-    <text class="t-b t-c" x="753" y="325">Data Access Audit &amp; SCC</text>
-    <text class="t-s t-c" x="753" y="349">+ BigQuery sink (400-day+)</text>
+    <!-- Left: Reviewer UI + sign-off store -->
+    <rect class="node-card" x="46" y="476" width="174" height="58" rx="9" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b t-c" x="133" y="496" style="font-size:13px">Named reviewer UI</text>
+    <text class="t-s t-c" x="133" y="512" style="font-size:11.5px">sign-offs saved in</text>
+    <text class="t-s t-c" x="133" y="527" style="font-size:11.5px">e.g. Cloud SQL / Firestore</text>
+    <line class="flow" x1="268" y1="505" x2="225" y2="505" marker-end="url(#arr-q1g-ink)"/>
+    <text class="t-s t-c" x="246" y="497" style="font-size:11px">review</text>
+
+    <!-- Spine: D Route by risk -->
+    <rect class="node-cyan" x="268" y="480" width="380" height="48" rx="9"/>
+    <use href="#icon-gcp-run" x="280" y="492" width="22" height="22"/>
+    <text class="t-b" x="310" y="501" style="font-size:14.5px">D · Customer review queue</text>
+    <text class="t-s" x="310" y="518" style="font-size:12px">e.g. Pub/Sub or Workflows · calibrated risk routing</text>
+
+    <!-- Dashed taps into E -->
+    <line x1="648" y1="157" x2="682" y2="157" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1g-cyan)"/>
+    <line x1="648" y1="226" x2="682" y2="226" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1g-cyan)"/>
+    <line x1="648" y1="295" x2="682" y2="295" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1g-cyan)"/>
+    <line x1="648" y1="364" x2="682" y2="364" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1g-cyan)"/>
+    <line x1="648" y1="434" x2="682" y2="434" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1g-cyan)"/>
+    <line x1="648" y1="504" x2="682" y2="504" style="stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:4 3" marker-end="url(#arr-q1g-cyan)"/>
+
+    <!-- Right rail: E Log every step -->
+    <rect class="node-cyan" x="686" y="134" width="186" height="394" rx="9"/>
+    <use href="#icon-gcp-log" x="749" y="230" width="24" height="24"/>
+    <use href="#icon-gcp-trace" x="783" y="230" width="24" height="24"/>
+    <text class="t-b t-c" x="779" y="278" style="font-size:14.5px">E · Cloud Logging,</text>
+    <text class="t-b t-c" x="779" y="298" style="font-size:14.5px">Trace, Audit &amp; SCC</text>
+    <line x1="708" y1="312" x2="850" y2="312" style="stroke:var(--cyan);stroke-width:1;opacity:0.45"/>
+    <text class="t-s t-c" x="779" y="333" style="font-size:12px">Data Access Audit logs</text>
+    <text class="t-s t-c" x="779" y="353" style="font-size:12px">BigQuery sink (e.g. 400+ days)</text>
+    <text class="t-s t-c" x="779" y="373" style="font-size:12px">joined on one trace ID</text>
+    <text class="t-m-c t-c" x="779" y="400" style="font-size:11px">REPLAYABLE MONTHS LATER</text>
 
     <!-- Output -->
-    <line class="flow" x1="410" y1="492" x2="410" y2="526" marker-end="url(#arr-q1g-ink)"/>
-    <rect class="node-card" x="200" y="530" width="420" height="40" rx="9"/>
-    <text class="t-b t-c" x="410" y="555">Answer with citations</text>
+    <line class="flow" x1="458" y1="528" x2="458" y2="572" marker-end="url(#arr-q1g-ink)"/>
+    <text class="t-s" x="469" y="564" style="font-size:11.5px">low risk</text>
+    <rect class="node-card" x="268" y="576" width="380" height="40" rx="9" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b t-c" x="458" y="601" style="font-size:15px">Answer with citations</text>
 
-    <!-- F and G: controls on every change -->
-    <rect class="node-good" x="34" y="592" width="418" height="58" rx="9"/>
-    <use href="#icon-gcp-ap" x="50" y="608" width="26" height="26"/>
-    <text class="t-b" x="86" y="615">F · ADK Eval / Evaluation Service</text>
-    <text class="t-s" x="86" y="635">golden set + pinned versions</text>
+    <!-- Closed-loop change-control arrows -->
+    <line class="flow-g" x1="133" y1="650" x2="133" y2="555" marker-end="url(#arr-q1g-good)"/>
+    <text class="t-s" x="143" y="601" style="font-size:11.5px;fill:var(--good);font-weight:600">gates every</text>
+    <text class="t-s" x="143" y="616" style="font-size:11.5px;fill:var(--good);font-weight:600">change</text>
 
-    <rect class="node-good" x="468" y="592" width="418" height="58" rx="9"/>
-    <use href="#icon-gcp-ap" x="484" y="608" width="26" height="26"/>
-    <text class="t-b" x="520" y="615">G · Shadow logs + Online Monitoring</text>
-    <text class="t-s" x="520" y="635">shadow to BigQuery · live scoring · kill switch</text>
+    <line x1="779" y1="528" x2="779" y2="645" style="stroke:var(--good);stroke-width:2.2;stroke-dasharray:6 4" marker-end="url(#arr-q1g-good)"/>
+    <text class="t-s t-e" x="769" y="601" style="font-size:11.5px;fill:var(--good);font-weight:600">BigQuery logs</text>
+    <text class="t-s t-e" x="769" y="616" style="font-size:11.5px;fill:var(--good);font-weight:600">&amp; overrides</text>
+
+    <!-- F and G -->
+    <rect class="node-good" x="34" y="650" width="408" height="62" rx="9"/>
+    <use href="#icon-gcp-ap" x="48" y="668" width="24" height="24"/>
+    <text class="t-b" x="82" y="674" style="font-size:14.5px">F · ADK Eval / Evaluation Service</text>
+    <text class="t-s" x="82" y="694" style="font-size:12px">golden set + pass^k + pinned model IDs in CI</text>
+
+    <line class="flow-g" x1="442" y1="681" x2="473" y2="681" marker-end="url(#arr-q1g-good)"/>
+
+    <rect class="node-good" x="478" y="650" width="408" height="62" rx="9"/>
+    <use href="#icon-gcp-ap" x="492" y="668" width="24" height="24"/>
+    <text class="t-b" x="526" y="674" style="font-size:14.5px">G · Shadow logs + Online Monitoring</text>
+    <text class="t-s" x="526" y="694" style="font-size:12px">shadow to BigQuery · live scoring · Cloud Run kill switch</text>
   </svg>
   <div class="fig-caption">
-    <span>Figure 3a — The eight layers (A–H) mapped to Google Cloud's Agent Platform and surrounding security, audit, and rollout controls.</span>
+    <span>Figure 2c — The eight control layers (A–H) mapped to Google Cloud's Agent Platform and surrounding security, audit, and rollout services.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Opaque model</span>
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Checks on every request</span>
@@ -2141,7 +2321,6 @@
     </div>
   </div>
 </div>
-
       </div>
     </div>
   </section>
@@ -2155,11 +2334,11 @@
           <p><b>Takeaway.</b> Every layer adds engineering cost, latency, and ongoing ownership, and regulation often determines which layers are mandatory. Each framework asks for specific evidence, such as event logs, human oversight, or a stated reason for every denial, and each piece of evidence comes from a specific layer.</p>
         </div>
         <p>
-          <em>Figure 3a</em> in <a href="#sec-2">Section 2</a> shows the full set of controls. <em>Table 2</em> lists six example frameworks and what each one requires, and <em>Figure 3b</em> maps them to the layers that produce that evidence.
+          <em>Figure 2c</em> in <a href="#sec-2">Section 2</a> shows the full set of controls. <em>Table 1</em> lists six example frameworks and what each one requires, and <em>Figure 3</em> maps them to the layers that produce that evidence.
         </p>
 
         <div class="nine-q-wrap">
-          <div class="nine-q-head">Table 2 · Example Regulations: What Each One Covers and Requires</div>
+          <div class="nine-q-head">Table 1 · Example Regulations: What Each One Covers and Requires</div>
           <div class="tbl-wrap">
             <table>
               <thead>
@@ -2181,7 +2360,7 @@
                   <td>Safeguards for solely automated decisions with legal or similarly significant effects (<a href="https://gdpr-info.eu/art-22-gdpr/" target="_blank" rel="noopener">Art. 22</a>), and meaningful information about the logic involved (<a href="https://gdpr-info.eu/art-13-gdpr/" target="_blank" rel="noopener">Art. 13</a>, <a href="https://gdpr-info.eu/art-14-gdpr/" target="_blank" rel="noopener">Art. 14</a>, <a href="https://gdpr-info.eu/art-15-gdpr/" target="_blank" rel="noopener">Art. 15</a>).</td>
                 </tr>
                 <tr>
-                  <td><b><a href="https://www.federalreserve.gov/supervisionreg/srletters/sr2602.htm" target="_blank" rel="noopener">SR 11-7 / SR 26-2</a> (U.S. banking model risk)</b></td>
+                  <td><b><a href="https://www.federalreserve.gov/supervisionreg/srletters/sr2602.htm" target="_blank" rel="noopener">SR 26-2 / SR 11-7</a> (U.S. banking model risk)</b></td>
                   <td>U.S. Federal Reserve, OCC, and FDIC supervisory guidance for banks on governing financial, credit, and operational models (SR 26-2 superseded SR 11-7 in April 2026).</td>
                   <td>Independent validation with effective challenge, ongoing monitoring, and outcomes analysis, scaled to a model's materiality. Generative and agentic AI fall outside its formal scope, so for LLM systems it serves as the benchmark banks' model-risk teams apply.</td>
                 </tr>
@@ -2209,103 +2388,104 @@
         </p>
 
 <div class="diagram-frame" id="fig-q1-regs">
-  <svg viewBox="0 0 920 500" role="img" aria-label="Matrix of six example regulations against the eight layers A to H. EU AI Act: A, B, D, E, G. GDPR: B, D, H. SR 26-2: E, F, G. HIPAA: A, E. CMS-0057-F: B, C, H. California SB 1120: D.">
-    <rect x="14" y="14" width="892" height="472" rx="14" style="fill:var(--panel-2);stroke:var(--cyan);stroke-width:2"/>
+  <svg viewBox="0 0 920 510" role="img" aria-label="Matrix of six example regulations against the eight layers A to H. EU AI Act: A, B, D, E, G. GDPR: B, D, H. SR 26-2: E, F, G. HIPAA: A, E. CMS-0057-F: B, C, H. California SB 1120: D.">
+    <rect x="14" y="14" width="892" height="482" rx="14" style="fill:var(--panel-2);stroke:var(--cyan);stroke-width:2"/>
     <text class="zl" x="36" y="42" style="fill:var(--cyan)">WHICH LAYERS EACH REGULATION REQUIRES</text>
     <text x="542.0" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">EVERY REQUEST</text>
     <line x1="408" y1="72" x2="676" y2="72" style="stroke:var(--cyan);stroke-width:1.5"/>
-    <text x="738.0" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--good)">EVERY CHANGE</text>
-    <line x1="688" y1="72" x2="788" y2="72" style="stroke:var(--good);stroke-width:1.5"/>
-    <text x="846" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--amber)">HIGH STAKES</text>
-    <line x1="816" y1="72" x2="876" y2="72" style="stroke:var(--amber);stroke-width:1.5"/>
+    <text x="741.0" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--good)">EVERY CHANGE</text>
+    <line x1="684" y1="72" x2="798" y2="72" style="stroke:var(--good);stroke-width:1.5"/>
+    <text x="858" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--amber)">HIGH STAKES</text>
+    <line x1="820" y1="72" x2="894" y2="72" style="stroke:var(--amber);stroke-width:1.5"/>
     <text class="t-b" x="430" y="92" text-anchor="middle" style="fill:var(--cyan)">A</text>
-    <text class="t-s" x="430" y="108" text-anchor="middle" style="font-size:11.5px">perimeter</text>
+    <text class="t-s" x="430" y="106" text-anchor="middle" style="font-size:10.5px">perimeter</text>
     <text class="t-b" x="486" y="92" text-anchor="middle" style="fill:var(--cyan)">B</text>
-    <text class="t-s" x="486" y="108" text-anchor="middle" style="font-size:11.5px">ground</text>
+    <text class="t-s" x="486" y="106" text-anchor="middle" style="font-size:10.5px">ground</text>
     <text class="t-b" x="542" y="92" text-anchor="middle" style="fill:var(--cyan)">C</text>
-    <text class="t-s" x="542" y="108" text-anchor="middle" style="font-size:11.5px">check</text>
+    <text class="t-s" x="542" y="106" text-anchor="middle" style="font-size:10.5px">check</text>
     <text class="t-b" x="598" y="92" text-anchor="middle" style="fill:var(--cyan)">D</text>
-    <text class="t-s" x="598" y="108" text-anchor="middle" style="font-size:11.5px">route</text>
+    <text class="t-s" x="598" y="106" text-anchor="middle" style="font-size:10.5px">route</text>
     <text class="t-b" x="654" y="92" text-anchor="middle" style="fill:var(--cyan)">E</text>
-    <text class="t-s" x="654" y="108" text-anchor="middle" style="font-size:11.5px">log</text>
+    <text class="t-s" x="654" y="106" text-anchor="middle" style="font-size:10.5px">log</text>
     <text class="t-b" x="710" y="92" text-anchor="middle" style="fill:var(--good)">F</text>
-    <text class="t-s" x="710" y="108" text-anchor="middle" style="font-size:11.5px">evaluate</text>
-    <text class="t-b" x="766" y="92" text-anchor="middle" style="fill:var(--good)">G</text>
-    <text class="t-s" x="766" y="108" text-anchor="middle" style="font-size:11.5px">roll out</text>
-    <text class="t-b" x="846" y="92" text-anchor="middle" style="fill:var(--amber)">H</text>
-    <text class="t-s" x="846" y="108" text-anchor="middle" style="font-size:11.5px">decide</text>
-    <text x="36" y="100" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">FRAMEWORK · WHAT IT REQUIRES</text>
-    <rect x="28" y="118" width="864" height="58" rx="6" style="fill:var(--panel);opacity:0.9"/>
-    <text class="t-b" x="40" y="142" style="font-size:15px">EU AI Act <tspan class="t-s" style="font-weight:400;font-size:12.5px">· high-risk systems</tspan></text>
-    <text class="t-s" x="40" y="162" style="font-size:13px">logging, human oversight with a stop control, explanation</text>
-    <circle cx="430" cy="147.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="486" cy="147.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="542" cy="147.0" r="4" style="fill:var(--line)"/>
-    <circle cx="598" cy="147.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="654" cy="147.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="710" cy="147.0" r="4" style="fill:var(--line)"/>
-    <circle cx="766" cy="147.0" r="11" style="fill:var(--good)"/>
-    <circle cx="846" cy="147.0" r="4" style="fill:var(--line)"/>
-    <text class="t-b" x="40" y="200" style="font-size:15px">GDPR <tspan class="t-s" style="font-weight:400;font-size:12.5px">· EU personal data</tspan></text>
-    <text class="t-s" x="40" y="220" style="font-size:13px">safeguards for automated decisions</text>
-    <circle cx="430" cy="205.0" r="4" style="fill:var(--line)"/>
-    <circle cx="486" cy="205.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="542" cy="205.0" r="4" style="fill:var(--line)"/>
-    <circle cx="598" cy="205.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="654" cy="205.0" r="4" style="fill:var(--line)"/>
-    <circle cx="710" cy="205.0" r="4" style="fill:var(--line)"/>
-    <circle cx="766" cy="205.0" r="4" style="fill:var(--line)"/>
-    <circle cx="846" cy="205.0" r="11" style="fill:var(--amber)"/>
-    <rect x="28" y="234" width="864" height="58" rx="6" style="fill:var(--panel);opacity:0.9"/>
-    <text class="t-b" x="40" y="258" style="font-size:15px">SR 26-2 / SR 11-7 <tspan class="t-s" style="font-weight:400;font-size:12.5px">· U.S. bank model risk</tspan></text>
-    <text class="t-s" x="40" y="278" style="font-size:13px">independent validation, ongoing monitoring</text>
-    <circle cx="430" cy="263.0" r="4" style="fill:var(--line)"/>
-    <circle cx="486" cy="263.0" r="4" style="fill:var(--line)"/>
-    <circle cx="542" cy="263.0" r="4" style="fill:var(--line)"/>
-    <circle cx="598" cy="263.0" r="4" style="fill:var(--line)"/>
-    <circle cx="654" cy="263.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="710" cy="263.0" r="11" style="fill:var(--good)"/>
-    <circle cx="766" cy="263.0" r="11" style="fill:var(--good)"/>
-    <circle cx="846" cy="263.0" r="4" style="fill:var(--line)"/>
-    <text class="t-b" x="40" y="316" style="font-size:15px">HIPAA <tspan class="t-s" style="font-weight:400;font-size:12.5px">· U.S. health data</tspan></text>
-    <text class="t-s" x="40" y="336" style="font-size:13px">PHI safeguards, audit controls</text>
-    <circle cx="430" cy="321.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="486" cy="321.0" r="4" style="fill:var(--line)"/>
-    <circle cx="542" cy="321.0" r="4" style="fill:var(--line)"/>
-    <circle cx="598" cy="321.0" r="4" style="fill:var(--line)"/>
-    <circle cx="654" cy="321.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="710" cy="321.0" r="4" style="fill:var(--line)"/>
-    <circle cx="766" cy="321.0" r="4" style="fill:var(--line)"/>
-    <circle cx="846" cy="321.0" r="4" style="fill:var(--line)"/>
-    <rect x="28" y="350" width="864" height="58" rx="6" style="fill:var(--panel);opacity:0.9"/>
-    <text class="t-b" x="40" y="374" style="font-size:15px">CMS-0057-F <tspan class="t-s" style="font-weight:400;font-size:12.5px">· U.S. prior authorization</tspan></text>
-    <text class="t-s" x="40" y="394" style="font-size:13px">a specific reason for every denial</text>
-    <circle cx="430" cy="379.0" r="4" style="fill:var(--line)"/>
-    <circle cx="486" cy="379.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="542" cy="379.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="598" cy="379.0" r="4" style="fill:var(--line)"/>
-    <circle cx="654" cy="379.0" r="4" style="fill:var(--line)"/>
-    <circle cx="710" cy="379.0" r="4" style="fill:var(--line)"/>
-    <circle cx="766" cy="379.0" r="4" style="fill:var(--line)"/>
-    <circle cx="846" cy="379.0" r="11" style="fill:var(--amber)"/>
-    <text class="t-b" x="40" y="432" style="font-size:15px">California SB 1120 <tspan class="t-s" style="font-weight:400;font-size:12.5px">· clinical review</tspan></text>
-    <text class="t-s" x="40" y="452" style="font-size:13px">only a clinician may deny care</text>
-    <circle cx="430" cy="437.0" r="4" style="fill:var(--line)"/>
-    <circle cx="486" cy="437.0" r="4" style="fill:var(--line)"/>
-    <circle cx="542" cy="437.0" r="4" style="fill:var(--line)"/>
-    <circle cx="598" cy="437.0" r="11" style="fill:var(--cyan)"/>
-    <circle cx="654" cy="437.0" r="4" style="fill:var(--line)"/>
-    <circle cx="710" cy="437.0" r="4" style="fill:var(--line)"/>
-    <circle cx="766" cy="437.0" r="4" style="fill:var(--line)"/>
-    <circle cx="846" cy="437.0" r="4" style="fill:var(--line)"/>
+    <text class="t-s" x="710" y="106" text-anchor="middle" style="font-size:10.5px">eval &amp; pin</text>
+    <text class="t-b" x="772" y="92" text-anchor="middle" style="fill:var(--good)">G</text>
+    <text class="t-s" x="772" y="106" text-anchor="middle" style="font-size:10.5px">roll out</text>
+    <text class="t-s" x="772" y="118" text-anchor="middle" style="font-size:10.5px">&amp; monitor</text>
+    <text class="t-b" x="858" y="92" text-anchor="middle" style="fill:var(--amber)">H</text>
+    <text class="t-s" x="858" y="106" text-anchor="middle" style="font-size:10.5px">decide</text>
+    <text x="36" y="106" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">FRAMEWORK · WHAT IT REQUIRES</text>
+    <rect x="28" y="128" width="864" height="58" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="152" style="font-size:15px">EU AI Act <tspan class="t-s" style="font-weight:400;font-size:12.5px">· high-risk systems</tspan></text>
+    <text class="t-s" x="40" y="172" style="font-size:13px">logging, human oversight with a stop control, explanation</text>
+    <circle cx="430" cy="157.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="486" cy="157.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="542" cy="157.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="157.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="654" cy="157.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="710" cy="157.0" r="4" style="fill:var(--line)"/>
+    <circle cx="772" cy="157.0" r="11" style="fill:var(--good)"/>
+    <circle cx="858" cy="157.0" r="4" style="fill:var(--line)"/>
+    <text class="t-b" x="40" y="210" style="font-size:15px">GDPR <tspan class="t-s" style="font-weight:400;font-size:12.5px">· EU personal data</tspan></text>
+    <text class="t-s" x="40" y="230" style="font-size:13px">safeguards for automated decisions</text>
+    <circle cx="430" cy="215.0" r="4" style="fill:var(--line)"/>
+    <circle cx="486" cy="215.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="542" cy="215.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="215.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="654" cy="215.0" r="4" style="fill:var(--line)"/>
+    <circle cx="710" cy="215.0" r="4" style="fill:var(--line)"/>
+    <circle cx="772" cy="215.0" r="4" style="fill:var(--line)"/>
+    <circle cx="858" cy="215.0" r="11" style="fill:var(--amber)"/>
+    <rect x="28" y="244" width="864" height="58" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="268" style="font-size:15px">SR 26-2 / SR 11-7 <tspan class="t-s" style="font-weight:400;font-size:12.5px">· U.S. bank model risk</tspan></text>
+    <text class="t-s" x="40" y="288" style="font-size:13px">independent validation, ongoing monitoring</text>
+    <circle cx="430" cy="273.0" r="4" style="fill:var(--line)"/>
+    <circle cx="486" cy="273.0" r="4" style="fill:var(--line)"/>
+    <circle cx="542" cy="273.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="273.0" r="4" style="fill:var(--line)"/>
+    <circle cx="654" cy="273.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="710" cy="273.0" r="11" style="fill:var(--good)"/>
+    <circle cx="772" cy="273.0" r="11" style="fill:var(--good)"/>
+    <circle cx="858" cy="273.0" r="4" style="fill:var(--line)"/>
+    <text class="t-b" x="40" y="326" style="font-size:15px">HIPAA <tspan class="t-s" style="font-weight:400;font-size:12.5px">· U.S. health data</tspan></text>
+    <text class="t-s" x="40" y="346" style="font-size:13px">PHI safeguards, audit controls</text>
+    <circle cx="430" cy="331.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="486" cy="331.0" r="4" style="fill:var(--line)"/>
+    <circle cx="542" cy="331.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="331.0" r="4" style="fill:var(--line)"/>
+    <circle cx="654" cy="331.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="710" cy="331.0" r="4" style="fill:var(--line)"/>
+    <circle cx="772" cy="331.0" r="4" style="fill:var(--line)"/>
+    <circle cx="858" cy="331.0" r="4" style="fill:var(--line)"/>
+    <rect x="28" y="360" width="864" height="58" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="384" style="font-size:15px">CMS-0057-F <tspan class="t-s" style="font-weight:400;font-size:12.5px">· U.S. prior authorization</tspan></text>
+    <text class="t-s" x="40" y="404" style="font-size:13px">a specific reason for every denial</text>
+    <circle cx="430" cy="389.0" r="4" style="fill:var(--line)"/>
+    <circle cx="486" cy="389.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="542" cy="389.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="598" cy="389.0" r="4" style="fill:var(--line)"/>
+    <circle cx="654" cy="389.0" r="4" style="fill:var(--line)"/>
+    <circle cx="710" cy="389.0" r="4" style="fill:var(--line)"/>
+    <circle cx="772" cy="389.0" r="4" style="fill:var(--line)"/>
+    <circle cx="858" cy="389.0" r="11" style="fill:var(--amber)"/>
+    <text class="t-b" x="40" y="442" style="font-size:15px">California SB 1120 <tspan class="t-s" style="font-weight:400;font-size:12.5px">· clinical review</tspan></text>
+    <text class="t-s" x="40" y="462" style="font-size:13px">only a clinician may deny care</text>
+    <circle cx="430" cy="447.0" r="4" style="fill:var(--line)"/>
+    <circle cx="486" cy="447.0" r="4" style="fill:var(--line)"/>
+    <circle cx="542" cy="447.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="447.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="654" cy="447.0" r="4" style="fill:var(--line)"/>
+    <circle cx="710" cy="447.0" r="4" style="fill:var(--line)"/>
+    <circle cx="772" cy="447.0" r="4" style="fill:var(--line)"/>
+    <circle cx="858" cy="447.0" r="4" style="fill:var(--line)"/>
   </svg>
   <div class="fig-caption">
-    <span>Figure 3b — Six example regulations and the layers that produce the evidence each one requires. Full requirements and article references are in Table 2.</span>
+    <span>Figure 3 — Six example regulations and the layers that produce the evidence each one requires. Full requirements and article references are in Table 1.</span>
   </div>
 </div>
 
         <p style="margin-top:18px;">
-          These layers check the model's work. <a href="#sec-3">Section 4</a> reduces what the model decides in the first place.
+          These layers check the model's work. <a href="#sec-3">Section 4</a> walks through layer <a href="#layer-h"><code>H</code></a> in detail, keeping high-stakes decisions out of the model.
         </p>
 
       </div>
@@ -2318,46 +2498,49 @@
 
         <h2 id="sec-3">4. Keep the Decision Out of the Model</h2>
         <div class="closes answer-brief" id="sec-3-takeaway">
-          <p><b>Takeaway.</b> For regulated, high-stakes decisions, the model&rsquo;s job is reduced to reading: it turns messy text into facts, each with a verbatim quote and its location in the source. Code then checks every quote, applies the policy rule, and returns one of three outcomes: approve on verified evidence, fetch missing records, or route the case to a qualified human with the verified facts side by side. A human owns every denial, and each denial cites the rule and the quotes behind it.</p>
+          <p><b>Takeaway.</b> <strong>The model reads, code decides, a qualified human owns every denial, and every step is on the record.</strong> For regulated, high-stakes decisions, a free-text model recommendation leaves policy criteria unchecked and hides whether the source was fully searched. Separating reading from deciding (<a href="https://arxiv.org/abs/2301.13379" target="_blank" rel="noopener">Lyu et al., Jan 2023</a>) narrows the model to extracting quoted facts, puts rule evaluation in deterministic code, and routes every denial to a qualified human backed by the exact clause and verified quotes.</p>
         </div>
 
         <p>
-          This section elaborates layer <a href="#layer-h"><code>H</code></a>: for high-stakes decisions, code makes the decision, and a named human owns every denial (layer <a href="#layer-d"><code>D</code></a>).
-        </p>
-        <p>
-          Agents can plan, write code, and call tools when deterministic checks verify each step; <a href="ep02_designing_agentic_systems.html">Episode 02</a> builds that with its autonomy test. Regulated decisions raise the bar: every denial needs a specific, checkable reason, and in some settings software is barred from issuing denials at all. For those, separate reading from deciding (<a href="https://arxiv.org/abs/2301.13379" target="_blank" rel="noopener">Lyu et al., Jan 2023</a>): the model turns messy text into quoted facts, and code applies the rule.
+          This section walks through layer <a href="#layer-h"><code>H</code></a> alongside human sign-off (<a href="#layer-d"><code>D</code></a>) and full-step logging (<a href="#layer-e"><code>E</code></a>) on a regulated workflow where every denial requires a checkable reason and a licensed clinician must issue any denial.
         </p>
 
-        <h3>Worked Case: Prior Authorization for a Lumbar MRI</h3>
+        <h3>Use Case: Prior Authorization for a Lumbar MRI</h3>
         <p>
-          <b>The case.</b> In California (<a href="https://sd13.senate.ca.gov/news/press-release/december-9-2024/landmark-law-prohibits-health-insurance-companies-using-ai-to" target="_blank" rel="noopener">SB 1120</a>), in <a href="https://aamc.org/advocacy-policy/washington-highlights/cms-addresses-use-ai-medicare-advantage-plans" target="_blank" rel="noopener">Medicare Advantage</a>, and in <a href="https://deloitte.com/us/en/industries/life-sciences-health-care/blogs/health-care/ai-could-help-health-plans-simplify-prior-auth-comply-with-regs.html" target="_blank" rel="noopener">Medicare's WISeR pilot</a>, software may approve a clear prior-authorization request, while only a licensed clinician may deny one for medical necessity. Take a <a href="https://ldh.la.gov/assets/medicaid/MCPP/10.12.21/847_ACLA_Lumbar_Spine_MRI_2022_NIA_CG_044.pdf" target="_blank" rel="noopener">lumbar MRI policy</a> that covers the scan if either (a) at least six weeks of conservative treatment has failed, or (b) a new or worsening neurological deficit is documented. If the model simply recommended <code>DENY</code> with the note "only 3 weeks of ibuprofen," a busy clinician would likely sign, and nobody would have checked (b).
+          <b>The scenario.</b> Under California's <a href="https://sd13.senate.ca.gov/news/press-release/december-9-2024/landmark-law-prohibits-health-insurance-companies-using-ai-to" target="_blank" rel="noopener">SB 1120</a>, <a href="https://aamc.org/advocacy-policy/washington-highlights/cms-addresses-use-ai-medicare-advantage-plans" target="_blank" rel="noopener">Medicare Advantage</a>, and <a href="https://deloitte.com/us/en/industries/life-sciences-health-care/blogs/health-care/ai-could-help-health-plans-simplify-prior-auth-comply-with-regs.html" target="_blank" rel="noopener">Medicare's WISeR pilot</a>, software may approve a clear prior-authorization request, while only a licensed clinician may deny one for medical necessity. A <a href="https://ldh.la.gov/assets/medicaid/MCPP/10.12.21/847_ACLA_Lumbar_Spine_MRI_2022_NIA_CG_044.pdf" target="_blank" rel="noopener">lumbar MRI policy</a> covers the scan if either <code>(a)</code> six weeks of conservative treatment failed or <code>(b)</code> a new or worsening neurological deficit is documented. A single-line model output such as <code>DENY — only 3 weeks of ibuprofen</code> leaves <code>(b)</code> unchecked and hides whether the chart was ever searched for a neurological deficit.
         </p>
 
         <p>
-          <b>The model reads.</b> Clinical notes rarely match policy wording: they use abbreviations (<code>"EHL 3/5"</code> for toe-extension weakness), synonyms (<code>"foot drop"</code>), and negations (<code>"denies saddle anesthesia"</code>). Turning that into fixed fields is the model's job. A toolless, single-call Quarantined LLM (<a href="ep02_designing_agentic_systems.html">Episode 02</a>) returns each fact with a verbatim quote and its page:
+          <b>The model reads.</b> Clinical notes use abbreviations (<code>"TID"</code> for three times daily, <code>"Pt"</code> for patient), synonyms (<code>"NSAIDs"</code> as conservative care), and negations (<code>"Pt denies saddle anesthesia"</code>), while separate exam notes may hold neurological findings. A toolless, single-call Quarantined LLM (<a href="ep02_designing_agentic_systems.html">Episode 02</a>) normalizes the submitted chart into fixed fields, each paired with a verbatim quote and page number:
         </p>
         <div class="code-card">
           <div class="code-title">Normalized Chart Facts with Verbatim Quotes (Model Output)</div>
 <pre>{
   <span class="hl-k">"conservative_care"</span>: {
+    <span class="hl-k">"treatment"</span>: <span class="hl-s">"NSAIDs (ibuprofen)"</span>,
     <span class="hl-k">"weeks"</span>: <span class="hl-n">3</span>,
     <span class="hl-k">"date_ranges"</span>: [<span class="hl-s">"2026-10-01 to 2026-10-22"</span>],
     <span class="hl-k">"page"</span>: <span class="hl-n">3</span>,
-    <span class="hl-k">"quote"</span>: <span class="hl-s">"Ibuprofen 400 mg TID x 3 weeks, minimal relief"</span>
+    <span class="hl-k">"quote"</span>: <span class="hl-s">"NSAIDs (ibuprofen 400 mg TID) x 3 wks, minimal relief"</span>
+  },
+  <span class="hl-k">"red_flags"</span>: {
+    <span class="hl-k">"saddle_anesthesia"</span>: <span class="hl-b">false</span>,
+    <span class="hl-k">"page"</span>: <span class="hl-n">3</span>,
+    <span class="hl-k">"quote"</span>: <span class="hl-s">"Pt denies saddle anesthesia"</span>
   },
   <span class="hl-k">"neuro_deficit"</span>: {<span class="hl-k">"documented"</span>: <span class="hl-n">null</span>, <span class="hl-k">"page"</span>: <span class="hl-n">null</span>, <span class="hl-k">"quote"</span>: <span class="hl-n">null</span>}
 }</pre>
         </div>
         <p>
-          <b>Code decides.</b> Code checks that every quote exists in the chart, does the date math, and applies the policy rule, producing one of three outcomes (<em>Figure 4</em>):
+          <b>Code decides.</b> Server code checks each quote against the chart, runs the date math, and evaluates the policy rule, producing one of three outcomes (<em>Figure 4</em>):
         </p>
         <ul>
-          <li><b>Approve:</b> a criterion is met on verified evidence.</li>
-          <li><b>Fetch:</b> evidence is missing—here <code>(a)</code> is 3 of 6 weeks and <code>(b)</code> is unknown, so a read-only record lookup pulls recent exam notes from the health record and runs them through the same extraction once.</li>
-          <li><b>Route:</b> anything still unmet goes to a licensed clinician with the verified facts side by side and no recommendation.</li>
+          <li><b>Approve:</b> criterion <code>(a)</code> or <code>(b)</code> is met on verified evidence.</li>
+          <li><b>Fetch:</b> evidence is missing—here <code>(a)</code> is 3 of 6 weeks and <code>(b)</code> is <code>null</code>—so a read-only lookup pulls recent exam notes and reruns extraction once.</li>
+          <li><b>Route:</b> unmet cases go to a licensed clinician with verified facts side by side, leaving the determination to the clinician.</li>
         </ul>
         <p>
-          In production, the rule is a pinned declarative policy (<a href="https://cel.dev/" target="_blank" rel="noopener">CEL</a> or <a href="https://cql.hl7.org/" target="_blank" rel="noopener">HL7 CQL</a>) signed off by clinicians, keeping policy updates out of application code.
+          In production, the rule can be expressed as a pinned declarative policy (for example, <a href="https://cel.dev/" target="_blank" rel="noopener">CEL</a> or <a href="https://cql.hl7.org/" target="_blank" rel="noopener">HL7 CQL</a>) signed off by clinicians, keeping policy updates separate from application code.
         </p>
 
 <div class="diagram-frame" id="fig-q1-worked">
@@ -2422,10 +2605,7 @@
 </div>
 
         <p>
-          <b>What the member and the auditor get.</b> If the clinician denies, the notice cites the policy clause and the verified quotes, as CMS-0057-F requires. The auditor gets the same facts with chart locations, the policy and model versions, the clinician's sign-off (<code>D · Route by risk</code>), and a replayable trace (<code>E · Log every step</code>).
-        </p>
-        <p>
-          The model reads, code decides, a clinician owns every denial, and every step is on the record.
+          <b>Audit and denial record.</b> Any clinician denial notice cites the policy clause and verified quotes required by CMS-0057-F. Auditors receive the same verified facts with page locations, the pinned policy and model versions, the clinician's sign-off (<code>D</code>), and the replayable trace (<code>E</code>).
         </p>
 
       </div>
@@ -2438,19 +2618,15 @@
 
         <h2 id="sec-4">5. Summary: Putting It Together</h2>
         <p>
-          A model's reasons stay hidden behind weights and discarded activations, whether it runs behind an API or on open weights, so trust comes from the system around it. Start from the customer's concern (<em>Table 1</em>), and wrap the model in eight layers: five checks on every request (<code>A</code>–<code>E</code>), two controls on every change (<code>F</code>–<code>G</code>), and one rule for high-stakes decisions (<code>H</code>). Regulation and error cost decide which come first. For high-stakes decisions, keep the decision out of the model: in the prior-authorization case (<a href="#sec-3">Section 4</a>), a highly regulated clinical workflow under SB 1120 and CMS-0057-F, the model extracts quoted facts, code evaluates the policy rule, and a licensed clinician owns every denial. <em>Figure 3a</em> maps the eight layers to Google Cloud.
+          No production system can prove why a language model chose a specific answer. Weights encode knowledge across billions of numbers, activations are discarded after each token, and reasoning traces can omit what drove the output—whether the model runs behind a proprietary API or on self-hosted open weights. Enterprise trust rests on the controls built around the model, prioritized by <a href="#sec-regs">regulation</a> and the cost of an error:
         </p>
+        <ul>
+          <li><strong>Provenance and weight access are settled before deployment.</strong> Model cards, data statements, licensing, and IP indemnification answer what a model was trained on, while self-hosted open weights answer when independent checkpoint inspection is required.</li>
+          <li><strong>Every request produces checkable evidence.</strong> Customer data stays inside an enforceable perimeter, answers ground in caller-permitted sources, deterministic code checks quotes and schemas, uncertain or high-impact cases route to a named human reviewer, and every step logs under one replayable trace ID.</li>
+          <li><strong>Every change is gated and watched in production.</strong> Model versions stay pinned until a successor clears an expert-labeled golden set, rollouts start in shadow mode, and online monitoring tracks live quality behind an instant kill switch.</li>
+          <li><strong>High-stakes decisions stay outside the model.</strong> The model extracts quoted facts, deterministic code evaluates the policy rule, and a qualified human owns every denial with the exact clause and verified quotes on record.</li>
+        </ul>
 
-
-        <figure class="takeaway-card" id="takeaway-s1">
-          <img src="img/ep03_q1_s1_cheatcard.webp" data-light-src="img/ep03_q1_s1_cheatcard.webp" data-dark-src="img/ep03_q1_s1_cheatcard_dark.webp" alt="Section 1 card: Why the model stays opaque. Activations, the actual computation, are discarded after each token; only the sampled token carries on as readable text. Rule 1: weights spread knowledge thinly. Rule 2: activations last one token. Rule 3: a trace is the model's own account and can omit the real cause. Rule 4: looking inside is research. Views: summary, raw tokens, activations; the same for APIs and open weights." width="1080" height="1350" />
-          <p>Section 1 card · <a href="img/ep03_q1_s1_cheatcard.webp" download>download the card</a></p>
-        </figure>
-
-        <figure class="takeaway-card" id="takeaway">
-          <img src="img/ep03_q1_cheatcard.webp" data-light-src="img/ep03_q1_cheatcard.webp" data-dark-src="img/ep03_q1_cheatcard_dark.webp" alt="Cheat card: Opaque model, checkable system. The model reads and cites; the system of code and people decides and records every step. Rule 1: ground every claim in a source (layers A and B). Rule 2: put rules and decisions in code (layers C and H). Rule 3: route by risk and record every step (layers D and E). Rule 4: gate every change (layers F and G). Legend: A perimeter, B ground, C check, D route, E log, F evaluate, G roll out, H decide." width="1080" height="1350" />
-          <p>Question 01 cheat card · <a href="img/ep03_q1_cheatcard.webp" download>download the card</a></p>
-        </figure>
 
       </div>
     </div>
@@ -2465,7 +2641,7 @@
           <li><strong>"Can't we just make the model deterministic?"</strong> Yes, through structure and code; decoding settings alone leave run-to-run variation. Current reasoning models such as Gemini 3 are tuned to run at the <a href="https://ai.google.dev/gemini-api/docs/gemini-3" target="_blank" rel="noopener">default sampling temperature</a>, and Google advises against lowering it; even greedy decoding on shared servers varies with batching. We get predictability from schemas and enumerated outputs, pinned versions and thinking levels, measured <code>pass^k</code> on the customer's golden set, and code for every step that must give the same answer every time.</li>
           <li><strong>"Why not show the model's chain of thought to the auditor?"</strong> Reasoning traces can omit what drove the answer; in hint-based tests, reasoning models often disclosed the hint in fewer than 20% of cases. We log reasoning traces for debugging and give auditors verified quotes, the rules that ran, and a replayable run log.</li>
           <li><strong>"Doesn't an open-weight model solve the black-box problem?"</strong> It solves access, while leaving per-decision understanding unsolved. Open weights let the customer pin, inspect, and self-host the exact checkpoint, but explaining an individual decision from those weights remains research-grade; explanations come from the system layers.</li>
-          <li><strong>"How do you decide what gets auto-approved?"</strong> On checkable signals (every quote found, every criterion resolved, agreement across samples) rather than the model's self-reported confidence. The threshold is tuned on the golden set to a target precision, and everything below it goes to a named reviewer.</li>
+          <li><strong>"How do you decide what gets auto-approved?"</strong> Routing relies on checkable signals: every quote matched in its source, every criterion resolved, and agreement across samples. The threshold is calibrated on the golden set to a target precision, and cases below it go to a named reviewer.</li>
           <li><strong>"What happens when the provider retires our pinned model?"</strong> Pinning buys time: we keep a migration calendar, run each successor through the customer's golden set, and cut over only when it passes. Self-hosted open weights remove forced retirement altogether.</li>
           <li><strong>"Isn't an LLM judge in your evaluation just another black box?"</strong> It is, until it is calibrated. We measure the judge's agreement with SME labels on a held-out slice, publish that agreement rate, and use the judge only for metrics where it meets the bar.</li>
         </ul>
@@ -2475,33 +2651,10 @@
           <li>Routing on the model's self-reported confidence.</li>
           <li>Using an LLM judge without measuring its agreement with experts.</li>
           <li>Pinning a model version without a migration plan.</li>
-          <li>Building the golden set from synthetic cases alone instead of real historical ones.</li>
+          <li>Building the golden set from synthetic cases alone, leaving out real historical cases.</li>
           <li>Treating human review as a safeguard without measuring whether reviewers ever disagree with the model.</li>
         </ul>
-        <p><em>The model stays opaque; make everything around it checkable, and keep decisions that matter in code and human hands.</em></p>
-
-        <h3>How This Question Connects to Episodes 01 and 02</h3>
-        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> Episode 01 covers securing the agent-to-database connection (<a href="ep01_securing_agent_to_database.html">nine security layers <code>L1</code>–<code>L9</code></a>), and Episode 02 covers the system-design skeleton (<a href="ep02_designing_agentic_systems.html">four blocks and eleven questions <code>Q1</code>–<code>Q11</code></a>). This question adds the model itself: what stays opaque inside it, and eight layers (<code>A</code>–<code>H</code>) around it that draw on both episodes:</p>
-        <div class="nine-q-wrap" style="margin:12px 0 16px;">
-          <div class="nine-q-head">Series Bridge · Q1 Layers (A–H) vs. Episode 02 Blocks and Episode 01 Layers</div>
-          <div class="tbl-wrap">
-            <table>
-              <thead>
-                <tr><th>Q1 Layer</th><th>Episode 02 Block / Question</th><th>Episode 01 Layer</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><b>A · Data perimeter</b></td><td>Safeguards (<code>Q10</code>)</td><td><code>L1</code>, <code>L2</code>, <code>L6</code>, <code>L7</code></td></tr>
-                <tr><td><b>B · Ground in customer sources</b></td><td>Workflow (<code>Q9</code>: read data in place)</td><td><code>L7</code></td></tr>
-                <tr><td><b>C · Check outputs in code</b></td><td>Workflow (<code>Q7</code> Verifier, <code>Q8</code> typed contracts)</td><td><code>L3</code>, <code>L4</code></td></tr>
-                <tr><td><b>D · Route by risk</b></td><td>Safeguards (human sign-off)</td><td><code>L8</code></td></tr>
-                <tr><td><b>E · Log every step</b></td><td>Safeguards (audit and eval store)</td><td><code>L9</code></td></tr>
-                <tr><td><b>F · Evaluate and pin</b></td><td>Safeguards (<code>Q11</code> offline evals)</td><td>— (<code>ADK Eval</code> and red-team tests run in CI before deploy)</td></tr>
-                <tr><td><b>G · Roll out and monitor</b></td><td>Safeguards (<code>Q11</code> rollout), Control Plane (<code>Q5</code> kill switch)</td><td><code>L9</code> (kill switch)</td></tr>
-                <tr><td><b>H · Decide in code</b></td><td>Workflow (<code>Q7</code> model or code, Quarantined LLM)</td><td><code>L3</code></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <p><em>The model stays opaque; trust comes from making everything around it checkable and keeping decisions that matter in code and human hands.</em></p>
       </div>
     </div>
   </section>
@@ -2521,7 +2674,6 @@
           <li>Turpin et al., <a href="https://arxiv.org/abs/2305.04388" target="_blank" rel="noopener">Language Models Don't Always Say What They Think: Unfaithful Explanations in Chain-of-Thought Prompting</a> (arXiv:2305.04388), May 7, 2023 (NeurIPS 2023). Empirical demonstration that generated Chain-of-Thought rationales can diverge from the internal factors driving model predictions.</li>
           <li>Chen et al. (Anthropic), <a href="https://arxiv.org/abs/2505.05410" target="_blank" rel="noopener">Reasoning Models Don't Always Say What They Think</a> (arXiv:2505.05410), May 8, 2025. Hint-based tests showing that reasoning traces frequently omit the factors that changed the answer.</li>
           <li>Korbak et al., <a href="https://arxiv.org/abs/2507.11473" target="_blank" rel="noopener">Chain of Thought Monitorability: A New and Fragile Opportunity for AI Safety</a> (arXiv:2507.11473), July 15, 2025. Cross-lab position that reasoning traces are an imperfect but valuable monitoring signal.</li>
-          <li>Baker et al. (OpenAI), <a href="https://arxiv.org/abs/2503.11926" target="_blank" rel="noopener">Monitoring Reasoning Models for Misbehavior and the Risks of Promoting Obfuscation</a> (arXiv:2503.11926), March 14, 2025. Penalizing a model's reasoning trace teaches it to hide intent, which weakens monitoring.</li>
           <li>Lyu et al., <a href="https://arxiv.org/abs/2301.13379" target="_blank" rel="noopener">Faithful Chain-of-Thought Reasoning</a> (arXiv:2301.13379), January 31, 2023 (IJCNLP-AACL 2023). The model translates a query into a symbolic chain that a deterministic solver executes, so the explanation is the computation.</li>
           <li>Lindsey et al. (Anthropic), <a href="https://transformer-circuits.pub/2025/attribution-graphs/biology.html" target="_blank" rel="noopener">On the Biology of a Large Language Model</a>, March 2025, and Anthropic, <a href="https://www.anthropic.com/research/open-source-circuit-tracing" target="_blank" rel="noopener">Open-Sourcing Circuit-Tracing Tools</a>, May 2025. Attribution graphs that trace parts of a model's internal computation for individual prompts.</li>
           <li>Google DeepMind, <a href="https://deepmind.google/blog/gemma-scope-2-helping-the-ai-safety-community-deepen-understanding-of-complex-language-model-behavior/" target="_blank" rel="noopener">Gemma Scope 2</a>, December 19, 2025, and Google, <a href="https://ai.google.dev/gemini-api/docs/thinking" target="_blank" rel="noopener">Gemini API: Thinking</a>, 2026. Open interpretability tooling for Gemma models and thought summaries in the Gemini API.</li>
@@ -2538,7 +2690,7 @@
           <li>CMS, <a href="https://www.cms.gov/newsroom/fact-sheets/cms-interoperability-and-prior-authorization-final-rule-cms-0057-f" target="_blank" rel="noopener">Interoperability and Prior Authorization Final Rule (CMS-0057-F)</a>, January 17, 2024.</li>
           <li>DeepSeek, <a href="https://api-docs.deepseek.com/guides/thinking_mode/" target="_blank" rel="noopener">Thinking Mode (API Documentation)</a> and <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</a> (arXiv:2501.12948), January 2025. Documents how DeepSeek reasoning models emit raw thinking tokens in <code>reasoning_content</code> / <code>&lt;think&gt;</code> tags.</li>
           <li>California Senate, <a href="https://sd13.senate.ca.gov/news/press-release/december-9-2024/landmark-law-prohibits-health-insurance-companies-using-ai-to" target="_blank" rel="noopener">California SB 1120 (Physicians Make Decisions Act)</a>, 2024 (effective January 2025). Requires that a licensed physician or qualified health professional make any denial, delay, or modification of care based on medical necessity; AI tools may not make that determination.</li>
-          <li>CMS, <a href="https://aamc.org/advocacy-policy/washington-highlights/cms-addresses-use-ai-medicare-advantage-plans" target="_blank" rel="noopener">Medicare Advantage FAQ on Algorithms and AI</a>, February 6, 2024. Clarifies that Medicare Advantage medical-necessity determinations must be based on the individual patient's clinical record rather than an algorithm alone.</li>
+          <li>CMS, <a href="https://aamc.org/advocacy-policy/washington-highlights/cms-addresses-use-ai-medicare-advantage-plans" target="_blank" rel="noopener">Medicare Advantage FAQ on Algorithms and AI</a>, February 6, 2024. Clarifies that Medicare Advantage medical-necessity determinations must be based on the individual patient's clinical record, with software limited to supporting review.</li>
           <li>National Imaging Associates (NIA), <a href="https://ldh.la.gov/assets/medicaid/MCPP/10.12.21/847_ACLA_Lumbar_Spine_MRI_2022_NIA_CG_044.pdf" target="_blank" rel="noopener">Clinical Guideline NIA_CG_044: Lumbar Spine MRI</a>. Representative payer imaging criteria requiring either failed conservative care or a new or worsening neurological deficit on exam.</li>
           <li>U.S. Department of Health and Human Services (HHS), <a href="https://www.hhs.gov/hipaa/for-professionals/index.html" target="_blank" rel="noopener">HIPAA for Professionals</a>. Federal standards for protected health information (PHI), minimum-necessary access, business associate agreements, and audit controls.</li>
           <li>Deloitte, <a href="https://deloitte.com/us/en/industries/life-sciences-health-care/blogs/health-care/ai-could-help-health-plans-simplify-prior-auth-comply-with-regs.html" target="_blank" rel="noopener">AI Could Help Health Plans Simplify Prior Auth, Comply With Regs</a>, January 15, 2026. Covers federal prior-authorization turnaround rules and Medicare's WISeR pilot reserving denials for clinicians.</li>
@@ -2570,19 +2722,6 @@ function syncThemeButton(btn, theme) {
   btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 }
 syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
-
-// Takeaway cards are images: show the dark variant when the dark theme is on.
-(function() {
-  function syncCardImages() {
-    var dark = document.documentElement.getAttribute("data-theme") === "dark";
-    document.querySelectorAll("img[data-dark-src]").forEach(function(img) {
-      var want = img.getAttribute(dark ? "data-dark-src" : "data-light-src");
-      if (img.getAttribute("src") !== want) img.setAttribute("src", want);
-    });
-  }
-  new MutationObserver(syncCardImages).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  syncCardImages();
-})();
 </script>
 </body>
 </html>
