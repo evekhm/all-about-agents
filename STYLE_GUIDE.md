@@ -137,8 +137,6 @@ Every episode and question page closes with a `<section class="sheet" id="refere
         <a href="ep03_foundational_questions.html">← Episode 03 · AI System Design Interview Questions</a>
         &nbsp;·&nbsp;
         <a href="index.html">All About Agents Home</a>
-        &nbsp;·&nbsp;
-        <a href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>
       </div>
     </div>
   </div>

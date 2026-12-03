@@ -27,7 +27,6 @@ NODES: dict[str, Node] = {n.key: n for n in [
     Node("lab", "Hands-on lab", "Builds Episode 01 on GCP", "ep01_securing_agent_to_database-lab/guide/site/", True),
     Node("arch", "Full architecture", "Episode 02 in one view", "ref/ep02-full-architecture.html"),
     Node("refs", "Reference deep dives", "One page per stage", "ref/agnostic-architecture.html#other-deep-dives"),
-    Node("cheat", "Master cheat sheet", "All questions on one page", "ref/ai-interview-cheat-sheet.html"),
     Node("q1", "LLM trust", "Question 01", "ep03_q1_enterprise_llm_trust.html"),
     Node("q2", "Model choice", "Question 02", "ep03_q2_model_spectrum_economics.html"),
     Node("q3", "Forecasting", "Question 03", "ep03_q3_retail_demand_forecasting.html"),
@@ -115,7 +114,6 @@ def wide() -> str:
     qw, qg = 132.0, 11.0
     for i, k in enumerate(["q1", "q2", "q3", "q4", "q5", "q6"]):
         boxes[k] = (20 + i * (qw + qg), 232, qw, 58)
-    boxes["cheat"] = (20, 320, 2 * qw + qg, 52)
     boxes["q3_lab"] = (20 + 2 * (qw + qg), 320, qw, 52)
     boxes["capstone_lab"] = (20 + 4 * (qw + qg), 320, qw, 52)
     edges: list[Edge] = [
@@ -142,14 +140,13 @@ def tall() -> str:
         boxes[k] = (20 + (i % 2) * 166, 348 + (i // 2) * 64, 154, 52)
     boxes["q3_lab"] = (20, 540, 154, 52)
     boxes["capstone_lab"] = (186, 540, 154, 52)
-    boxes["cheat"] = (20, 604, w, 52)
     edges: list[Edge] = [
         ("ep02", "ep02_lab", "run it"),
         ("ep02", "arch", ""),
         ("ep01", "lab", "build it"),
         ("ep01", "refs", ""),
     ]
-    return svg("tall", 360, 670, boxes, edges, heading=(20, 336), legend=(0, 0), small=True)
+    return svg("tall", 360, 606, boxes, edges, heading=(20, 336), legend=(0, 0), small=True)
 
 
 def main() -> None:
