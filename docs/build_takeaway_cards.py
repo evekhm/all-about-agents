@@ -10,6 +10,8 @@ and a two-part footer.
 Usage:
   python3 docs/build_takeaway_cards.py            # build all cards in CARDS
   python3 docs/build_takeaway_cards.py q1 q4      # build selected cards
+  python3 docs/build_takeaway_cards.py --dark q1  # build the dark-theme variant
+                                                  # (img/ep03_qN_cheatcard_dark.webp)
 
 Requires google-chrome and Pillow with WebP support.
 """
@@ -28,6 +30,15 @@ BLUE = ("#0369a1", "#e7f1f8", "#0c4a6e", "#0369a1", "#0c4a6e")
 PURPLE = ("#6d28d9", "#f1ebfb", "#3b0764", "#6d28d9", "#3b0764")
 BADGES = ["#15803d", "#c2410c", "#0369a1", "#6d28d9"]
 
+# Dark-theme counterparts, matched to the pages' html[data-theme="dark"] palette.
+DARK_PAL = {
+    ORANGE: ("#ff9a52", "rgba(255,154,82,0.14)", "#ffd9bf", "#ff9a52", "#ffd9bf"),
+    GREEN: ("#52e29a", "rgba(82,226,154,0.13)", "#c9f7e0", "#52e29a", "#c9f7e0"),
+    BLUE: ("#5fd4ff", "rgba(95,212,255,0.13)", "#d3f1ff", "#5fd4ff", "#d3f1ff"),
+    PURPLE: ("#b695ff", "rgba(182,149,255,0.14)", "#e6dcff", "#b695ff", "#e6dcff"),
+}
+DARK_BADGES = ["#16a34a", "#ea580c", "#0284c7", "#7c3aed"]
+
 CARDS = {
     "q1": dict(
         eyebrow="ALL ABOUT AGENTS · EP 03 · Q1 · CHEAT CARD",
@@ -37,13 +48,29 @@ CARDS = {
         link=dict(label="The handoff", mono="sources + rules", sub="every claim is checked"),
         right=dict(title="The system", mono="code + people", lines=["rules decide", "every step recorded"], pal=GREEN),
         rules=[
-            ("Reasoning traces are debugging aids", "Thought summaries condense and raw traces can omit causal factors. Circuit tracing is still partial research."),
-            ("Ground every claim in a source", "Citations to retrieved passages let a reviewer check each sentence against the document it came from."),
-            ("Put the decision in code", "For high-stakes cases the model reads and extracts; deterministic rules decide."),
-            ("Record every step and sign-off", "The data seen, the sources cited, the rules applied, and the people who approved form one audit trail."),
+            ("Ground every claim in a source", "Customer data stays inside a perimeter. Answers cite the customer's own documents, and code checks every quote.", "AB"),
+            ("Put rules and decisions in code", "Code enforces schemas, rules, and thresholds. For high-stakes cases the model reads, code decides, and a human owns every denial.", "CH"),
+            ("Route by risk, record every step", "Uncertain or high-impact cases go to a named reviewer on checkable evidence. Every decision can be replayed.", "DE"),
+            ("Gate every change", "An expert-built golden set, pinned model versions, and shadow-mode rollout behind a kill switch.", "FG"),
         ],
-        foot_left="The model <b>reads</b> · code <b>decides</b>",
-        foot_right="Seven trust layers A–G",
+        foot_left='<span style="font-size:17px"><b>A</b> perimeter · <b>B</b> ground · <b>C</b> check · <b>D</b> route · <b>E</b> log · <b>F</b> evaluate · <b>G</b> roll out · <b>H</b> decide</span>',
+        foot_right="",
+    ),
+    "q1_s1": dict(
+        eyebrow="ALL ABOUT AGENTS · EP 03 · Q1 · SECTION 1 CARD",
+        title="Why the model stays opaque",
+        subtitle="The numbers that choose each token vanish after every step.",
+        left=dict(title="Activations", mono="computed · discarded", lines=["the real computation", "gone after each token"], pal=PURPLE),
+        link=dict(label="One token", mono="sampled", sub="only the text carries on"),
+        right=dict(title="The trace", mono="readable text", lines=["raw tokens · summary", "written by the model"], pal=BLUE),
+        rules=[
+            ("Weights spread knowledge thinly", "Billions of fixed numbers learned in training, with no single rule or line to point to and read."),
+            ("Activations last one token", "Each forward pass computes them, samples one token, and discards them. Only the text carries forward."),
+            ("A trace is the model's own account", "Summaries condense and raw tokens can omit the real cause: in hint tests, under 20% disclosed the hint."),
+            ("Looking inside is research", "Hooks, sparse autoencoders, and attribution graphs explain only part of one prompt, at research cost."),
+        ],
+        foot_left="Views: <b>summary</b> · <b>raw tokens</b> · <b>activations</b>",
+        foot_right="APIs and open weights alike",
     ),
     "q2": dict(
         eyebrow="ALL ABOUT AGENTS · EP 03 · Q2 · CHEAT CARD",
@@ -150,6 +177,9 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
   .rule p { font-size: 20px; color: #475569; line-height: 1.5; margin-top: 6px; }
   .foot { position: absolute; left: 72px; right: 72px; bottom: 56px; display: flex; justify-content: space-between; font-size: 19px; color: #475569; }
   .foot b { color: #0369a1; }
+  .rule .hrow { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .chips { display: flex; gap: 8px; flex: 0 0 auto; }
+  .chip { width: 38px; height: 38px; border-radius: 8px; border: 2px solid #0369a1; color: #0369a1; background: #e7f1f8; font-size: 21px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 </style></head><body>
   <div class="eyebrow mono">{eyebrow}</div>
   <h1>{title}</h1>
@@ -168,29 +198,61 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
   <div class="foot mono"><span>{foot_left}</span><span>{foot_right}</span></div>
 </body></html>"""
 
+DARK_CSS = """<style>
+  body {
+    color: #ecf3fb;
+    background-color: #09131c;
+    background-image:
+      linear-gradient(rgba(148,198,235,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,198,235,0.055) 1px, transparent 1px);
+  }
+  .eyebrow { color: #5fd4ff; }
+  h1 { color: #ecf3fb; }
+  .sub { color: #b5c9de; }
+  .link .lt { color: #ecf3fb; }
+  .pipe { background: #0e1c2a; }
+  .link .ls { color: #b5c9de; }
+  .rule { background: #132536; border-color: #21405c; }
+  .rule h2 { color: #ecf3fb; }
+  .rule p { color: #b5c9de; }
+  .foot { color: #b5c9de; }
+  .foot b { color: #5fd4ff; }
+  .chip { border-color: #5fd4ff; color: #5fd4ff; background: rgba(95,212,255,0.13); }
+</style>"""
 
-def box(b):
-    border, fill, tcol, mcol, bcol = b["pal"]
+
+def box(b, dark=False):
+    border, fill, tcol, mcol, bcol = DARK_PAL[b["pal"]] if dark else b["pal"]
     lines = "".join(f'<div class="l" style="color:{bcol}">{html.escape(x)}</div>' for x in b["lines"])
     return (f'<div class="box" style="border-color:{border};background:{fill}">'
             f'<div class="t" style="color:{tcol}">{html.escape(b["title"])}</div>'
             f'<div class="m mono" style="color:{mcol}">{html.escape(b["mono"])}</div>{lines}</div>')
 
 
-def render(key, card):
+def chips(rule):
+    """Optional third rule element: layer letters shown as chips beside the title."""
+    if len(rule) < 3:
+        return ""
+    return '<div class="chips mono">' + "".join(f'<div class="chip">{html.escape(c)}</div>' for c in rule[2]) + "</div>"
+
+
+def render(key, card, dark=False):
+    badges = DARK_BADGES if dark else BADGES
     rules = "".join(
-        f'<div class="rule"><div class="badge mono" style="background:{BADGES[i]}">{i + 1}</div>'
-        f'<div><h2>{html.escape(h)}</h2><p>{html.escape(p)}</p></div></div>'
-        for i, (h, p) in enumerate(card["rules"]))
+        f'<div class="rule"><div class="badge mono" style="background:{badges[i]}">{i + 1}</div>'
+        f'<div style="flex:1"><div class="hrow"><h2>{html.escape(r[0])}</h2>{chips(r)}</div><p>{html.escape(r[1])}</p></div></div>'
+        for i, r in enumerate(card["rules"]))
     fields = dict(
         eyebrow=html.escape(card["eyebrow"]), title=html.escape(card["title"]),
-        subtitle=html.escape(card["subtitle"]), left=box(card["left"]), right=box(card["right"]),
+        subtitle=html.escape(card["subtitle"]), left=box(card["left"], dark), right=box(card["right"], dark),
         link_label=html.escape(card["link"]["label"]), link_mono=html.escape(card["link"]["mono"]),
-        link_sub=html.escape(card["link"]["sub"]), rules=rules, acc=card["left"]["pal"][0],
+        link_sub=html.escape(card["link"]["sub"]), rules=rules, acc=(DARK_PAL[card["left"]["pal"]] if dark else card["left"]["pal"])[0],
         foot_left=card["foot_left"], foot_right=html.escape(card["foot_right"]))
     page = TEMPLATE
     for name, value in fields.items():
         page = page.replace("{" + name + "}", value)
+    if dark:
+        page = page.replace("</head>", DARK_CSS + "</head>")
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "card.html")
         png = os.path.join(tmp, "card.png")
@@ -201,12 +263,14 @@ def render(key, card):
              "--force-device-scale-factor=2", "--window-size=1080,1350", f"--screenshot={png}",
              "file://" + src], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
         from PIL import Image  # imported late so --help works without Pillow
-        out = os.path.join(ROOT, "img", f"ep03_{key}_cheatcard.webp")
+        out = os.path.join(ROOT, "img", f"ep03_{key}_cheatcard{'_dark' if dark else ''}.webp")
         Image.open(png).convert("RGB").save(out, "WEBP", quality=88, method=6)
         print("wrote", os.path.relpath(out, ROOT))
 
 
 if __name__ == "__main__":
-    keys = sys.argv[1:] or list(CARDS)
+    args = sys.argv[1:]
+    dark = "--dark" in args
+    keys = [a for a in args if a != "--dark"] or list(CARDS)
     for k in keys:
-        render(k, CARDS[k])
+        render(k, CARDS[k], dark=dark)

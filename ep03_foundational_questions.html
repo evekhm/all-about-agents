@@ -122,6 +122,11 @@
   .sub-card h2 a:hover { color: var(--accent); }
   .sub-card .ep-meta { margin: 0 0 10px; font-size: 12.5px; }
   .sub-card .ep-summary { margin: 0 0 16px; font-size: 15.5px; line-height: 1.6; color: var(--muted); }
+  .sub-card .ep-q { margin: 0 0 10px; font-size: 15.5px; line-height: 1.55; font-style: italic; color: var(--ink); }
+  .sub-card .ep-q b, .sub-card .ep-summary b { font-style: normal; color: var(--ink); }
+  .sub-card .ep-summary { margin-bottom: 8px; }
+  .sub-card .ep-points { margin: 0 0 16px; padding-left: 20px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+  .sub-card .ep-points li { margin: 0 0 4px; }
   .sub-card .actions { margin: 0; }
   .sub-card .btn { padding: 8px 14px; font-size: 14px; }
 
@@ -155,7 +160,7 @@
       <h1>AI System Design Interview Questions</h1>
       <p class="ep-meta">November 2026 · Questions 01–06 live · By Eva Khmelinskaya</p>
       <p class="lede">
-        This episode answers foundational AI system-design questions across six guides: making a language model trustworthy, choosing across the full model spectrum, retail demand forecasting, modern RAG and multi-store context engineering, building a lean domain-specific agent, and how an LLM runs on a GPU.
+        This episode answers foundational AI system-design questions across six guides: making a language model trustworthy, choosing across the full model spectrum, retail demand forecasting, retrieval and context engineering in the long-context era, building a lean domain-specific agent, and how an LLM runs on a GPU.
       </p>
     </header>
 
@@ -165,9 +170,14 @@
           <p class="ep-num">Question 01</p>
           <h2><a id="ep03-q1-link" href="ep03_q1_enterprise_llm_trust.html">Making an LLM Trustworthy for an Enterprise Customer</a></h2>
           <p class="ep-meta">about 25 minutes</p>
-          <p class="ep-summary">
-            Starts inside the model—what thought summaries, raw thinking tokens, and activation-level circuit tracing can and cannot prove—then maps the nine stakeholder concerns to seven checkable system layers on Google Cloud and walks through a regulated prior-authorization workflow where the model reads, code decides, and a clinician owns every denial.
-          </p>
+          <p class="ep-q"><b>Question.</b> “We can’t put a model in front of our customers or regulators if it’s a black box.” How far can anyone see into why a model gave an answer, and how do you design the system so the customer can still trust and audit it?</p>
+          <p class="ep-summary"><b>Answer in brief.</b> No one can prove why a model gave a specific answer, so trust comes from the system around it. “Black box” covers nine customer concerns (explainability, data governance, accountability, version stability, and five more); those concerns, regulation, and error cost decide which controls come first:</p>
+          <ul class="ep-points">
+            <li><b>Ground every claim in a source.</b> Customer data stays inside a perimeter, and every claim is checked against the customer document it cites.</li>
+            <li><b>Put rules and decisions in code.</b> Code checks quotes, rules, and thresholds; for high-stakes cases the model reads, code decides, and a qualified human owns every denial.</li>
+            <li><b>Route by risk and record every step.</b> Uncertain or high-impact cases go to a named reviewer on checkable evidence, and every decision can be replayed.</li>
+            <li><b>Gate every change.</b> An expert-built golden set, pinned model versions, and shadow-mode rollout behind a kill switch.</li>
+          </ul>
           <div class="actions">
             <a class="btn" href="ep03_q1_enterprise_llm_trust.html">Read Question 01</a>
             <a class="btn secondary" href="ep03_q1_enterprise_llm_trust.pdf">Download PDF</a>
@@ -179,9 +189,14 @@
           <p class="ep-num">Question 02</p>
           <h2><a id="ep03-q2-link" href="ep03_q2_model_spectrum_economics.html">Open-Weight vs. Proprietary Models Across the Full Model Spectrum</a></h2>
           <p class="ep-meta">about 30 minutes</p>
-          <p class="ep-summary">
-            Evaluates models through three sequential gates—hard constraints first (privacy, frozen SHA-256 weight audits, latency, licensing), then GPU serving physics and utilization math, then empirical task evaluations—building a five-tier hybrid router spanning classical ML to frontier reasoning.
-          </p>
+          <p class="ep-q"><b>Question.</b> Should a customer self-host an open-weight model or use a proprietary API, and does every task even need a large language model?</p>
+          <p class="ep-summary"><b>Answer in brief.</b> Narrow the options through three sequential gates:</p>
+          <ul class="ep-points">
+            <li><b>Hard constraints first.</b> Rule out illegal or physically impossible options (latency, data residency, frozen-weight audits, team skills) before any benchmark.</li>
+            <li><b>Serving physics and cost second.</b> Check that weights and KV cache fit in GPU memory, and whether traffic keeps dedicated GPUs busy enough to beat a pay-per-token API.</li>
+            <li><b>Empirical quality third.</b> Test on the customer’s own golden set and pick the lowest cost per resolved task.</li>
+          </ul>
+          <p class="ep-summary">Most production systems combine two or three model tiers behind a router.</p>
           <div class="actions">
             <a class="btn" href="ep03_q2_model_spectrum_economics.html">Read Question 02</a>
             <a class="btn secondary" href="ep03_q2_model_spectrum_economics.pdf">Download PDF</a>
@@ -192,9 +207,13 @@
           <p class="ep-num">Question 03</p>
           <h2><a id="ep03-q3-link" href="ep03_q3_retail_demand_forecasting.html">Production Retail Demand Forecasting and Honest LLM Scoping</a></h2>
           <p class="ep-meta">about 15 minutes</p>
-          <p class="ep-summary">
-            Explains why tabular GBDTs, time-series foundation models (TimesFM / BigQuery AI.FORECAST), and count models own reconciled demand quantiles after stockout uncensoring, while language models stay in three backtest-gated sidecars.
-          </p>
+          <p class="ep-q"><b>Question.</b> “Can we use an LLM to forecast store-level demand for every product?”</p>
+          <p class="ep-summary"><b>Answer in brief.</b> Keep text LLMs off raw numerical time-series prediction:</p>
+          <ul class="ep-points">
+            <li><b>Uncensor demand history first.</b> Separate stockout zeros from true zero-demand days.</li>
+            <li><b>Forecast with specialized numerical models.</b> Gradient-boosted trees, time-series foundation models, and count models, each matched to a kind of SKU.</li>
+            <li><b>Scope LLMs to backtest-gated sidecars.</b> Feature extraction from text, human-approved shock alerts, and a copilot that explains forecasts to merchandisers.</li>
+          </ul>
           <div class="actions">
             <a class="btn" href="ep03_q3_retail_demand_forecasting.html">Read Question 03</a>
             <a class="btn secondary" id="ep03-q3-colab-btn" href="https://colab.research.google.com/github/evekhm/all-about-agents/blob/main/ep03_q3_retail_demand_forecasting-lab/retail_demand_forecasting_lab.ipynb" target="_blank" rel="noopener">Open Colab Lab</a>
@@ -207,9 +226,14 @@
           <p class="ep-num">Question 04</p>
           <h2><a id="ep03-q4-link" href="ep03_q4_modern_rag_pairings.html">Retrieval and Context Engineering in the Long-Context Era</a></h2>
           <p class="ep-meta">about 40 minutes</p>
-          <p class="ep-summary">
-            Covers when retrieval still matters with million-token windows, context rot and how to keep a long-running context focused, the six shifts from naive vector chunks to modern retrieval, and five production pairings with SQL, graphs, memory, and prefix-cached long context.
-          </p>
+          <p class="ep-q"><b>Question.</b> As context windows reach a million tokens, is retrieval still necessary? And how should the context of a multi-step system be selected, ordered, and maintained?</p>
+          <p class="ep-summary"><b>Answer in brief.</b> Retrieval stays necessary: enterprise data outgrows any window and needs access filtering, every uncached token adds cost and latency, and accuracy drops as input grows. Context engineering then decides what the model reads:</p>
+          <ul class="ep-points">
+            <li><b>Selection.</b> Hybrid search with reranking, SQL for totals, graphs for relationships, a cached prompt for small static corpora.</li>
+            <li><b>Ordering.</b> Stable content first for the prompt cache, strongest evidence at the edges, the question last.</li>
+            <li><b>Maintenance.</b> Clear used tool outputs, compact long histories, explore in sub-agents.</li>
+            <li><b>Verification.</b> Grounding checks, declining on weak evidence, and evals that separate retrieval failures from generation failures.</li>
+          </ul>
           <div class="actions">
             <a class="btn" href="ep03_q4_modern_rag_pairings.html">Read Question 04</a>
             <a class="btn secondary" href="ep03_q4_modern_rag_pairings.pdf">Download PDF</a>
@@ -220,9 +244,13 @@
           <p class="ep-num">Question 05</p>
           <h2><a id="ep03-q5-link" href="ep03_q5_domain_specific_agent.html">Building a Lean, Domain-Specific Agent</a></h2>
           <p class="ep-meta">about 20 minutes</p>
-          <p class="ep-summary">
-            Equips one lean agent for domain terminology, cross-referenced rules, and conflicting policies via an offline policy compiler, auto-injected defined terms, parameterized DB lookups, deterministic precedence, and an ADK 2.x workflow traced on a prior-authorization example.
-          </p>
+          <p class="ep-q"><b>Question.</b> How do you build a reliable agent over contracts or policies with custom terminology, rules that refer to other rules, and conflicting provisions, while keeping it to one lean agent?</p>
+          <p class="ep-summary"><b>Answer in brief.</b> Keep one LLM agent inside a deterministic workflow and move structure, terminology, and precedence into code:</p>
+          <ul class="ep-points">
+            <li><b>Compile contracts offline.</b> Intact sections, cross-reference links, and a glossary of defined terms.</li>
+            <li><b>Inject ground truth at runtime.</b> Defined terms and database facts go in before the model reasons, and every status requires a verbatim quote.</li>
+            <li><b>Resolve precedence in code and escalate edge cases.</b> Hierarchy overrides run in code; equal-tier contradictions and unverified quotes go to a human.</li>
+          </ul>
           <div class="actions">
             <a class="btn" href="ep03_q5_domain_specific_agent.html">Read Question 05</a>
             <a class="btn secondary" href="ep03_q5_domain_specific_agent.pdf">Download PDF</a>
@@ -233,9 +261,14 @@
           <p class="ep-num">Question 06</p>
           <h2><a id="ep03-q6-link" href="ep03_q6_llm_gpu_serving_mechanics.html">How an LLM Actually Runs on a GPU</a></h2>
           <p class="ep-meta">about 45 minutes · visual companion to Question 02</p>
-          <p class="ep-summary">
-            A visual walkthrough of data movement across the GPU memory hierarchy—tokens, HBM vs. SRAM, numerical precision (FP32 to INT4), the 4 VRAM pools, FlashAttention, Roofline physics, scaling from 1 to 100 concurrent users, why output tokens cost 4x–8x more than input tokens, and how prompt caching cuts the input bill.
-          </p>
+          <p class="ep-q"><b>Question.</b> Why does generating an output token cost several times more than reading an input token when the math per token is the same, and why does prompt caching cut that cost so sharply?</p>
+          <p class="ep-summary"><b>Answer in brief.</b> Cost follows how bytes move across the GPU memory hierarchy:</p>
+          <ul class="ep-points">
+            <li><b>Memory bandwidth is the bottleneck.</b> Compute happens in tiny on-chip memory, so moving weights out of HBM sets serving speed.</li>
+            <li><b>Input is limited by compute; output by memory bandwidth.</b> Prefill reads the weights once for the whole prompt; decode rereads the weights and each user’s KV cache for every token.</li>
+            <li><b>Precision and batching unlock concurrency.</b> Smaller weights free GPU memory for more users’ KV cache.</li>
+            <li><b>Prompt caching swaps recomputation for a memory read.</b> Reusing a saved prefix costs a small fraction of recomputing it.</li>
+          </ul>
           <div class="actions">
             <a class="btn" href="ep03_q6_llm_gpu_serving_mechanics.html">Read Question 06</a>
             <a class="btn secondary" href="ep03_q6_llm_gpu_serving_mechanics.pdf">Download PDF</a>

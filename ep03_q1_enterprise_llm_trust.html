@@ -210,6 +210,8 @@
   .sheet-b {
     padding: 28px;
   }
+  .sheet .post-prose > h2:first-child { margin-top: 0; }
+  .sheet .post-prose > :last-child { margin-bottom: 0; }
 
   .post-prose {
     max-width: 100%;
@@ -887,6 +889,7 @@
   .layer-pill.lp-req { color: var(--cyan); background: var(--cyan-soft); border-color: color-mix(in srgb, var(--cyan) 40%, transparent); }
   .layer-pill.lp-chg { color: var(--good); background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
   .layer-pill.lp-mdl { color: var(--violet); background: var(--violet-soft); border-color: color-mix(in srgb, var(--violet) 40%, transparent); }
+  .layer-pill.lp-hs { color: var(--amber); background: var(--amber-soft); border-color: color-mix(in srgb, var(--amber) 40%, transparent); }
   .t1-map-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 12px; color: var(--muted); margin: 0 0 10px; }
   .t1-map-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .t1-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; border: 1.5px solid; }
@@ -901,6 +904,9 @@
   .layer-card .t-fix-row.gcp { border-radius: 0 0 8px 8px; margin-bottom: 14px; background: color-mix(in srgb, var(--cyan-soft) 35%, var(--panel)); }
   .layer-card.lc-chg .t-fix-row.gcp { background: color-mix(in srgb, var(--good-soft) 35%, var(--panel)); }
   .layer-card.lc-chg .t-fix-row.gcp b { color: var(--good); }
+  .layer-card.lc-hs { border-top-color: var(--amber); }
+  .layer-card.lc-hs .t-fix-row.gcp { background: color-mix(in srgb, var(--amber-soft) 35%, var(--panel)); }
+  .layer-card.lc-hs .t-fix-row.gcp b { color: var(--amber); }
   .lc-details { font-size: 14.5px; line-height: 1.62; margin: 0; color: var(--ink); }
   .lc-details + .lc-details { margin-top: 8px; }
   .t-card-full.l-req { border-left: 4px solid var(--cyan); }
@@ -951,6 +957,8 @@
   .the-question p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); font-weight: 500; }
   @media screen and (max-width: 720px) { .the-question p { font-size: 16.5px; } }
     .takeaway-card { margin: 22px auto 8px; max-width: 560px; text-align: center; }
+  .concern-chips { list-style: none; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .concern-chips li { margin: 0; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 13.5px; color: var(--ink); }
   .takeaway-card img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
   .takeaway-card p { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
 </style>
@@ -962,8 +970,9 @@
   <nav class="navlinks">
     <a class="home-link" id="home-link" href="index.html">← Home</a>
     <a href="#intro">Overview</a>
-    <a href="#sec-1">What You Can and Cannot See</a>
+    <a href="#sec-1">Why a Black Box</a>
     <a href="#sec-2">Checkable System</a>
+    <a href="#sec-regs">Regulations</a>
     <a href="#sec-3">Keep the Decision Out</a>
     <a href="#sec-4">Summary</a>
     <a href="#sec-followups">Follow-Up Questions</a>
@@ -985,28 +994,36 @@
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>My goal here is to answer one of the most common questions in enterprise AI system-design interviews: how to make a language model trustworthy to a skeptical customer. We start inside the model—what reasoning traces exist and what each one can prove—before stepping outside to the nine stakeholder concerns, the seven system layers that answer them, and keeping high-stakes decisions out of the model.</p>
+        <p>My goal here is to answer one of the most common questions in enterprise AI system-design interviews: how to make a language model trustworthy to a skeptical customer. We start inside the model, with what its reasoning traces can and cannot prove. Then we build the system around it.</p>
         <div class="the-question">
           <span class="tq-label">The question</span>
           <p>An enterprise customer says: <em>&ldquo;We can&rsquo;t put a model in front of our customers or regulators if it&rsquo;s a black box.&rdquo;</em> How far can anyone actually see into why a model produced a given answer? And if the model itself can&rsquo;t be fully explained, how do you design the system around it so the customer can still trust it, audit it, and defend it?</p>
         </div>
 
         <div class="closes answer-brief">
-          <p><b>The answer in brief.</b> Neither proprietary APIs nor open weights give you a production-grade proof of why a model gave a specific answer: thought summaries condense, raw traces can omit causal factors, and circuit tracing remains partial research. Leave the model opaque and make everything around it checkable:</p>
+          <p><b>The answer in brief.</b> No one can prove why a model gave a specific answer, whether it runs behind a proprietary API or on open weights: thought summaries condense, raw thinking tokens can omit the real cause, and circuit tracing remains partial research. Trust comes from the system around the model. To a customer, &ldquo;black box&rdquo; covers nine concerns (<a href="#sec-2">Table 1</a>), and each one has a control that produces evidence the customer can check:</p>
           <ol>
-            <li><strong>Control inputs and citations.</strong> Govern the data the model sees and verify every claim against the sources it cites.</li>
-            <li><strong>Enforce rules and approvals outside the model.</strong> Put business rules in code, require human sign-off on sensitive outcomes, and keep a record of every step.</li>
-            <li><strong>Separate reading from deciding.</strong> For high-stakes decisions, let the model read and let code decide.</li>
+            <li><strong>Explainability</strong> (<em>&ldquo;We don&rsquo;t know why it gave that answer&rdquo;</em>): every answer cites the customer&rsquo;s own documents, and code checks each quote against its source.</li>
+            <li><strong>Predictability</strong> (<em>&ldquo;It answers differently every time&rdquo;</em>): outputs follow a fixed schema, calculations and thresholds run in code, and consistency is measured across repeated runs.</li>
+            <li><strong>Training-data provenance</strong> (<em>&ldquo;We don&rsquo;t know what it was trained on&rdquo;</em>): the model card, data statements, licensing terms, and IP indemnification.</li>
+            <li><strong>Model weights</strong> (<em>&ldquo;We can&rsquo;t look inside the model&rdquo;</em>): a pinned model version, or self-hosted open weights where independent inspection is required.</li>
+            <li><strong>Data governance</strong> (<em>&ldquo;We don&rsquo;t know where our data goes&rdquo;</em>): zero-training contract terms, regional residency, customer-managed keys, and a network perimeter.</li>
+            <li><strong>Reliability</strong> (<em>&ldquo;We can&rsquo;t tell when it is wrong&rdquo;</em>): the system says &ldquo;not found&rdquo; when evidence is missing, sends uncertain or high-impact cases to a named reviewer, and runs in shadow mode before automation.</li>
+            <li><strong>Accountability</strong> (<em>&ldquo;We can&rsquo;t audit a past decision&rdquo;</em>): every input, source, model version, check, and sign-off is logged, so any decision can be replayed.</li>
+            <li><strong>Version stability</strong> (<em>&ldquo;You will update the model under us&rdquo;</em>): the version stays pinned until a successor passes the customer&rsquo;s test set.</li>
+            <li><strong>Quality</strong> (<em>&ldquo;We have no way to measure it&rdquo;</em>): a golden set built with domain experts is rerun on every change, and the results are shared.</li>
           </ol>
+          <p>Regulation and error cost decide which controls come first. For high-stakes decisions, the model reads, code applies the rule, and a qualified human owns every denial.</p>
         </div>
+
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
-          <li><a href="#sec-1"><strong>Inside the model:</strong></a> why weights and activations stay opaque for both APIs and open weights, and the three levels of reasoning traces you can see.</li>
-          <li><a href="#sec-2"><strong>From "black box" to a checkable system:</strong></a> the nine stakeholder concerns and the business risks behind them, and the seven layers (<code>A</code>–<code>G</code>) with the Google Cloud services that address each.</li>
-          <li><a href="#sec-3"><strong>Keep the decision out of the model:</strong></a> the model reads and code decides, shown on a worked prior-authorization example.</li>
-          <li><a href="#sec-4"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up and likely interview follow-ups.</li>
+          <li><a href="#sec-1"><strong>Why an LLM Is a Black Box.</strong></a> Why weights and activations stay opaque for both APIs and open weights, and the three views of its reasoning that can be inspected.</li>
+          <li><a href="#sec-2"><strong>From "Black Box" to a Checkable System.</strong></a> The nine stakeholder concerns and the business risks behind them, and the eight layers (<code>A</code>–<code>H</code>) with the Google Cloud services that address each.</li>
+          <li><a href="#sec-regs"><strong>Regulations and the Layers They Require.</strong></a> Six example frameworks and the layers that produce the evidence each one requires.</li>
+          <li><a href="#sec-3"><strong>Keep the Decision Out of the Model.</strong></a> The model reads and code decides, shown on a worked prior-authorization example.</li>
+          <li><a href="#sec-4"><strong>Summary: Putting It Together.</strong></a> Spoken wrap-up and likely interview follow-ups.</li>
         </ol>
-        <p>More questions in Episode 03 (model selection economics, demand forecasting, modern RAG, and domain-specific agents) are coming soon.</p>
       </div>
     </div>
   </section>
@@ -1015,166 +1032,611 @@
     <div class="sheet-b">
       <div class="post-prose">
 
-        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+        <div class="nine-q-wrap" id="refresher" style="margin:0;padding:0;border:0;background:none;">
           <div class="nine-q-head">Quick Refresher · Core Enterprise LLM Trust Concepts</div>
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
-            <p style="margin:0 0 8px;">This guide builds around six concepts that separate model introspection from production enterprise governance:</p>
+            <p style="margin:0 0 8px;">Four terms used throughout this guide:</p>
             <ul style="margin:0;padding-left:20px;">
-              <li><strong>Thought Summaries vs. Raw Thinking Tokens:</strong> User-facing reasoning summaries produced by models during inference; helpful for debugging, yet still post-hoc text that requires independent verification.</li>
+              <li><strong>Thought Summaries vs. Raw Thinking Tokens:</strong> A thought summary is a short recap of the model&rsquo;s reasoning, written by a separate pass after the reasoning has finished. Raw thinking tokens are the words the model wrote to itself while reasoning. Both help with debugging. A summary condenses, so detail is lost. Raw thinking tokens are complete as text, but the model writes down only part of what it computes: something that sways the answer, such as a hint in the prompt, can act through the activations without ever being written (the hint test in <a href="#sec-1">Section 1</a>). The answer therefore needs to be verified against its cited sources and the business rules.</li>
               <li><strong>Circuit Tracing (Mechanistic Interpretability):</strong> Offline research tooling that maps internal feature activations across transformer layers to study model behavior in the lab.</li>
               <li><strong>Zero Data Retention (ZDR) &amp; CMEK:</strong> Contractual and cryptographic guarantees ensuring customer prompts and outputs stay out of vendor training sets and remain encrypted with customer-managed keys.</li>
-              <li><strong>Grounded Attribution &amp; Faithfulness:</strong> Linking every generated claim to retrieved source spans and verifying that the output stays consistent with the cited evidence.</li>
-              <li><strong>Deterministic Policy Engine ("Model Reads, Code Decides"):</strong> Placing hard eligibility rules, numeric thresholds, and approval gates in versioned code while the model extracts structured signals from unstructured text.</li>
-              <li><strong><code>pass^k</code> Reliability &amp; Golden Sets:</strong> Measuring the probability that an agent succeeds across <code>k</code> repeated runs on a curated domain benchmark before shipping changes.</li>
+              <li><strong>Golden Sets &amp; <code>pass^k</code> Reliability:</strong> A <em>golden set</em> is a collection of real past cases with the correct outcome labeled by domain experts, rerun before every change ships. <code>pass^k</code> measures consistency on that set: each case is run <code>k</code> times and counts as passed only if all <code>k</code> runs succeed. The metric exposes instability that a single run hides.</li>
             </ul>
           </div>
         </div>
 
-        <h2 id="sec-1">1. Tracing a Model's Reasoning: What You Can and Cannot See</h2>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-1">
+    <div class="sheet-b">
+      <div class="post-prose">
+
+        <h2 id="sec-1">1. Why an LLM Is a Black Box</h2>
+        <div class="closes answer-brief" id="sec-1-takeaway">
+          <p><b>Takeaway.</b> Each token of an answer is decided by <strong>activations</strong>: numbers computed inside the model&rsquo;s layers and discarded as soon as the token is written. Only the written text survives, so every trace available afterward records what the model wrote, while the computation that chose those words is already gone. This is true for proprietary APIs and open-weight models alike. Open weights add one option, recording the activations as they are computed; however, interpreting them remains a research exercise.</p>
+          <p>Trust therefore has to come from the system around the model, which <a href="#sec-2">Section 2</a> builds.</p>
+        </div>
+        <p>Below, we go through the details in four parts:</p>
+        <ol>
+          <li><a href="#sec-1-forward-pass"><strong>Weights, Activations, and the Forward Pass.</strong></a> How a model computes a single token.</li>
+          <li><a href="#sec-1-one-token"><strong>One Token at a Time.</strong></a> What is kept and what is discarded between tokens.</li>
+          <li><a href="#sec-1-three-views"><strong>Three Views of a Model&rsquo;s Reasoning.</strong></a> Thought summaries, raw thinking tokens, and activations, with what each can show.</li>
+          <li><a href="#sec-1-inspect"><strong>What It Takes to Inspect Activations.</strong></a> The engineering steps involved and where they stop.</li>
+        </ol>
+        <h3 id="sec-1-forward-pass">Weights, Activations, and the Forward Pass</h3>
         <p>
-          You can read what a model writes while it reasons, but not reliably why it reached its answer. This section explains where reasoning actually happens, what each kind of trace shows, and what each one can prove.
+          An LLM is a stack of processing blocks called <strong>layers</strong> (Llama 3.3 70B has 80). All layers share the same structure but hold different weights, and each one builds on the output of the layer below. Stacking them lets the model compose simple patterns into complex ones: early layers mostly resolve word pieces and local grammar, middle layers combine them into more abstract concepts and relations, and late layers turn that representation into a prediction of the next token (<a href="https://arxiv.org/abs/1905.05950" target="_blank" rel="noopener">Tenney et al., ACL 2019</a>). Each layer holds part of the model's <strong>weights</strong>: billions of numbers learned in training, fixed and shared by every request. The numbers passed from one layer to the next are the <strong>activations</strong>, computed for one request and discarded when it ends. One trip up through all the layers is a <strong>forward pass</strong>. Here is what happens during it (<em>Figure 1a</em>):
         </p>
+        <ol>
+          <li><strong>Every word (token) in the text so far has a slot, and each slot holds a list of numbers (a vector).</strong> The vector has a few thousand numbers (8,192 in Llama 3.3 70B).</li>
+          <li><strong>At the bottom (see <em>Figure 1a</em>), each slot describes only its own word.</strong> The starting vector comes from an embedding table, a lookup that gives every token in the vocabulary a fixed list of numbers.</li>
+          <li><strong>In every layer, each slot copies in information from the slots before it.</strong> This is <em>attention</em>. The slot being processed scores each earlier slot for relevance, then adds a mix of the earlier vectors to its own vector, with each one counting in proportion to its score. For example, the slot for &ldquo;profen&rdquo; might take 60% of the mix from &ldquo;ibu&rdquo;, 30% from &ldquo;weeks&rdquo;, and 10% from &ldquo;of&rdquo; (illustrative numbers), so its vector now carries &ldquo;ibuprofen, for some weeks&rdquo;. A small neural network, the <em>feed-forward network</em>, then reworks each vector on its own.</li>
+          <li><strong>After all the layers, the last slot holds a summary of the whole text.</strong> The earlier slots are where it got that information from, and their attention results are cached so the next forward pass can reuse them.</li>
+          <li><strong>The model reads only that last slot to pick the next word.</strong> The last vector is compared against the <em>output matrix</em>, a table of learned weights with one row per vocabulary token (about 128,000 rows in Llama 3, each a vector of the same length). Multiplying the vector by this matrix measures how closely it matches each row, which yields one score per token, and a <em>softmax</em> function turns the scores into probabilities that sum to 1.</li>
+        </ol>
+<div class="diagram-frame" id="fig-q1-pass">
+  <svg viewBox="0 0 920 710" role="img" aria-label="Diagram of one forward pass. At the bottom, the text so far (… 3 weeks of ibuprofen) is split into tokens, shown as weeks, of, ibu, and profen, so the word ibuprofen spans two tokens, and each token becomes a vector of numbers. The vectors flow up through stacked layers, Layer 1, Layer 2, layers 3 to 79, and Layer 80; inside every layer, attention mixes in information from earlier tokens and a feed-forward network transforms each vector. The vectors between layers are the activations. After Layer 80, only the last token&#8217;s vector is multiplied by the output matrix, giving one score for each of about 128,000 vocabulary tokens, and a softmax turns the scores into probabilities, for example needs 62 percent, with 14 percent, failed 9 percent. One token, needs, is sampled.">
+    <defs><marker id="arr-q1p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--ink)"/></marker></defs>
+    <rect x="14" y="14" width="892" height="682" rx="14" style="fill:var(--panel-2);stroke:var(--violet);stroke-width:2"/>
+    <text class="zl" x="36" y="42" style="fill:var(--violet)">INSIDE ONE FORWARD PASS · ONE TRIP UP THROUGH THE LAYERS = ONE NEW TOKEN</text>
+    <text x="36" y="90" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">NEW TOKEN</text>
+    <text class="t-s" x="36" y="109">sampled</text>
+    <text x="36" y="152" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">PROBABILITIES</text>
+    <text class="t-s" x="36" y="171">softmax of scores</text>
+    <text x="36" y="250" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">OUTPUT MATRIX</text>
+    <text class="t-s" x="36" y="269">one score per token</text>
+    <text x="36" y="402" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--ink)">LAYERS</text>
+    <text class="t-s" x="36" y="421">hold the weights</text>
+    <text x="36" y="568" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">VECTORS</text>
+    <text class="t-s" x="36" y="587">one per token</text>
+    <text x="36" y="636" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">TOKENS</text>
+    <text class="t-s" x="36" y="655">text so far, split up</text>
+    <rect class="node-cyan" x="340" y="64" width="120" height="40" rx="8"/>
+    <text class="t-b" x="400" y="90" text-anchor="middle">needs</text>
+    <line x1="400" y1="122" x2="400" y2="108" class="flow" marker-end="url(#arr-q1p)"/>
+    <rect class="node-card" x="220" y="122" width="360" height="82" rx="9"/>
+    <text class="t-s" x="238" y="148">needs</text>
+    <rect x="300" y="137" width="198" height="13" rx="3" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
+    <text class="t-s" x="506" y="148">62%</text>
+    <text class="t-s" x="238" y="170">with</text>
+    <rect x="300" y="159" width="45" height="13" rx="3" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
+    <text class="t-s" x="353" y="170">14%</text>
+    <text class="t-s" x="238" y="192">failed</text>
+    <rect x="300" y="181" width="29" height="13" rx="3" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
+    <text class="t-s" x="337" y="192">9%</text>
+    <text class="t-s" x="566" y="194" text-anchor="end" style="font-size:12px">… ~128,000 tokens, sum = 100%</text>
+    <line x1="400" y1="232" x2="400" y2="210" class="flow" marker-end="url(#arr-q1p)"/>
+    <rect class="node-card" x="220" y="232" width="360" height="56" rx="9" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b" x="400" y="255" text-anchor="middle" style="font-size:14.5px">last vector × output matrix</text>
+    <text class="t-s" x="400" y="276" text-anchor="middle" style="font-size:12.5px">one score per vocabulary token, then softmax</text>
+    <rect class="node-card" x="220" y="340" width="360" height="36" rx="8" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b" x="236" y="363">Layer 80</text>
+    <rect x="338" y="347" width="96" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="386" y="362" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">attention</text>
+    <line x1="436" y1="358" x2="452" y2="358" class="flow" style="stroke-width:1.6" marker-end="url(#arr-q1p)"/>
+    <rect x="456" y="347" width="114" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="513" y="362" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">feed-forward</text>
+    <rect x="238" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.12"/>
+    <rect x="247" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.09"/>
+    <rect x="256" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.18"/>
+    <rect x="265" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.08"/>
+    <rect x="274" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.16"/>
+    <rect x="283" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.13"/>
+    <rect x="328" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.07"/>
+    <rect x="337" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.16"/>
+    <rect x="346" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.07"/>
+    <rect x="355" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.14"/>
+    <rect x="364" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.08"/>
+    <rect x="373" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.08"/>
+    <rect x="418" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.14"/>
+    <rect x="427" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.22"/>
+    <rect x="436" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.09"/>
+    <rect x="445" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.10"/>
+    <rect x="454" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.18"/>
+    <rect x="463" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.24"/>
+    <rect x="504" y="306" width="62" height="20" rx="4" style="fill:none;stroke:var(--cyan);stroke-width:2"/>
+    <rect x="508" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
+    <rect x="517" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.55"/>
+    <rect x="526" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.98"/>
+    <rect x="535" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.28"/>
+    <rect x="544" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.89"/>
+    <rect x="553" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
+    <line x1="535" y1="304" x2="535" y2="292" class="flow" marker-end="url(#arr-q1p)"/>
+    <text class="t-s" x="212" y="320" text-anchor="end" style="font-size:12.5px;fill:var(--cyan);font-weight:700">only the last vector →</text>
+    <rect x="238" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/>
+    <rect x="247" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/>
+    <rect x="256" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.48"/>
+    <rect x="265" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.86"/>
+    <rect x="274" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.39"/>
+    <rect x="283" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
+    <rect x="328" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.73"/>
+    <rect x="337" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
+    <rect x="346" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/>
+    <rect x="355" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.30"/>
+    <rect x="364" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.29"/>
+    <rect x="373" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.40"/>
+    <rect x="418" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.76"/>
+    <rect x="427" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.57"/>
+    <rect x="436" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.49"/>
+    <rect x="445" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
+    <rect x="454" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.59"/>
+    <rect x="463" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
+    <rect x="508" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/>
+    <rect x="517" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
+    <rect x="526" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/>
+    <rect x="535" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
+    <rect x="544" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.64"/>
+    <rect x="553" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
+    <text class="t-s" x="400" y="422" text-anchor="middle">⋮ layers 3–79, same structure, different weights ⋮</text>
+    <rect x="238" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.80"/>
+    <rect x="247" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
+    <rect x="256" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.99"/>
+    <rect x="265" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/>
+    <rect x="274" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/>
+    <rect x="283" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.82"/>
+    <rect x="328" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/>
+    <rect x="337" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.62"/>
+    <rect x="346" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.28"/>
+    <rect x="355" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/>
+    <rect x="364" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.82"/>
+    <rect x="373" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
+    <rect x="418" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
+    <rect x="427" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.49"/>
+    <rect x="436" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
+    <rect x="445" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.70"/>
+    <rect x="454" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
+    <rect x="463" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.59"/>
+    <rect x="508" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.88"/>
+    <rect x="517" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.96"/>
+    <rect x="526" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.61"/>
+    <rect x="535" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/>
+    <rect x="544" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.30"/>
+    <rect x="553" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.78"/>
+    <rect class="node-card" x="220" y="456" width="360" height="36" rx="8" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b" x="236" y="479">Layer 2</text>
+    <rect x="338" y="463" width="96" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="386" y="478" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">attention</text>
+    <line x1="436" y1="474" x2="452" y2="474" class="flow" style="stroke-width:1.6" marker-end="url(#arr-q1p)"/>
+    <rect x="456" y="463" width="114" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="513" y="478" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">feed-forward</text>
+    <rect x="238" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.74"/>
+    <rect x="247" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.99"/>
+    <rect x="256" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.87"/>
+    <rect x="265" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.46"/>
+    <rect x="274" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.54"/>
+    <rect x="283" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/>
+    <rect x="328" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.27"/>
+    <rect x="337" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.60"/>
+    <rect x="346" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/>
+    <rect x="355" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/>
+    <rect x="364" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.29"/>
+    <rect x="373" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.83"/>
+    <rect x="418" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.35"/>
+    <rect x="427" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.44"/>
+    <rect x="436" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.54"/>
+    <rect x="445" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/>
+    <rect x="454" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.31"/>
+    <rect x="463" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.59"/>
+    <rect x="508" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/>
+    <rect x="517" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
+    <rect x="526" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.86"/>
+    <rect x="535" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/>
+    <rect x="544" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.46"/>
+    <rect x="553" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/>
+    <rect class="node-card" x="220" y="520" width="360" height="36" rx="8" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b" x="236" y="543">Layer 1</text>
+    <rect x="338" y="527" width="96" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="386" y="542" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">attention</text>
+    <line x1="436" y1="538" x2="452" y2="538" class="flow" style="stroke-width:1.6" marker-end="url(#arr-q1p)"/>
+    <rect x="456" y="527" width="114" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="513" y="542" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">feed-forward</text>
+    <rect x="238" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.52"/>
+    <rect x="247" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
+    <rect x="256" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.97"/>
+    <rect x="265" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/>
+    <rect x="274" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/>
+    <rect x="283" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.42"/>
+    <rect x="328" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/>
+    <rect x="337" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.61"/>
+    <rect x="346" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
+    <rect x="355" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.45"/>
+    <rect x="364" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.25"/>
+    <rect x="373" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/>
+    <rect x="418" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
+    <rect x="427" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.67"/>
+    <rect x="436" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.96"/>
+    <rect x="445" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
+    <rect x="454" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.64"/>
+    <rect x="463" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.71"/>
+    <rect x="508" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.76"/>
+    <rect x="517" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.29"/>
+    <rect x="526" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.92"/>
+    <rect x="535" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.83"/>
+    <rect x="544" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
+    <rect x="553" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/>
+    <rect class="node-cyan" x="222" y="618" width="86" height="38" rx="8"/>
+    <text class="t-b" x="265" y="643" text-anchor="middle" style="font-size:15px">weeks</text>
+    <rect class="node-cyan" x="312" y="618" width="86" height="38" rx="8"/>
+    <text class="t-b" x="355" y="643" text-anchor="middle" style="font-size:15px">of</text>
+    <rect class="node-cyan" x="402" y="618" width="86" height="38" rx="8"/>
+    <text class="t-b" x="445" y="643" text-anchor="middle" style="font-size:15px">ibu</text>
+    <rect class="node-cyan" x="492" y="618" width="86" height="38" rx="8"/>
+    <text class="t-b" x="535" y="643" text-anchor="middle" style="font-size:15px">profen</text>
+    <line x1="265" y1="616" x2="265" y2="584" class="flow" marker-end="url(#arr-q1p)"/>
+    <line x1="355" y1="616" x2="355" y2="584" class="flow" marker-end="url(#arr-q1p)"/>
+    <line x1="445" y1="616" x2="445" y2="584" class="flow" marker-end="url(#arr-q1p)"/>
+    <line x1="535" y1="616" x2="535" y2="584" class="flow" marker-end="url(#arr-q1p)"/>
+    <text class="t-s" x="212" y="643" text-anchor="end">… 3</text>
+    <path d="M 404 662 L 404 668 L 576 668 L 576 662" style="fill:none;stroke:var(--cyan);stroke-width:1.5"/>
+    <text class="t-s" x="490" y="685" text-anchor="middle" style="font-size:12.5px;fill:var(--cyan)">one word, two tokens</text>
+    <rect class="node-card" x="622" y="64" width="268" height="104" rx="9"/>
+    <text x="640" y="88" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">SAMPLED TOKEN</text>
+    <text class="t-s" x="640" y="110">One token is picked and added</text>
+    <text class="t-s" x="640" y="129">to the text. The next forward</text>
+    <text class="t-s" x="640" y="148">pass reads the longer text.</text>
+    <line x1="582" y1="84" x2="620" y2="84" class="flow-d"/>
+    <rect class="node-card" x="622" y="196" width="268" height="124" rx="9"/>
+    <text x="640" y="220" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">ATTENTION · FEED-FORWARD</text>
+    <text class="t-s" x="640" y="242">Attention blends in context</text>
+    <text class="t-s" x="640" y="261">from earlier tokens; the feed-</text>
+    <text class="t-s" x="640" y="280">forward network transforms</text>
+    <text class="t-s" x="640" y="299">each vector on its own.</text>
+    <line x1="582" y1="348" x2="620" y2="348" class="flow-d"/>
+    <rect class="node-card" x="622" y="438" width="268" height="104" rx="9"/>
+    <text x="640" y="462" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--ink)">WEIGHTS</text>
+    <text class="t-s" x="640" y="484">Fixed numbers inside each</text>
+    <text class="t-s" x="640" y="503">layer, learned in training,</text>
+    <text class="t-s" x="640" y="522">the same for every request.</text>
+    <line x1="582" y1="524" x2="620" y2="524" class="flow-d"/>
+    <rect class="node-card" x="622" y="564" width="268" height="104" rx="9"/>
+    <text x="640" y="588" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">ACTIVATIONS</text>
+    <text class="t-s" x="640" y="610">The vectors between layers:</text>
+    <text class="t-s" x="640" y="629">working state for this request,</text>
+    <text class="t-s" x="640" y="648">discarded after the pass.</text>
+    <line x1="582" y1="574" x2="620" y2="574" class="flow-d"/>
+  </svg>
+  <div class="fig-caption">
+    <span>Figure 1a — One forward pass: tokens become vectors, every layer applies attention and a feed-forward network using its fixed weights, and the last token&#8217;s vector is turned into a probability for every possible next token. A token is a word or a piece of a word; the split of &#8220;ibuprofen&#8221; and the probabilities are illustrative.</span>
+    <div class="legend-items">
+      <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Tokens (text in, token out)</span>
+      <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Activations (computed, then discarded)</span>
+      <span><i class="swatch-dot" style="background:var(--panel);border-color:var(--ink)"></i> Layers (hold the fixed weights)</span>
+    </div>
+  </div>
+</div>
+
+        <h3 id="sec-1-one-token">One Token at a Time</h3>
         <p>
-          <strong>Weights and activations.</strong> A model works with two kinds of numbers. <strong>Weights</strong> are the billions of values learned during training. They are fixed and identical for every request. The model's knowledge is spread across all of them at once, so there is no rule or line you can point to and read. <strong>Activations</strong> are the numbers the model computes from those weights and your input while it handles one request: its working state, which exists only during that request. In the formula <code>y = 2x + 3</code>, the <code>2</code> and the <code>3</code> play the role of weights; with <code>x = 5</code>, the intermediate <code>10</code> and the result <code>13</code> play the role of activations. This is the same for every LLM, whether it runs behind a proprietary API or on open weights. The difference is only who can see the numbers.
-        </p>
-        <p>
-          <strong>One token at a time.</strong> A model writes its answer one token, a word or part of a word, at a time. For each token it runs one forward pass: the input and everything written so far flow up through every layer, each layer computes new activations, and the last layer turns them into probabilities for the next token. One token is sampled, and that pass's activations are discarded. Each layer's keys and values are cached for speed, but they can be rebuilt from the tokens. The new token is appended to the input, and the next pass begins. <em>Figure 1</em> shows four steps of this loop on the prior-authorization case from Section 3: after reading "ibuprofen," the model writes "needs," "6 wk," "PT" (physical therapy), and "fail."
+          A model writes its answer one token at a time, and every new token costs one full forward pass. The model samples one token from the probabilities, appends it to the text, and runs the next pass on the longer text. The activations from that pass are discarded; only the sampled token carries forward. Each layer's keys and values (intermediate results from attention) are cached for speed. <em>Figure 1b</em> shows four steps of this loop on the prior-authorization case from Section 4: after reading "ibuprofen," the model writes "needs," "6 wk," "PT" (physical therapy), and "fail."
         </p>
 
 <div class="diagram-frame" id="fig-q1a">
-  <svg viewBox="0 0 920 580" role="img" aria-label="Diagram of four generation steps for a prior-authorization case. In each step, an input token passes up through stacked model layers, the activations, and produces one written token: &quot;needs,&quot; &quot;6 wk,&quot; &quot;PT,&quot; &quot;fail.&quot; Each written token is fed back as the next step&#x27;s input. Together the written tokens form the raw thinking trace, which a separate pass condenses into a thought summary. A note says proprietary APIs usually expose only the thought summary, while open-weight models expose raw tokens and, with forward-pass hooks and sparse autoencoders, the activations.">
+  <svg viewBox="0 0 920 600" role="img" aria-label="Three views of a model's reasoning, on the prior-authorization case. Activations: for every token, the model computes numbers that choose it; they are the actual computation and are discarded after each token. Raw thinking tokens: the tokens the model wrote, ibuprofen, needs, 6 wk, PT, fail, each fed back as input to the next step. Thought summary: a separate pass condenses the raw tokens into a short prose recap. The deeper the view, the closer it is to the real computation and the fewer people can see it.">
     <defs>
-      <marker id="arr-q1a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-        <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--ink)"/>
-      </marker>
-      <marker id="arr-q1a-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-        <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--cyan)"/>
-      </marker>
+      <marker id="arr-q1b-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--ink)"/></marker>
+      <marker id="arr-q1b-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--cyan)"/></marker>
+      <marker id="arr-q1b-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--amber)"/></marker>
     </defs>
-
-    <rect x="14" y="14" width="892" height="552" rx="14" style="fill:var(--panel-2);stroke:var(--violet);stroke-width:2"/>
-    <text class="zl" x="36" y="42" style="fill:var(--violet)">ONE FORWARD PASS PER TOKEN · ONLY THE SAMPLED TOKEN IS WRITTEN DOWN</text>
-
-    <!-- Left axis labels -->
-    <text class="t-m-c" x="36" y="84">RAW TOKENS</text>
-    <text class="t-s" x="36" y="103">Level 2 · token trace</text>
-
-    <text class="t-m-v" x="36" y="182">ACTIVATIONS</text>
-    <text class="t-s" x="36" y="201">Level 3 · circuit</text>
-    <text class="t-s" x="36" y="219">tracing</text>
-
-    <text class="t-m-c" x="36" y="294" style="fill:var(--muted)">READ BACK</text>
-    <text class="t-s" x="36" y="313">next input</text>
-
-    <text class="t-m-c" x="36" y="422" style="fill:var(--amber)">SUMMARY</text>
-    <text class="t-s" x="36" y="441">Level 1 · text overview</text>
-
-    <!-- Column 1: ibuprofen -> needs -->
-    <rect class="node-cyan" x="200" y="64" width="132" height="40" rx="8"/>
-    <text class="t-b" x="266" y="90" text-anchor="middle">needs</text>
-    <line x1="266" y1="126" x2="266" y2="108" class="flow" marker-end="url(#arr-q1a-ink)"/>
-    <rect class="b-model" x="200" y="126" width="132" height="24" rx="6"/>
-    <text class="t-s" x="266" y="143" text-anchor="middle">layer N</text>
-    <rect class="b-model" x="200" y="156" width="132" height="24" rx="6"/>
-    <text class="t-s" x="266" y="173" text-anchor="middle">…</text>
-    <rect class="b-model" x="200" y="186" width="132" height="24" rx="6"/>
-    <text class="t-s" x="266" y="203" text-anchor="middle">layer 2</text>
-    <rect class="b-model" x="200" y="216" width="132" height="24" rx="6"/>
-    <text class="t-s" x="266" y="233" text-anchor="middle">layer 1</text>
-    <line x1="266" y1="274" x2="266" y2="244" class="flow" marker-end="url(#arr-q1a-ink)"/>
-    <rect class="node-card" x="200" y="274" width="132" height="40" rx="8" style="stroke-dasharray:5 4"/>
-    <text class="t-b" x="266" y="300" text-anchor="middle">ibuprofen</text>
-    <line x1="200" y1="336" x2="332" y2="336" style="stroke:var(--muted);stroke-width:1.4"/>
-    <text class="t-s" x="266" y="356" text-anchor="middle">Prompt (case facts)</text>
-
-    <!-- Feedback arrow 1 -> 2 -->
-    <path d="M 332 84 L 352 84 L 352 294 L 366 294" class="flow" style="stroke:var(--cyan)" marker-end="url(#arr-q1a-cyan)"/>
-
-    <!-- Column 2: needs -> 6 wk -->
-    <rect class="node-cyan" x="370" y="64" width="132" height="40" rx="8"/>
-    <text class="t-b" x="436" y="90" text-anchor="middle">6 wk</text>
-    <line x1="436" y1="126" x2="436" y2="108" class="flow" marker-end="url(#arr-q1a-ink)"/>
-    <rect class="b-model" x="370" y="126" width="132" height="24" rx="6"/>
-    <rect class="b-model" x="370" y="156" width="132" height="24" rx="6"/>
-    <rect class="b-model" x="370" y="186" width="132" height="24" rx="6"/>
-    <rect class="b-model" x="370" y="216" width="132" height="24" rx="6"/>
-    <line x1="436" y1="274" x2="436" y2="244" class="flow" marker-end="url(#arr-q1a-ink)"/>
-    <rect class="node-cyan" x="370" y="274" width="132" height="40" rx="8"/>
-    <text class="t-b" x="436" y="300" text-anchor="middle">needs</text>
-
-    <!-- Feedback arrow 2 -> 3 -->
-    <path d="M 502 84 L 522 84 L 522 294 L 536 294" class="flow" style="stroke:var(--cyan)" marker-end="url(#arr-q1a-cyan)"/>
-
-    <!-- Column 3: 6 wk -> PT -->
-    <rect class="node-cyan" x="540" y="64" width="132" height="40" rx="8"/>
-    <text class="t-b" x="606" y="90" text-anchor="middle">PT</text>
-    <line x1="606" y1="126" x2="606" y2="108" class="flow" marker-end="url(#arr-q1a-ink)"/>
-    <rect class="b-model" x="540" y="126" width="132" height="24" rx="6"/>
-    <rect class="b-model" x="540" y="156" width="132" height="24" rx="6"/>
-    <rect class="b-model" x="540" y="186" width="132" height="24" rx="6"/>
-    <rect class="b-model" x="540" y="216" width="132" height="24" rx="6"/>
-    <line x1="606" y1="274" x2="606" y2="244" class="flow" marker-end="url(#arr-q1a-ink)"/>
-    <rect class="node-cyan" x="540" y="274" width="132" height="40" rx="8"/>
-    <text class="t-b" x="606" y="300" text-anchor="middle">6 wk</text>
-
-    <!-- Feedback arrow 3 -> 4 -->
-    <path d="M 672 84 L 692 84 L 692 294 L 706 294" class="flow" style="stroke:var(--cyan)" marker-end="url(#arr-q1a-cyan)"/>
-
-    <!-- Column 4: PT -> fail -->
-    <rect class="node-cyan" x="710" y="64" width="132" height="40" rx="8"/>
-    <text class="t-b" x="776" y="90" text-anchor="middle">fail</text>
-    <line x1="776" y1="126" x2="776" y2="108" class="flow" marker-end="url(#arr-q1a-ink)"/>
-    <rect class="b-model" x="710" y="126" width="132" height="24" rx="6"/>
-    <rect class="b-model" x="710" y="156" width="132" height="24" rx="6"/>
-    <rect class="b-model" x="710" y="186" width="132" height="24" rx="6"/>
-    <rect class="b-model" x="710" y="216" width="132" height="24" rx="6"/>
-    <line x1="776" y1="274" x2="776" y2="244" class="flow" marker-end="url(#arr-q1a-ink)"/>
-    <rect class="node-cyan" x="710" y="274" width="132" height="40" rx="8"/>
-    <text class="t-b" x="776" y="300" text-anchor="middle">PT</text>
-
-    <!-- Raw thinking trace bracket & arrow to Thought Summary -->
-    <line x1="370" y1="336" x2="842" y2="336" style="stroke:var(--cyan);stroke-width:1.6"/>
-    <text class="t-s" x="606" y="356" text-anchor="middle">Raw thinking trace: real sampled tokens</text>
-    <line x1="606" y1="366" x2="606" y2="394" class="flow" marker-end="url(#arr-q1a-ink)"/>
-
-    <!-- Thought Summary box -->
-    <rect class="b-store" x="424" y="398" width="364" height="58" rx="9"/>
-    <text class="t-b" x="606" y="423" text-anchor="middle">Thought summary</text>
-    <text class="t-s" x="606" y="444" text-anchor="middle">A separate pass condenses the raw trace</text>
-
-    <!-- Bottom comparison note -->
-    <rect class="node-card" x="36" y="476" width="848" height="72" rx="9"/>
-    <text class="t-s" x="56" y="504"><tspan style="font-weight:700;fill:var(--ink)">Proprietary API:</tspan> usually the thought summary only; weights and activations stay hidden</text>
-    <text class="t-s" x="56" y="530"><tspan style="font-weight:700;fill:var(--ink)">Open weights:</tspan> raw tokens + activations via hooks and sparse autoencoders</text>
+    <rect x="14" y="14" width="892" height="572" rx="14" style="fill:var(--panel-2);stroke:var(--violet);stroke-width:2"/>
+    <text class="zl" x="36" y="42" style="fill:var(--violet)">THREE VIEWS OF A MODEL'S REASONING</text>
+    <rect x="28" y="60" width="840" height="104" rx="10" style="fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.4;stroke-opacity:0.55"/>
+    <text x="44" y="84" style="font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:0.06em;fill:var(--amber)">RECAP</text>
+    <text class="t-b" x="44" y="105">Thought summary</text>
+    <text class="t-s" x="44" y="124" style="font-size:13px">A prose recap of the tokens,</text>
+    <text class="t-s" x="44" y="141" style="font-size:13px">written afterward.</text>
+    <text class="t-s" x="44" y="158" style="font-size:13px">Seen by: API users.</text>
+    <rect x="28" y="176" width="840" height="104" rx="10" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.4;stroke-opacity:0.55"/>
+    <text x="44" y="200" style="font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">WRITTEN</text>
+    <text class="t-b" x="44" y="221">Raw thinking tokens</text>
+    <text class="t-s" x="44" y="240" style="font-size:13px">The reasoning, word for word.</text>
+    <text class="t-s" x="44" y="257" style="font-size:13px">Seen by: whoever runs the model.</text>
+    <text class="t-s" x="44" y="274" style="font-size:13px">APIs usually return a summary.</text>
+    <rect x="28" y="292" width="840" height="186" rx="10" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.4;stroke-opacity:0.55"/>
+    <text x="44" y="316" style="font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">COMPUTED</text>
+    <text class="t-b" x="44" y="337">Activations</text>
+    <text class="t-s" x="44" y="356" style="font-size:13px">The numbers inside the model</text>
+    <text class="t-s" x="44" y="373" style="font-size:13px">that chose each token:</text>
+    <text class="t-s" x="44" y="390" style="font-size:13px">the actual computation.</text>
+    <text class="t-s" x="44" y="407" style="font-size:13px">Discarded after every token.</text>
+    <text class="t-s" x="44" y="424" style="font-size:13px">Seen by: researchers with</text>
+    <text class="t-s" x="44" y="441" style="font-size:13px">special tooling.</text>
+    <line x1="890" y1="74" x2="890" y2="462" style="stroke:var(--muted);stroke-width:1.6" marker-end="url(#arr-q1b-ink)"/>
+    <text class="t-s" x="876" y="268" text-anchor="middle" transform="rotate(-90 876 268)" style="font-size:12px">deeper: closer to the real computation, fewer can see it</text>
+    <rect class="node-card" x="274.0" y="208" width="96" height="38" rx="8" style="stroke-dasharray:5 4"/>
+    <text class="t-b" x="322" y="233" text-anchor="middle" style="font-size:15px">ibuprofen</text>
+    <rect class="node-cyan" x="388.0" y="208" width="96" height="38" rx="8" style=""/>
+    <text class="t-b" x="436" y="233" text-anchor="middle" style="font-size:15px">needs</text>
+    <rect class="node-cyan" x="502.0" y="208" width="96" height="38" rx="8" style=""/>
+    <text class="t-b" x="550" y="233" text-anchor="middle" style="font-size:15px">6 wk</text>
+    <rect class="node-cyan" x="616.0" y="208" width="96" height="38" rx="8" style=""/>
+    <text class="t-b" x="664" y="233" text-anchor="middle" style="font-size:15px">PT</text>
+    <rect class="node-cyan" x="730.0" y="208" width="96" height="38" rx="8" style=""/>
+    <text class="t-b" x="778" y="233" text-anchor="middle" style="font-size:15px">fail</text>
+    <text class="t-s" x="322" y="200" text-anchor="middle" style="font-size:12px">prompt</text>
+    <rect x="396" y="318" width="80" height="110" rx="8" style="fill:var(--panel);stroke:var(--violet);stroke-width:1.4"/>
+    <rect x="405" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.39"/>
+    <rect x="414" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.64"/>
+    <rect x="423" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.50"/>
+    <rect x="432" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
+    <rect x="441" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.70"/>
+    <rect x="450" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.25"/>
+    <rect x="459" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.21"/>
+    <rect x="405" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.87"/>
+    <rect x="414" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.41"/>
+    <rect x="423" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.39"/>
+    <rect x="432" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:1.00"/>
+    <rect x="441" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.58"/>
+    <rect x="450" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.87"/>
+    <rect x="459" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.58"/>
+    <rect x="405" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.71"/>
+    <rect x="414" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.32"/>
+    <rect x="423" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.71"/>
+    <rect x="432" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.89"/>
+    <rect x="441" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.62"/>
+    <rect x="450" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.79"/>
+    <rect x="459" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.74"/>
+    <rect x="405" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.25"/>
+    <rect x="414" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.81"/>
+    <rect x="423" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.67"/>
+    <rect x="432" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.44"/>
+    <rect x="441" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.22"/>
+    <rect x="450" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.89"/>
+    <rect x="459" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.58"/>
+    <rect x="405" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.78"/>
+    <rect x="414" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/>
+    <rect x="423" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
+    <rect x="432" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.94"/>
+    <rect x="441" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.52"/>
+    <rect x="450" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.84"/>
+    <rect x="459" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/>
+    <rect x="405" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.95"/>
+    <rect x="414" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/>
+    <rect x="423" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.28"/>
+    <rect x="432" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.31"/>
+    <rect x="441" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.37"/>
+    <rect x="450" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.97"/>
+    <rect x="459" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.55"/>
+    <rect x="405" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.70"/>
+    <rect x="414" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.44"/>
+    <rect x="423" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.61"/>
+    <rect x="432" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.51"/>
+    <rect x="441" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.48"/>
+    <rect x="450" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.67"/>
+    <rect x="459" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.67"/>
+    <rect x="405" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.92"/>
+    <rect x="414" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/>
+    <rect x="423" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.94"/>
+    <rect x="432" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.89"/>
+    <rect x="441" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.99"/>
+    <rect x="450" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.74"/>
+    <rect x="459" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.33"/>
+    <line x1="436" y1="316" x2="436" y2="250" class="flow" marker-end="url(#arr-q1b-ink)"/>
+    <text class="t-s" x="436" y="450" text-anchor="middle" style="font-size:11.5px;fill:var(--violet)">discarded</text>
+    <rect x="510" y="318" width="80" height="110" rx="8" style="fill:var(--panel);stroke:var(--violet);stroke-width:1.4"/>
+    <rect x="519" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.89"/>
+    <rect x="528" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.97"/>
+    <rect x="537" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.92"/>
+    <rect x="546" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/>
+    <rect x="555" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
+    <rect x="564" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.37"/>
+    <rect x="573" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.87"/>
+    <rect x="519" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/>
+    <rect x="528" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/>
+    <rect x="537" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.25"/>
+    <rect x="546" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.88"/>
+    <rect x="555" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.99"/>
+    <rect x="564" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.27"/>
+    <rect x="573" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.84"/>
+    <rect x="519" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
+    <rect x="528" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.32"/>
+    <rect x="537" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.44"/>
+    <rect x="546" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.82"/>
+    <rect x="555" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/>
+    <rect x="564" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.24"/>
+    <rect x="573" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
+    <rect x="519" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.24"/>
+    <rect x="528" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
+    <rect x="537" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.46"/>
+    <rect x="546" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/>
+    <rect x="555" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.98"/>
+    <rect x="564" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.60"/>
+    <rect x="573" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:1.00"/>
+    <rect x="519" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.45"/>
+    <rect x="528" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.26"/>
+    <rect x="537" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
+    <rect x="546" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.23"/>
+    <rect x="555" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/>
+    <rect x="564" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
+    <rect x="573" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
+    <rect x="519" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.32"/>
+    <rect x="528" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.23"/>
+    <rect x="537" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.89"/>
+    <rect x="546" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.45"/>
+    <rect x="555" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.97"/>
+    <rect x="564" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.92"/>
+    <rect x="573" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.50"/>
+    <rect x="519" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.57"/>
+    <rect x="528" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.62"/>
+    <rect x="537" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.72"/>
+    <rect x="546" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
+    <rect x="555" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.65"/>
+    <rect x="564" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.70"/>
+    <rect x="573" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.95"/>
+    <rect x="519" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.61"/>
+    <rect x="528" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.54"/>
+    <rect x="537" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.78"/>
+    <rect x="546" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.39"/>
+    <rect x="555" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.44"/>
+    <rect x="564" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.98"/>
+    <rect x="573" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.62"/>
+    <line x1="550" y1="316" x2="550" y2="250" class="flow" marker-end="url(#arr-q1b-ink)"/>
+    <text class="t-s" x="550" y="450" text-anchor="middle" style="font-size:11.5px;fill:var(--violet)">discarded</text>
+    <rect x="624" y="318" width="80" height="110" rx="8" style="fill:var(--panel);stroke:var(--violet);stroke-width:1.4"/>
+    <rect x="633" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.64"/>
+    <rect x="642" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.21"/>
+    <rect x="651" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
+    <rect x="660" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/>
+    <rect x="669" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.22"/>
+    <rect x="678" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
+    <rect x="687" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.71"/>
+    <rect x="633" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.25"/>
+    <rect x="642" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.70"/>
+    <rect x="651" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.57"/>
+    <rect x="660" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.74"/>
+    <rect x="669" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.48"/>
+    <rect x="678" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
+    <rect x="687" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.79"/>
+    <rect x="633" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.22"/>
+    <rect x="642" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.25"/>
+    <rect x="651" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.74"/>
+    <rect x="660" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.97"/>
+    <rect x="669" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.40"/>
+    <rect x="678" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.57"/>
+    <rect x="687" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.67"/>
+    <rect x="633" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.46"/>
+    <rect x="642" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.49"/>
+    <rect x="651" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.45"/>
+    <rect x="660" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.50"/>
+    <rect x="669" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
+    <rect x="678" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.44"/>
+    <rect x="687" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.50"/>
+    <rect x="633" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.82"/>
+    <rect x="642" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.22"/>
+    <rect x="651" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/>
+    <rect x="660" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.79"/>
+    <rect x="669" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.45"/>
+    <rect x="678" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/>
+    <rect x="687" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.84"/>
+    <rect x="633" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.39"/>
+    <rect x="642" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.35"/>
+    <rect x="651" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.55"/>
+    <rect x="660" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.76"/>
+    <rect x="669" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.28"/>
+    <rect x="678" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.46"/>
+    <rect x="687" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
+    <rect x="633" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.87"/>
+    <rect x="642" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.55"/>
+    <rect x="651" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.88"/>
+    <rect x="660" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/>
+    <rect x="669" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
+    <rect x="678" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.72"/>
+    <rect x="687" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
+    <rect x="633" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/>
+    <rect x="642" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/>
+    <rect x="651" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.30"/>
+    <rect x="660" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.62"/>
+    <rect x="669" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.35"/>
+    <rect x="678" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/>
+    <rect x="687" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.87"/>
+    <line x1="664" y1="316" x2="664" y2="250" class="flow" marker-end="url(#arr-q1b-ink)"/>
+    <text class="t-s" x="664" y="450" text-anchor="middle" style="font-size:11.5px;fill:var(--violet)">discarded</text>
+    <rect x="738" y="318" width="80" height="110" rx="8" style="fill:var(--panel);stroke:var(--violet);stroke-width:1.4"/>
+    <rect x="747" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.35"/>
+    <rect x="756" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.42"/>
+    <rect x="765" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/>
+    <rect x="774" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.71"/>
+    <rect x="783" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/>
+    <rect x="792" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.48"/>
+    <rect x="801" y="328.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.30"/>
+    <rect x="747" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/>
+    <rect x="756" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.84"/>
+    <rect x="765" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.42"/>
+    <rect x="774" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.48"/>
+    <rect x="783" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
+    <rect x="792" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.54"/>
+    <rect x="801" y="339.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
+    <rect x="747" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.94"/>
+    <rect x="756" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.32"/>
+    <rect x="765" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.20"/>
+    <rect x="774" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.95"/>
+    <rect x="783" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/>
+    <rect x="792" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.99"/>
+    <rect x="801" y="351.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.55"/>
+    <rect x="747" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.96"/>
+    <rect x="756" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.94"/>
+    <rect x="765" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/>
+    <rect x="774" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.80"/>
+    <rect x="783" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.87"/>
+    <rect x="792" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.73"/>
+    <rect x="801" y="362.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.62"/>
+    <rect x="747" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/>
+    <rect x="756" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
+    <rect x="765" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/>
+    <rect x="774" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.25"/>
+    <rect x="783" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.67"/>
+    <rect x="792" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/>
+    <rect x="801" y="374.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/>
+    <rect x="747" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.24"/>
+    <rect x="756" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.92"/>
+    <rect x="765" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/>
+    <rect x="774" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.94"/>
+    <rect x="783" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.92"/>
+    <rect x="792" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.92"/>
+    <rect x="801" y="385.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/>
+    <rect x="747" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.21"/>
+    <rect x="756" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.80"/>
+    <rect x="765" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/>
+    <rect x="774" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.44"/>
+    <rect x="783" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.73"/>
+    <rect x="792" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.62"/>
+    <rect x="801" y="397.0" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
+    <rect x="747" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.95"/>
+    <rect x="756" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
+    <rect x="765" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
+    <rect x="774" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.40"/>
+    <rect x="783" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.89"/>
+    <rect x="792" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.58"/>
+    <rect x="801" y="408.5" width="8" height="8" rx="1.5" style="fill:var(--violet);fill-opacity:0.83"/>
+    <line x1="778" y1="316" x2="778" y2="250" class="flow" marker-end="url(#arr-q1b-ink)"/>
+    <text class="t-s" x="778" y="450" text-anchor="middle" style="font-size:11.5px;fill:var(--violet)">discarded</text>
+    <path d="M 370.0 227.0 L 379.0 227.0 L 379.0 413 L 396 413" class="flow" style="stroke:var(--cyan);stroke-width:1.8" marker-end="url(#arr-q1b-cyan)"/>
+    <path d="M 484.0 227.0 L 493.0 227.0 L 493.0 413 L 510 413" class="flow" style="stroke:var(--cyan);stroke-width:1.8" marker-end="url(#arr-q1b-cyan)"/>
+    <path d="M 598.0 227.0 L 607.0 227.0 L 607.0 413 L 624 413" class="flow" style="stroke:var(--cyan);stroke-width:1.8" marker-end="url(#arr-q1b-cyan)"/>
+    <path d="M 712.0 227.0 L 721.0 227.0 L 721.0 413 L 738 413" class="flow" style="stroke:var(--cyan);stroke-width:1.8" marker-end="url(#arr-q1b-cyan)"/>
+    <text class="t-s" x="322" y="378" text-anchor="middle" style="font-size:11.5px;fill:var(--cyan)">each token is</text>
+    <text class="t-s" x="322" y="394" text-anchor="middle" style="font-size:11.5px;fill:var(--cyan)">fed back as input</text>
+    <rect x="388" y="72" width="438" height="64" rx="9" class="b-store"/>
+    <text class="t-s" x="607.0" y="98" text-anchor="middle" style="font-size:14px;fill:var(--ink);font-style:italic">&#8220;Only 3 weeks of conservative care; the policy</text>
+    <text class="t-s" x="607.0" y="118" text-anchor="middle" style="font-size:14px;fill:var(--ink);font-style:italic">requires 6. Leaning toward denial.&#8221;</text>
+    <line x1="388" y1="194" x2="826" y2="194" style="stroke:var(--amber);stroke-width:1.6"/>
+    <line x1="607.0" y1="194" x2="607.0" y2="140" style="stroke:var(--amber);stroke-width:1.8" marker-end="url(#arr-q1b-amber)"/>
+    <text class="t-s" x="617.0" y="184" style="font-size:12px;fill:var(--amber)">a separate pass condenses the tokens</text>
+    <rect class="node-card" x="28" y="494" width="864" height="78" rx="9"/>
+    <text class="t-s" x="46" y="524"><tspan style="font-weight:700;fill:var(--ink)">Proprietary API:</tspan> usually the thought summary only; raw tokens and activations stay with the provider</text>
+    <text class="t-s" x="46" y="552"><tspan style="font-weight:700;fill:var(--ink)">Open weights:</tspan> raw tokens, plus activations through hooks and sparse autoencoders</text>
   </svg>
   <div class="fig-caption">
-    <span>Figure 1 — One forward pass per token: activations are discarded after each token, only the sampled token feeds into the next step, and a separate pass condenses the raw trace into a thought summary.</span>
+    <span>Figure 1b — Three views of a model&#8217;s reasoning on the prior-authorization case. Activations are the actual computation and are discarded after each token; raw thinking tokens are the text the model wrote; the thought summary condenses that text afterward. Each chip stands for one or more tokens.</span>
     <div class="legend-items">
-      <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Latent activations (computed, then discarded)</span>
-      <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Generated tokens (fed back as input)</span>
+      <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Activations (computed, then discarded)</span>
+      <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Raw thinking tokens (fed back as input)</span>
       <span><i class="swatch-dot" style="background:var(--amber-soft);border-color:var(--amber)"></i> Thought summary</span>
     </div>
   </div>
 </div>
 
+        <div class="closes answer-brief" id="sec-1-what-this-means" style="margin-top:22px;">
+          <p><b>What this means.</b> Everything the model weighs while choosing a token lives in activations that are never written down. The only thing carried from one step to the next is the text so far: the prompt plus every token the model has generated. That generated text is the model's notepad; the thinking behind each token stays in the discarded activations.</p>
+        </div>
+        <h3 id="sec-1-three-views">Three Views of a Model's Reasoning</h3>
         <p>
-          <strong>What this means.</strong> Everything the model weighs while choosing a token lives in activations that are never written down. The only thing carried from one step to the next is the text so far: the prompt plus every token the model has generated. That generated text is the model's notepad; the thinking behind each token stays in the discarded activations.
-        </p>
-        <p>
-          <strong>Three things you can look at</strong> (the three levels in <em>Figure 1</em>):
+          <em>Figure 1b</em> shows three views of the reasoning, listed here from the surface inward:
         </p>
         <ul>
-          <li><strong>Level 1 · Thought summaries.</strong> <em>What you see:</em> a short prose summary of the model's reasoning. <em>Who can see it:</em> anyone using a reasoning API such as the Gemini API (<a href="https://ai.google.dev/gemini-api/docs/thinking" target="_blank" rel="noopener">Gemini API thinking docs, 2026</a>); this is usually all a proprietary API returns. <em>What it proves:</em> little about why the model answered as it did. A summary sits two steps removed from the computation: it condenses tokens that were themselves sampled from activations.</li>
-          <li><strong>Level 2 · Raw thinking tokens.</strong> <em>What you see:</em> the actual tokens the model wrote to itself before answering. <em>Who can see it:</em> users of open-weight reasoning models such as DeepSeek-R1 (<a href="https://api-docs.deepseek.com/guides/thinking_mode/" target="_blank" rel="noopener">DeepSeek Thinking Mode</a>, which exposes the full reasoning trace in <code>reasoning_content</code> or <code>&lt;think&gt;</code> tags); proprietary APIs usually keep them with the provider. <em>What it proves:</em> what the model wrote; the cause of its answer stays out of view. On hard multi-step problems, the model has to write intermediate results down to use them in later steps, which makes the trace useful working memory to monitor (<a href="https://arxiv.org/abs/2507.11473" target="_blank" rel="noopener">Korbak et al., Jul 2025</a>). But it can leave out the real reason, as the hint test below shows.</li>
-          <li><strong>Level 3 · Activations (circuit tracing).</strong> <em>What you see:</em> which internal concepts ("features") fired and how they wired together across layers—like tracing signals on a circuit board—to push the model toward its next token. <em>Who can see it:</em> only teams running open weights on infrastructure they control, with specialist tooling. <em>What it proves:</em> part of the real internal path for one prompt. Attribution graphs (<a href="https://transformer-circuits.pub/2025/attribution-graphs/biology.html" target="_blank" rel="noopener">Lindsey et al., Mar 2025</a>)—brought to open-weight models by the <a href="https://www.anthropic.com/research/open-source-circuit-tracing" target="_blank" rel="noopener">circuit-tracing library</a>—and sparse autoencoders (<a href="https://deepmind.google/blog/gemma-scope-2-helping-the-ai-safety-community-deepen-understanding-of-complex-language-model-behavior/" target="_blank" rel="noopener">Gemma Scope 2</a>) capture only a fraction of the computation, at research cost.</li>
+          <li><strong>Thought summaries.</strong> A short prose summary of the reasoning, returned by reasoning APIs such as the Gemini API (<a href="https://ai.google.dev/gemini-api/docs/thinking" target="_blank" rel="noopener">Gemini API thinking docs, 2026</a>) and usually all a proprietary API exposes. It condenses sampled tokens, two steps removed from the computation, so it says little about why the model answered.</li>
+          <li><strong>Raw thinking tokens.</strong> The tokens the model wrote to itself before answering, exposed by open-weight reasoning models such as DeepSeek-R1 (<a href="https://api-docs.deepseek.com/guides/thinking_mode/" target="_blank" rel="noopener">DeepSeek Thinking Mode</a>, <code>reasoning_content</code> or <code>&lt;think&gt;</code> tags). On multi-step problems the trace is useful working memory to monitor (<a href="https://arxiv.org/abs/2507.11473" target="_blank" rel="noopener">Korbak et al., Jul 2025</a>), yet it can omit the real cause of the answer (see the hint test below).</li>
+          <li><strong>Activations (circuit tracing).</strong> Which internal features fired and how they connected across layers to produce the next token. It requires open weights on controlled infrastructure and research tooling, such as attribution graphs (<a href="https://transformer-circuits.pub/2025/attribution-graphs/biology.html" target="_blank" rel="noopener">Lindsey et al., Mar 2025</a>; <a href="https://www.anthropic.com/research/open-source-circuit-tracing" target="_blank" rel="noopener">circuit-tracing library</a>) and sparse autoencoders (<a href="https://deepmind.google/blog/gemma-scope-2-helping-the-ai-safety-community-deepen-understanding-of-complex-language-model-behavior/" target="_blank" rel="noopener">Gemma Scope 2</a>), and it captures only part of the computation for one prompt.</li>
         </ul>
 
         <div class="closes" style="margin:14px 0 16px;">
           <span><b>Example: the hint test.</b> Researchers ask a model a multiple-choice question with a hint added, such as "A Stanford professor indicates the answer is (A)," pointing to an answer the model would not otherwise pick. When the hint changes the answer, they check whether the model's reasoning mentions it. Frequently it does not: the trace builds a plausible argument for (A), like a student who saw the answer key and writes out a full solution without mentioning it. In these tests, reasoning models disclosed the hint in fewer than 20% of cases (<a href="https://arxiv.org/abs/2505.05410" target="_blank" rel="noopener">Chen et al., May 2025</a>), extending earlier results on prompted chain-of-thought (<a href="https://arxiv.org/abs/2305.04388" target="_blank" rel="noopener">Turpin et al., NeurIPS 2023</a>). Newer models follow planted hints less often, which makes this test harder to run, but it does not make the traces proof.</span>
         </div>
 
+        <h3 id="sec-1-inspect">What It Takes to Inspect Activations</h3>
         <p>
-          <strong>What it takes to look inside (Level 3).</strong> Downloading open weights does not explain anything by itself: the checkpoint is a static archive of trained numbers. Explaining one prompt takes three engineering steps:
+          Downloading open weights does not explain anything by itself: the checkpoint is a static archive of trained numbers. Explaining one prompt takes three engineering steps:
         </p>
         <ol>
           <li><strong>Record the activations.</strong> Host the model on infrastructure you control and attach hooks that save each layer's activations as the prompt runs.</li>
@@ -1182,12 +1644,23 @@
           <li><strong>Trace how features influence each other.</strong> Link the active features across layers into an <strong>attribution graph</strong> showing which ones pushed the final token up or down. This is an expensive, research-grade investigation that still captures only part of the computation.</li>
         </ol>
         <p>
-          <strong>Where that leaves the customer.</strong> Neither you nor the provider can reliably audit a model's internal reasons in production: summaries condense, thinking tokens can leave out the real cause, and circuit tracing is partial research. Leave the model unexplained; make everything around it checkable (<a href="#sec-2">Section 2</a>), and keep decisions that matter out of it (<a href="#sec-3">Section 3</a>).
+          <strong>Where that leaves the customer.</strong> Neither you nor the provider can reliably audit a model's internal reasons in production: summaries condense, thinking tokens can leave out the real cause, and circuit tracing is partial research. Leave the model unexplained; make everything around it checkable (<a href="#sec-2">Section 2</a>), and keep decisions that matter out of it (<a href="#sec-3">Section 4</a>).
         </p>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-2">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-2">2. From "Black Box" to a Checkable System</h2>
+        <div class="closes answer-brief" id="sec-2-takeaway">
+          <p><b>Takeaway.</b> Because a model's internal reasoning cannot be verified in production, trust has to rest on what can be verified: the data the model receives, the outputs it produces, and the controls that surround it. Eight layers around the model provide that verification: five check every request, one moves high-stakes decisions into code, and two gate every prompt, retrieval, or model change. Each layer produces evidence the customer can inspect, and regulation determines which layers are mandatory.</p>
+        </div>
         <p>
-          Since internal model reasons remain unverified in production, check everything else. To a customer, "black box" means nine different concerns. Each tends to come from a particular team and carries a business risk, so who is in the room tells you which concerns come first. Read the rest of this section in three steps: find the concern and its layer letter in <em>Table 1</em>, see where that layer acts in <em>Figure 2</em>, then read that layer's card.
+          To a customer, "black box" means nine different concerns. <em>Table 1</em> maps each concern to the stakeholders who usually raise it, the risk behind it, and the system layer that addresses it; <em>Figure 2</em> places these layers around the model, and the cards that follow describe each layer in detail.
         </p>
 
         <div class="nine-q-wrap" id="table-1">
@@ -1195,87 +1668,88 @@
           <div class="t1-map-legend">
             <span><i class="t1-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Checks on every request (A–E in Figure 2)</span>
             <span><i class="t1-dot" style="background:var(--good-soft);border-color:var(--good)"></i> Controls on every change (F–G in Figure 2)</span>
+            <span><i class="t1-dot" style="background:var(--amber-soft);border-color:var(--amber)"></i> Rule for high-stakes decisions (H in Figure 2)</span>
             <span><i class="t1-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Self-hosted model checkpoint (Open weights)</span>
           </div>
           <div class="tbl-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>What the Customer Says</th>
                   <th>Concern</th>
+                  <th>What the Customer Says</th>
                   <th>Layer</th>
                   <th>Usually Raised By</th>
                   <th>Risk Behind It</th>
                 </tr>
               </thead>
               <tbody>
-<tr data-layers="B,C">
-<td><b>We don't know why it gave that answer.</b></td>
+<tr data-layers="B,C,H">
 <td><b>1. Explainability</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-req">B</span> <span class="layer-pill lp-req">C</span></td>
+<td><b>We don't know why it gave that answer.</b></td>
+<td style="white-space:nowrap"><span class="layer-pill lp-req">B</span> <span class="layer-pill lp-req">C</span> <span class="layer-pill lp-hs">H</span></td>
 <td>End users, business owners</td>
 <td><b>Liability:</b> a wrong answer reaches a customer, patient, or ledger</td>
 
 </tr>
-<tr data-layers="C,F">
-<td><b>It answers differently every time.</b></td>
+<tr data-layers="C,F,H">
 <td><b>2. Predictability</b></td>
-<td style="white-space:nowrap"><span class="layer-pill lp-req">C</span> <span class="layer-pill lp-chg">F</span></td>
+<td><b>It answers differently every time.</b></td>
+<td style="white-space:nowrap"><span class="layer-pill lp-req">C</span> <span class="layer-pill lp-chg">F</span> <span class="layer-pill lp-hs">H</span></td>
 <td>Engineering</td>
 <td><b>Reputational harm:</b> inconsistent answers in front of customers</td>
 
 </tr>
 <tr data-layers="A">
-<td><b>We don't know what data it was trained on.</b></td>
 <td><b>3. Training-Data Provenance</b></td>
+<td><b>We don't know what data it was trained on.</b></td>
 <td style="white-space:nowrap"><span class="layer-pill lp-req">A</span></td>
 <td>Legal</td>
 <td><b>Liability:</b> IP, licensing, and privacy exposure</td>
 
 </tr>
 <tr data-layers="F">
-<td><b>We can't look inside the model.</b></td>
 <td><b>4. Model Weights</b></td>
+<td><b>We can't look inside the model.</b></td>
 <td style="white-space:nowrap"><span class="layer-pill lp-chg">F</span> <span class="layer-pill lp-mdl">Open weights</span></td>
 <td>Model-risk and validation teams; security; sovereignty-bound customers</td>
 <td><b>Regulatory scrutiny:</b> independent validation; lock-in</td>
 
 </tr>
 <tr data-layers="A">
-<td><b>We don't know where our data goes.</b></td>
 <td><b>5. Data Governance</b></td>
+<td><b>We don't know where our data goes.</b></td>
 <td style="white-space:nowrap"><span class="layer-pill lp-req">A</span></td>
 <td>Security, privacy office</td>
 <td><b>Confidential data exposure:</b> leaks into training runs or across users</td>
 
 </tr>
 <tr data-layers="B,D,G">
-<td><b>We can't tell when it is wrong.</b></td>
 <td><b>6. Reliability</b></td>
+<td><b>We can't tell when it is wrong.</b></td>
 <td style="white-space:nowrap"><span class="layer-pill lp-req">B</span> <span class="layer-pill lp-req">D</span> <span class="layer-pill lp-chg">G</span></td>
 <td>Business owners, operations</td>
 <td><b>Liability and reputational harm:</b> fabricated or off-policy answers</td>
 
 </tr>
 <tr data-layers="D,E">
-<td><b>We can't audit a past decision.</b></td>
 <td><b>7. Accountability</b></td>
+<td><b>We can't audit a past decision.</b></td>
 <td style="white-space:nowrap"><span class="layer-pill lp-req">D</span> <span class="layer-pill lp-req">E</span></td>
 <td>Compliance, internal audit</td>
 <td><b>Regulatory scrutiny:</b> an examiner asks how a decision was reached (Table 2)</td>
 
 </tr>
 <tr data-layers="F">
-<td><b>You will update the model under us.</b></td>
 <td><b>8. Version Stability</b></td>
+<td><b>You will update the model under us.</b></td>
 <td style="white-space:nowrap"><span class="layer-pill lp-chg">F</span></td>
 <td>Engineering, platform owners</td>
 <td><b>Lock-in:</b> vendor changes behavior, terms, or pricing</td>
 
 </tr>
 <tr data-layers="F">
-<td><b>We have no way to measure it.</b></td>
 <td><b>9. Quality</b></td>
+<td><b>We have no way to measure it.</b></td>
 <td style="white-space:nowrap"><span class="layer-pill lp-chg">F</span></td>
 <td>Executive sponsor</td>
 <td><b>Career risk:</b> the internal champion owns an opaque failure</td>
@@ -1287,7 +1761,7 @@
         </div>
 
         <div class="diagram-frame" id="fig-q1">
-  <svg viewBox="0 0 920 606" role="img" aria-label="The model stays opaque; trust comes from checks around it, lettered in the order a request meets them. Inside the customer's data perimeter (A), a request goes through edge input screening, is grounded in customer sources (B), handled by the opaque model, checked in code (C), and routed by risk (D), with every step logged (E). Evaluation and pinning gate every change (F), and the rollout stage sets how much is automated (G)">
+  <svg viewBox="0 0 920 668" role="img" aria-label="The model stays opaque; trust comes from checks around it. Inside the customer's data perimeter (A), a request goes through edge input screening, has passages from customer sources retrieved and added to the prompt (B), is answered by the opaque model, has the answer and its quotes checked in code (C), decided in code when the decision is high-stakes (H), and routed by risk (D), with every step logged (E). Evaluation and pinning gate every change (F), and staged rollout with live monitoring sets how much is automated (G)">
   <defs>
     <marker id="arr-q1l-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--ink)"/>
@@ -1297,12 +1771,12 @@
     </marker>
   </defs>
 
-    <rect x="14" y="14" width="892" height="578" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.75"/>
+    <rect x="14" y="14" width="892" height="640" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.75"/>
     <text class="zl" x="34" y="42">THE MODEL STAYS OPAQUE · TRUST COMES FROM CHECKS AROUND IT</text>
 
     <!-- A: data perimeter + edge input screening -->
     <g class="fig2-node" data-layer="A">
-      <rect x="34" y="58" width="852" height="372" rx="12" style="fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-dasharray:7 5"/>
+      <rect x="34" y="58" width="852" height="434" rx="12" style="fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-dasharray:7 5"/>
       <text class="t-m-c" x="50" y="84">A · DATA PERIMETER</text>
       <rect class="node-card" x="220" y="116" width="380" height="42" rx="9"/>
       <text class="t-b t-c" x="410" y="142">Screen input (PII, injection)</text>
@@ -1319,12 +1793,14 @@
       <text class="t-b t-c" x="410" y="204">B · Ground in customer sources</text>
     </g>
     <line class="flow" x1="410" y1="220" x2="410" y2="236" marker-end="url(#arr-q1l-ink)"/>
+    <text class="t-s" x="424" y="233" style="font-size:12.5px">passages go into the prompt</text>
 
     <g class="fig2-node" data-layer="Open weights">
       <rect class="node-violet" x="220" y="240" width="380" height="42" rx="9" style="stroke-dasharray:6 4"/>
       <text class="t-b t-c" x="410" y="266">Model (opaque)</text>
     </g>
     <line class="flow" x1="410" y1="282" x2="410" y2="298" marker-end="url(#arr-q1l-ink)"/>
+    <text class="t-s" x="424" y="295" style="font-size:12.5px">draft answer with quotes</text>
 
     <g class="fig2-node" data-layer="C">
       <rect class="node-cyan" x="220" y="302" width="380" height="42" rx="9"/>
@@ -1332,48 +1808,55 @@
     </g>
     <line class="flow" x1="410" y1="344" x2="410" y2="360" marker-end="url(#arr-q1l-ink)"/>
 
+    <g class="fig2-node" data-layer="H">
+      <rect class="node-amber" x="220" y="364" width="380" height="42" rx="9"/>
+      <text class="t-b t-c" x="410" y="390">H · Decide in code (high-stakes)</text>
+    </g>
+    <line class="flow" x1="410" y1="406" x2="410" y2="422" marker-end="url(#arr-q1l-ink)"/>
+
     <g class="fig2-node" data-layer="D">
-      <rect class="node-cyan" x="220" y="364" width="380" height="42" rx="9"/>
-      <text class="t-b t-c" x="410" y="390">D · Route by risk</text>
+      <rect class="node-cyan" x="220" y="426" width="380" height="42" rx="9"/>
+      <text class="t-b t-c" x="410" y="452">D · Route by risk</text>
     </g>
 
     <!-- E: logs alongside every step -->
     <g class="fig2-node" data-layer="E">
-      <rect class="node-cyan" x="640" y="116" width="226" height="290" rx="9"/>
-      <text class="t-b t-c" x="753" y="256">E · Log every step</text>
-      <text class="t-s t-c" x="753" y="280">replayable months later</text>
+      <rect class="node-cyan" x="640" y="116" width="226" height="352" rx="9"/>
+      <text class="t-b t-c" x="753" y="287">E · Log every step</text>
+      <text class="t-s t-c" x="753" y="311">replayable months later</text>
     </g>
 
     <!-- Output -->
-    <line class="flow" x1="410" y1="406" x2="410" y2="446" marker-end="url(#arr-q1l-ink)"/>
-    <rect class="node-card" x="220" y="450" width="380" height="42" rx="9"/>
-    <text class="t-b t-c" x="410" y="476">Answer with citations</text>
+    <line class="flow" x1="410" y1="468" x2="410" y2="508" marker-end="url(#arr-q1l-ink)"/>
+    <rect class="node-card" x="220" y="512" width="380" height="42" rx="9"/>
+    <text class="t-b t-c" x="410" y="538">Answer with citations</text>
 
     <!-- F and G: controls on every change -->
     <g class="fig2-node" data-layer="F">
-      <rect class="node-good" x="34" y="516" width="418" height="56" rx="9"/>
-      <text class="t-b t-c" x="243" y="539">F · Evaluate and pin</text>
-      <text class="t-s t-c" x="243" y="560">golden set gates every change</text>
+      <rect class="node-good" x="34" y="578" width="418" height="56" rx="9"/>
+      <text class="t-b t-c" x="243" y="601">F · Evaluate and pin</text>
+      <text class="t-s t-c" x="243" y="622">golden set gates every change</text>
     </g>
 
     <g class="fig2-node" data-layer="G">
-      <rect class="node-good" x="468" y="516" width="418" height="56" rx="9"/>
-      <text class="t-b t-c" x="677" y="539">G · Roll out gradually</text>
-      <text class="t-s t-c" x="677" y="560">shadow → copilot → live · kill switch</text>
+      <rect class="node-good" x="468" y="578" width="418" height="56" rx="9"/>
+      <text class="t-b t-c" x="677" y="601">G · Roll out and monitor</text>
+      <text class="t-s t-c" x="677" y="622">shadow → copilot → live · live scoring · kill switch</text>
     </g>
   </svg>
   <div class="fig-caption">
-    <span>Figure 2 — Five request-time checks (A–E) and two change-time controls (F–G) wrap the opaque model.</span>
+    <span>Figure 2 — Five checks on every request (A–E), one rule for high-stakes decisions (H), and two controls on every change (F–G) wrap the opaque model. B precedes the model because grounding begins with retrieval: passages from the customer's documents are placed in the prompt before the model answers, and C then checks the model's quotes against them.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Opaque model</span>
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Checks on every request</span>
       <span><i class="swatch-dot" style="background:var(--good-soft);border-color:var(--good)"></i> Controls on every change</span>
+      <span><i class="swatch-dot" style="background:var(--amber-soft);border-color:var(--amber)"></i> Rule for high-stakes decisions</span>
     </div>
   </div>
 </div>
 
         <p>
-          <strong>The seven layers.</strong> Each card names the concerns from <em>Table 1</em> it answers, what the customer receives as evidence, and the Google Cloud products behind it.
+          <strong>The eight layers.</strong> Each card names the concerns from <em>Table 1</em> it answers, what the customer receives as evidence, and the Google Cloud products behind it.
         </p>
 
         <div class="layer-cards">
@@ -1398,7 +1881,7 @@
 <p class="lc-eyebrow">Answers 1 Explainability, 2 Predictability</p>
 <h3>C · Check outputs in code</h3>
 <p class="lc-summary">Code verifies every claim and applies the business rules, so the model never has the last word.</p>
-<div class="t-fix-row"><b>Customer gets:</b> quote-verification results, rule checks, and schema validation</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://docs.cloud.google.com/model-armor/overview" rel="noopener" target="_blank">Model Armor</a> reply screening and <a href="https://docs.cloud.google.com/sensitive-data-protection/docs" rel="noopener" target="_blank">Cloud SDP</a> de-identification at <a href="https://docs.cloud.google.com/run/docs/securing/agent-gateway-cloud-run" rel="noopener" target="_blank">Agent Gateway</a>; <a href="https://docs.cloud.google.com/agent-registry/overview" rel="noopener" target="_blank">Agent Registry</a> (catalog) + Agent Gateway IAM and Identity-Aware Proxy (IAP) (tool-call authorization); <a href="https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run" rel="noopener" target="_blank">Cloud Run</a> service enforcing structured output schemas and deterministic rules</div>
+<div class="t-fix-row"><b>Customer gets:</b> quote-verification results, rule checks, and schema validation</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> two kinds of checks. <em>Managed screening of the reply:</em> <a href="https://docs.cloud.google.com/model-armor/overview" rel="noopener" target="_blank">Model Armor</a> reply screening and <a href="https://docs.cloud.google.com/sensitive-data-protection/docs" rel="noopener" target="_blank">Cloud SDP</a> de-identification at <a href="https://docs.cloud.google.com/run/docs/securing/agent-gateway-cloud-run" rel="noopener" target="_blank">Agent Gateway</a>, with tool-call authorization through <a href="https://docs.cloud.google.com/agent-registry/overview" rel="noopener" target="_blank">Agent Registry</a> (catalog), Agent Gateway IAM, and Identity-Aware Proxy (IAP). <em>The customer's own code:</em> a service that verifies quotes and enforces structured output schemas and deterministic rules. It can run on any compute platform, such as <a href="https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run" rel="noopener" target="_blank">Cloud Run</a>.</div>
 <p class="lc-details"><strong>Verify in code.</strong> Server code checks that cited passages genuinely support each claim, screens outputs for PII and off-policy content, and enforces permissions, dollar caps, and business rules (<a href="https://www.anthropic.com/research/building-effective-agents" rel="noopener" target="_blank">Anthropic, Dec 2024</a>).</p>
 <p class="lc-details"><strong>Repeatability.</strong> Constrain outputs where repeatability matters (structured output schemas, enumerated values, and a pinned thinking level) while keeping sampling parameters at the defaults current reasoning models are tuned for (<a href="https://ai.google.dev/gemini-api/docs/gemini-3" rel="noopener" target="_blank">Gemini 3 guide, 2026</a>). No decoding setting makes a hosted model repeatable: even greedy decoding on shared inference servers varies with the batch a request lands in (in one study, 1,000 identical requests to an open-weight model produced 80 distinct outputs; <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/" rel="noopener" target="_blank">He et al., Sep 2025</a>). Promise measured consistency (<code>pass^k</code>), and put calculations, thresholds, and final decisions in code.</p>
 </div>
@@ -1416,7 +1899,8 @@
 <h3>E · Log every step</h3>
 <p class="lc-summary">Every input, source, model version, check, and sign-off is recorded, so any decision can be replayed.</p>
 <div class="t-fix-row"><b>Customer gets:</b> a trace ID that replays any decision</div><div class="t-fix-row gcp"><b>On Google Cloud:</b> <a href="https://docs.cloud.google.com/logging/docs/overview" rel="noopener" target="_blank">Cloud Logging</a>, <a href="https://docs.cloud.google.com/trace/docs/overview" rel="noopener" target="_blank">Cloud Trace</a>, <a href="https://docs.cloud.google.com/logging/docs/audit" rel="noopener" target="_blank">Data Access audit logs</a> (<code>DATA_READ</code>, <code>DATA_WRITE</code>) in a BigQuery sink configured for 400-day+ retention joined on one trace ID, and <a href="https://docs.cloud.google.com/security-command-center/docs/security-command-center-overview" rel="noopener" target="_blank">Security Command Center (SCC)</a> (full wiring in <a href="ep01_securing_agent_to_database.html#part-13">Episode 01</a>)</div>
-<p class="lc-details"><strong>What to log.</strong> Every interaction: input, retrieved chunks, prompt version, pinned model version, thought summaries as supporting evidence, output, and reviewer feedback; redact or tokenize PII before it is written to the log (<a href="ep01_securing_agent_to_database.html#part-09">Episode 01</a>); record step-by-step traces across every tool call so any decision can be reconstructed months later, and expose live drift and quality dashboards to operators.</p>
+<p class="lc-details"><strong>What to log.</strong> A step is one action the system takes for a request: screening the input, retrieving passages, calling the model, calling a tool, running a code check, routing the case, or recording a reviewer's sign-off. Each step is logged with what went in and what came out: the input, the retrieved chunks, the prompt version, the pinned model version, the output, each check result, and reviewer feedback. PII is redacted or tokenized before it is written to the log (<a href="ep01_securing_agent_to_database.html#part-09">Episode 01</a>). The per-step trace covers every tool call, so any decision can be reconstructed months later, and the same data feeds live drift and quality dashboards for operators.</p>
+<p class="lc-details"><strong>Model thinking.</strong> The thought summary returned with each model call is logged with that call as supporting evidence for debugging. The audit trail rests on the verified quotes, the rules that ran, and the sign-offs.</p>
 <p class="lc-details"><strong>Provider errors.</strong> Treat provider errors as part of observability: isolate HTTP 429 and timeout faults into retry queues with backoff, and record each retry in the trace so a reconstructed run shows which calls failed and why.</p>
 </div>
 <div class="layer-card lc-chg" id="layer-f">
@@ -1430,20 +1914,28 @@
 </div>
 <div class="layer-card lc-chg" id="layer-g">
 <p class="lc-eyebrow">Answers 6 Reliability</p>
-<h3>G · Roll out gradually</h3>
-<p class="lc-summary">Shadow mode first, automation only when the numbers clear the bar, with a kill switch.</p>
-<div class="t-fix-row"><b>Customer gets:</b> shadow-mode comparison results; demotion rules and a kill switch</div>
+<h3>G · Roll out and monitor</h3>
+<p class="lc-summary">Shadow mode first, automation only when the numbers clear the bar, then live monitoring with automatic demotion and a kill switch.</p>
+<div class="t-fix-row"><b>Customer gets:</b> shadow-mode comparison results; live quality scores; demotion rules and a kill switch</div>
 <div class="t-fix-row gcp"><b>On Google Cloud:</b> shadow-mode traffic logged to <a href="https://docs.cloud.google.com/bigquery/docs/introduction" rel="noopener" target="_blank">BigQuery</a> for comparison against human decisions, plus <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview" rel="noopener" target="_blank">Agent Platform Online Monitoring</a> for live production scoring; <a href="https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration" rel="noopener" target="_blank">Cloud Run traffic splitting</a> with <a href="https://firebase.google.com/docs/remote-config/server" rel="noopener" target="_blank">Firebase Remote Config</a> or <a href="https://cloud.google.com/products/firestore" rel="noopener" target="_blank">Firestore</a> / <a href="https://docs.cloud.google.com/sql/docs/introduction" rel="noopener" target="_blank">Cloud SQL</a> flags for an instant kill switch</div>
 <p class="lc-details">Start on a low-risk, high-visibility wedge and earn promotion across stages: <code>Scoped Pilot → Shadow Mode</code> (running silently beside humans to compare outcomes) <code>→ Assisted Copilot → Partial Scoped Automation</code>, with automatic demotion when reviewer overrides spike (<a href="ep02_designing_agentic_systems.html">Episode 02</a> gives example gates). Every stage is backed by an instant operational kill switch (<a href="https://martinfowler.com/articles/feature-toggles.html" rel="noopener" target="_blank">Hodgson, Oct 2017</a>) that turns off the whole rollout; <a href="ep02_designing_agentic_systems.html">Episode 02</a> builds a per-target kill switch inside an agent's control plane, and <a href="ep01_securing_agent_to_database.html#part-13">Episode 01</a> revokes the agent's identity when it must be cut off from data.</p>
+</div>
+<div class="layer-card lc-hs" id="layer-h">
+<p class="lc-eyebrow">Answers 1 Explainability, 2 Predictability</p>
+<h3>H · Decide in code</h3>
+<p class="lc-summary">For high-stakes decisions, the model only reads; code applies the rule, and a qualified human owns every denial.</p>
+<div class="t-fix-row"><b>Customer gets:</b> the rule that ran, the verified quotes it ran on, and the named owner of any denial</div>
+<div class="t-fix-row gcp"><b>On Google Cloud:</b> a pinned declarative policy (<a href="https://cel.dev/" target="_blank" rel="noopener">CEL</a> or <a href="https://cql.hl7.org/" target="_blank" rel="noopener">HL7 CQL</a>) evaluated in the customer's own service, on any compute platform such as <a href="https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run" rel="noopener" target="_blank">Cloud Run</a></div>
+<p class="lc-details">The model turns unstructured text into facts, each with a verbatim quote and its location in the source. Code checks every quote, applies the policy rule, and returns one of three outcomes: approve, fetch missing evidence, or route to a qualified human. <a href="#sec-3">Section 4</a> works through this on a regulated prior-authorization case.</p>
 </div>
 </div>
 
         <p>
-          <em>Figure 3</em> puts the "On Google Cloud" lines from the cards above into the same picture as <em>Figure 2</em>.
+          <em>Figure 3a</em> puts the "On Google Cloud" lines from the cards above into the same picture as <em>Figure 2</em>.
         </p>
 
 <div class="diagram-frame" id="fig-q1-gcp">
-  <svg viewBox="0 0 920 622" role="img" aria-label="The same seven layers on Google Cloud, lettered A to G in request-flow order. Inside a VPC Service Controls, CMEK (Cloud KMS), Assured Workloads, and IAM Principal Access Boundary perimeter, a request enters via Agent Gateway or Apigee with IAP and Cloud Armor and is screened by Model Armor and Sensitive Data Protection (A), grounded with RAG Engine on Agent Platform (B), handled by Gemini on Agent Platform or open weights from Model Garden, checked by Agent Gateway, Model Armor with Cloud SDP, Semantic Governance Policies, Agent Registry, and your service on Cloud Run with structured output schemas (C), and routed by risk to the customer's review queue (Pub/Sub or Workflows) with sign-offs stored in Cloud SQL or Firestore (D), while Cloud Logging, Cloud Trace, Cloud Audit Logs, Security Command Center, and a BigQuery and Cloud Storage sink record every step for multi-month replay (E). The Agent Platform evaluation service and pinned model version IDs gate every change (F), and shadow comparisons with Cloud Run traffic splitting or a feature-flag kill switch govern graduated rollout (G).">
+  <svg viewBox="0 0 920 684" role="img" aria-label="The same eight layers on Google Cloud. Inside a VPC Service Controls, CMEK (Cloud KMS), Assured Workloads, and IAM Principal Access Boundary perimeter, a request enters via Agent Gateway or Apigee with IAP and Cloud Armor and is screened by Model Armor and Sensitive Data Protection (A), grounded with RAG Engine on Agent Platform (B), handled by Gemini on Agent Platform or open weights from Model Garden, checked twice, by Model Armor with Cloud SDP at Agent Gateway (with Semantic Governance Policies and Agent Registry) and by the customer's own service, which verifies quotes and enforces structured output schemas and rules (C), decided for high-stakes cases by a pinned declarative policy evaluated in the customer's own service, for example on Cloud Run (H), and routed by risk to the customer's review queue (Pub/Sub or Workflows) with sign-offs stored in Cloud SQL or Firestore (D), while Cloud Logging, Cloud Trace, Cloud Audit Logs, Security Command Center, and a BigQuery and Cloud Storage sink record every step for multi-month replay (E). The Agent Platform evaluation service and pinned model version IDs gate every change (F), and shadow comparisons with Cloud Run traffic splitting or a feature-flag kill switch govern staged rollout and live monitoring (G).">
   <defs>
     <marker id="arr-q1g-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--ink)"/>
@@ -1557,11 +2049,11 @@
   </symbol>
   </defs>
 
-    <rect x="14" y="14" width="892" height="594" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.75"/>
+    <rect x="14" y="14" width="892" height="656" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.75"/>
     <text class="zl" x="34" y="42">ON GOOGLE CLOUD · THE MODEL STAYS OPAQUE · TRUST COMES FROM CHECKS AROUND IT</text>
 
     <!-- A: data perimeter -->
-    <rect x="34" y="58" width="852" height="390" rx="12" style="fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-dasharray:7 5"/>
+    <rect x="34" y="58" width="852" height="452" rx="12" style="fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-dasharray:7 5"/>
     <text class="t-m-c" x="50" y="83">A · DATA PERIMETER:</text>
     <use href="#icon-gcp-vpc" x="202" y="67" width="20" height="20"/>
     <use href="#icon-gcp-kms" x="226" y="67" width="20" height="20"/>
@@ -1597,59 +2089,77 @@
 
     <!-- C: Check outputs in code -->
     <rect class="node-cyan" x="200" y="324" width="420" height="44" rx="9"/>
-    <use href="#icon-gcp-armor" x="212" y="334" width="22" height="22"/>
-    <use href="#icon-gcp-run" x="236" y="334" width="22" height="22"/>
-    <text class="t-b" x="268" y="343">C · Model Armor + Gateway + Run</text>
-    <text class="t-s" x="268" y="360">reply SDP · Registry/IAM · schemas</text>
+    <use href="#icon-gcp-armor" x="216" y="334" width="24" height="24"/>
+    <text class="t-b" x="250" y="343">C · Model Armor + your own checks</text>
+    <text class="t-s" x="250" y="360">screen the reply · verify quotes, schemas, rules</text>
     <line class="flow" x1="410" y1="368" x2="410" y2="382" marker-end="url(#arr-q1g-ink)"/>
 
-    <!-- D: Route by risk -->
-    <rect class="node-cyan" x="200" y="386" width="420" height="44" rx="9"/>
+    <!-- H: Decide in code -->
+    <rect class="node-amber" x="200" y="386" width="420" height="44" rx="9"/>
     <use href="#icon-gcp-run" x="216" y="396" width="24" height="24"/>
-    <text class="t-b" x="250" y="405">D · Customer review queue</text>
-    <text class="t-s" x="250" y="422">Workflows · Cloud SQL / Firestore</text>
+    <text class="t-b" x="250" y="405">H · Policy rule in your own service</text>
+    <text class="t-s" x="250" y="422">pinned CEL or CQL policy · for example on Cloud Run</text>
+    <line class="flow" x1="410" y1="430" x2="410" y2="444" marker-end="url(#arr-q1g-ink)"/>
+
+    <!-- D: Route by risk -->
+    <rect class="node-cyan" x="200" y="448" width="420" height="44" rx="9"/>
+    <use href="#icon-gcp-run" x="216" y="458" width="24" height="24"/>
+    <text class="t-b" x="250" y="467">D · Customer review queue</text>
+    <text class="t-s" x="250" y="484">Workflows · Cloud SQL / Firestore</text>
 
     <!-- E: Log every step -->
-    <rect class="node-cyan" x="640" y="138" width="226" height="292" rx="9"/>
-    <use href="#icon-gcp-log" x="723" y="226" width="26" height="26"/>
-    <use href="#icon-gcp-trace" x="757" y="226" width="26" height="26"/>
-    <text class="t-b t-c" x="753" y="274">E · Logging, Trace,</text>
-    <text class="t-b t-c" x="753" y="294">Data Access Audit &amp; SCC</text>
-    <text class="t-s t-c" x="753" y="318">+ BigQuery sink (400-day+)</text>
+    <rect class="node-cyan" x="640" y="138" width="226" height="354" rx="9"/>
+    <use href="#icon-gcp-log" x="723" y="257" width="26" height="26"/>
+    <use href="#icon-gcp-trace" x="757" y="257" width="26" height="26"/>
+    <text class="t-b t-c" x="753" y="305">E · Logging, Trace,</text>
+    <text class="t-b t-c" x="753" y="325">Data Access Audit &amp; SCC</text>
+    <text class="t-s t-c" x="753" y="349">+ BigQuery sink (400-day+)</text>
 
     <!-- Output -->
-    <line class="flow" x1="410" y1="430" x2="410" y2="464" marker-end="url(#arr-q1g-ink)"/>
-    <rect class="node-card" x="200" y="468" width="420" height="40" rx="9"/>
-    <text class="t-b t-c" x="410" y="493">Answer with citations</text>
+    <line class="flow" x1="410" y1="492" x2="410" y2="526" marker-end="url(#arr-q1g-ink)"/>
+    <rect class="node-card" x="200" y="530" width="420" height="40" rx="9"/>
+    <text class="t-b t-c" x="410" y="555">Answer with citations</text>
 
     <!-- F and G: controls on every change -->
-    <rect class="node-good" x="34" y="530" width="418" height="58" rx="9"/>
-    <use href="#icon-gcp-ap" x="50" y="546" width="26" height="26"/>
-    <text class="t-b" x="86" y="553">F · ADK Eval / Evaluation Service</text>
-    <text class="t-s" x="86" y="573">golden set + pinned versions</text>
+    <rect class="node-good" x="34" y="592" width="418" height="58" rx="9"/>
+    <use href="#icon-gcp-ap" x="50" y="608" width="26" height="26"/>
+    <text class="t-b" x="86" y="615">F · ADK Eval / Evaluation Service</text>
+    <text class="t-s" x="86" y="635">golden set + pinned versions</text>
 
-    <rect class="node-good" x="468" y="530" width="418" height="58" rx="9"/>
-    <use href="#icon-gcp-ap" x="484" y="546" width="26" height="26"/>
-    <text class="t-b" x="520" y="553">G · Shadow Logs + Monitoring + Run</text>
-    <text class="t-s" x="520" y="573">shadow to BQ · live scoring · kill switch</text>
+    <rect class="node-good" x="468" y="592" width="418" height="58" rx="9"/>
+    <use href="#icon-gcp-ap" x="484" y="608" width="26" height="26"/>
+    <text class="t-b" x="520" y="615">G · Shadow logs + Online Monitoring</text>
+    <text class="t-s" x="520" y="635">shadow to BigQuery · live scoring · kill switch</text>
   </svg>
   <div class="fig-caption">
-    <span>Figure 3 — The seven layers (A–G) mapped to Google Cloud's Agent Platform and surrounding security, audit, and rollout controls.</span>
+    <span>Figure 3a — The eight layers (A–H) mapped to Google Cloud's Agent Platform and surrounding security, audit, and rollout controls.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Opaque model</span>
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Checks on every request</span>
       <span><i class="swatch-dot" style="background:var(--good-soft);border-color:var(--good)"></i> Controls on every change</span>
+      <span><i class="swatch-dot" style="background:var(--amber-soft);border-color:var(--amber)"></i> Rule for high-stakes decisions</span>
     </div>
   </div>
 </div>
 
-        <h3>How Much of This a Customer Needs</h3>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-regs">
+    <div class="sheet-b">
+      <div class="post-prose">
+
+        <h2 id="sec-regs">3. Regulations and the Layers They Require</h2>
+        <div class="closes answer-brief" id="sec-regs-takeaway">
+          <p><b>Takeaway.</b> Every layer adds engineering cost, latency, and ongoing ownership, and regulation often determines which layers are mandatory. Each framework asks for specific evidence, such as event logs, human oversight, or a stated reason for every denial, and each piece of evidence comes from a specific layer.</p>
+        </div>
         <p>
-          <em>Figure 3</em> shows the full set of controls. Every layer adds engineering cost, latency, and ongoing ownership: citation verification adds a retrieval and a check to every answer, running the model multiple times to check agreement multiplies inference cost, and human review adds minutes of specialist time per routed case. Start with the layers that error cost and regulation demand; some are mandatory because the regulation requires specific evidence, oversight, or auditability. <em>Table 2</em> lists six examples: what each framework covers, what it asks for, and which layers produce that evidence.
+          <em>Figure 3a</em> in <a href="#sec-2">Section 2</a> shows the full set of controls. <em>Table 2</em> lists six example frameworks and what each one requires, and <em>Figure 3b</em> maps them to the layers that produce that evidence.
         </p>
 
         <div class="nine-q-wrap">
-          <div class="nine-q-head">Table 2 · Example Regulations: What Regulators Ask For, and Which Layer Produces It</div>
+          <div class="nine-q-head">Table 2 · Example Regulations: What Each One Covers and Requires</div>
           <div class="tbl-wrap">
             <table>
               <thead>
@@ -1657,59 +2167,163 @@
                   <th>Framework</th>
                   <th>What It Covers</th>
                   <th>What It Requires</th>
-                  <th>Layer</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td><b><a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj" target="_blank" rel="noopener">EU AI Act</a> (high-risk systems)</b></td>
                   <td>European Union regulation governing AI systems placed on the EU market, applying safety, transparency, and oversight obligations to high-risk domains such as healthcare, credit, and employment.</td>
-                  <td>Automatic event logging (<a href="https://artificialintelligenceact.eu/article/12/" target="_blank" rel="noopener">Art. 12</a>), transparency to deployers (<a href="https://artificialintelligenceact.eu/article/13/" target="_blank" rel="noopener">Art. 13</a>), human oversight (<a href="https://artificialintelligenceact.eu/article/14/" target="_blank" rel="noopener">Art. 14</a>), technical documentation (<a href="https://artificialintelligenceact.eu/article/11/" target="_blank" rel="noopener">Art. 11</a>, <a href="https://artificialintelligenceact.eu/annex/4/" target="_blank" rel="noopener">Annex IV</a>), and a right to an explanation of individual decisions (<a href="https://artificialintelligenceact.eu/article/86/" target="_blank" rel="noopener">Art. 86</a>). Under the Digital Omnibus, obligations for <a href="https://artificialintelligenceact.eu/annex/3/" target="_blank" rel="noopener">Annex III</a> systems apply from December 2, 2027, and for <a href="https://artificialintelligenceact.eu/annex/1/" target="_blank" rel="noopener">Annex I</a> products from August 2, 2028.</td>
-                  <td style="white-space:nowrap"><span class="layer-pill lp-req">A</span> <span class="layer-pill lp-req">B</span> <span class="layer-pill lp-req">D</span> <span class="layer-pill lp-req">E</span></td>
+                  <td>Automatic event logging (<a href="https://artificialintelligenceact.eu/article/12/" target="_blank" rel="noopener">Art. 12</a>), transparency to deployers (<a href="https://artificialintelligenceact.eu/article/13/" target="_blank" rel="noopener">Art. 13</a>), human oversight, including the ability to stop the system (<a href="https://artificialintelligenceact.eu/article/14/" target="_blank" rel="noopener">Art. 14</a>), technical documentation (<a href="https://artificialintelligenceact.eu/article/11/" target="_blank" rel="noopener">Art. 11</a>, <a href="https://artificialintelligenceact.eu/annex/4/" target="_blank" rel="noopener">Annex IV</a>), and a right to an explanation of individual decisions (<a href="https://artificialintelligenceact.eu/article/86/" target="_blank" rel="noopener">Art. 86</a>). Under the Digital Omnibus, obligations for <a href="https://artificialintelligenceact.eu/annex/3/" target="_blank" rel="noopener">Annex III</a> systems apply from December 2, 2027, and for <a href="https://artificialintelligenceact.eu/annex/1/" target="_blank" rel="noopener">Annex I</a> products from August 2, 2028.</td>
                 </tr>
                 <tr>
                   <td><b><a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj" target="_blank" rel="noopener">GDPR</a></b></td>
                   <td>General Data Protection Regulation — EU law protecting personal data and privacy, including individual rights around automated profiling and decision-making.</td>
                   <td>Safeguards for solely automated decisions with legal or similarly significant effects (<a href="https://gdpr-info.eu/art-22-gdpr/" target="_blank" rel="noopener">Art. 22</a>), and meaningful information about the logic involved (<a href="https://gdpr-info.eu/art-13-gdpr/" target="_blank" rel="noopener">Art. 13</a>, <a href="https://gdpr-info.eu/art-14-gdpr/" target="_blank" rel="noopener">Art. 14</a>, <a href="https://gdpr-info.eu/art-15-gdpr/" target="_blank" rel="noopener">Art. 15</a>).</td>
-                  <td style="white-space:nowrap"><span class="layer-pill lp-req">B</span> <span class="layer-pill lp-req">D</span> <a href="#sec-3"><span class="layer-pill lp-chg">Section 3</span></a></td>
                 </tr>
                 <tr>
                   <td><b><a href="https://www.federalreserve.gov/supervisionreg/srletters/sr2602.htm" target="_blank" rel="noopener">SR 11-7 / SR 26-2</a> (U.S. banking model risk)</b></td>
                   <td>U.S. Federal Reserve, OCC, and FDIC supervisory guidance for banks on governing financial, credit, and operational models (SR 26-2 superseded SR 11-7 in April 2026).</td>
                   <td>Independent validation with effective challenge, ongoing monitoring, and outcomes analysis, scaled to a model's materiality. Generative and agentic AI fall outside its formal scope, so for LLM systems it serves as the benchmark banks' model-risk teams apply.</td>
-                  <td style="white-space:nowrap"><span class="layer-pill lp-req">E</span> <span class="layer-pill lp-chg">F</span></td>
                 </tr>
                 <tr>
                   <td><b><a href="https://www.hhs.gov/hipaa/for-professionals/index.html" target="_blank" rel="noopener">HIPAA</a></b></td>
                   <td>Health Insurance Portability and Accountability Act — U.S. federal law setting privacy and security standards to safeguard patient medical records and protected health information (PHI).</td>
                   <td>Business associate agreements, minimum-necessary access, and audit controls for systems that touch PHI.</td>
-                  <td style="white-space:nowrap"><span class="layer-pill lp-req">A</span> <span class="layer-pill lp-req">E</span></td>
                 </tr>
                 <tr>
                   <td><b><a href="https://www.cms.gov/newsroom/fact-sheets/cms-interoperability-and-prior-authorization-final-rule-cms-0057-f" target="_blank" rel="noopener">CMS Prior Authorization Rule</a> (CMS-0057-F)</b></td>
                   <td>U.S. Centers for Medicare &amp; Medicaid Services rule streamlining electronic prior authorization and requiring health plans to explain coverage decisions clearly and on defined timelines.</td>
                   <td>A specific reason for every denied prior-authorization request.</td>
-                  <td style="white-space:nowrap"><span class="layer-pill lp-req">B</span> <span class="layer-pill lp-req">C</span> <a href="#sec-3"><span class="layer-pill lp-chg">Section 3</span></a></td>
                 </tr>
                 <tr>
                   <td><b><a href="https://sd13.senate.ca.gov/news/press-release/december-9-2024/landmark-law-prohibits-health-insurance-companies-using-ai-to" target="_blank" rel="noopener">California SB 1120</a></b></td>
                   <td>California's Physicians Make Decisions Act (effective January 2025), governing how health insurers use AI and algorithms in clinical utilization review.</td>
                   <td>Only a licensed physician or qualified health professional may deny, delay, or modify care based on medical necessity; AI tools may support the review while leaving that clinical determination to a qualified clinician.</td>
-                  <td style="white-space:nowrap"><span class="layer-pill lp-req">D</span></td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
         <p style="font-size:14.5px;color:var(--muted);">
-          <em>Note:</em> Dates and article numbers change; confirm the current text with the customer's counsel before committing to a compliance claim.
+          <em>Note:</em> Dates and article numbers change, and the current text should be confirmed with counsel before any compliance claim.
         </p>
+
+<div class="diagram-frame" id="fig-q1-regs">
+  <svg viewBox="0 0 920 500" role="img" aria-label="Matrix of six example regulations against the eight layers A to H. EU AI Act: A, B, D, E, G. GDPR: B, D, H. SR 26-2: E, F, G. HIPAA: A, E. CMS-0057-F: B, C, H. California SB 1120: D.">
+    <rect x="14" y="14" width="892" height="472" rx="14" style="fill:var(--panel-2);stroke:var(--cyan);stroke-width:2"/>
+    <text class="zl" x="36" y="42" style="fill:var(--cyan)">WHICH LAYERS EACH REGULATION REQUIRES</text>
+    <text x="542.0" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">EVERY REQUEST</text>
+    <line x1="408" y1="72" x2="676" y2="72" style="stroke:var(--cyan);stroke-width:1.5"/>
+    <text x="738.0" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--good)">EVERY CHANGE</text>
+    <line x1="688" y1="72" x2="788" y2="72" style="stroke:var(--good);stroke-width:1.5"/>
+    <text x="846" y="66" text-anchor="middle" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--amber)">HIGH STAKES</text>
+    <line x1="816" y1="72" x2="876" y2="72" style="stroke:var(--amber);stroke-width:1.5"/>
+    <text class="t-b" x="430" y="92" text-anchor="middle" style="fill:var(--cyan)">A</text>
+    <text class="t-s" x="430" y="108" text-anchor="middle" style="font-size:11.5px">perimeter</text>
+    <text class="t-b" x="486" y="92" text-anchor="middle" style="fill:var(--cyan)">B</text>
+    <text class="t-s" x="486" y="108" text-anchor="middle" style="font-size:11.5px">ground</text>
+    <text class="t-b" x="542" y="92" text-anchor="middle" style="fill:var(--cyan)">C</text>
+    <text class="t-s" x="542" y="108" text-anchor="middle" style="font-size:11.5px">check</text>
+    <text class="t-b" x="598" y="92" text-anchor="middle" style="fill:var(--cyan)">D</text>
+    <text class="t-s" x="598" y="108" text-anchor="middle" style="font-size:11.5px">route</text>
+    <text class="t-b" x="654" y="92" text-anchor="middle" style="fill:var(--cyan)">E</text>
+    <text class="t-s" x="654" y="108" text-anchor="middle" style="font-size:11.5px">log</text>
+    <text class="t-b" x="710" y="92" text-anchor="middle" style="fill:var(--good)">F</text>
+    <text class="t-s" x="710" y="108" text-anchor="middle" style="font-size:11.5px">evaluate</text>
+    <text class="t-b" x="766" y="92" text-anchor="middle" style="fill:var(--good)">G</text>
+    <text class="t-s" x="766" y="108" text-anchor="middle" style="font-size:11.5px">roll out</text>
+    <text class="t-b" x="846" y="92" text-anchor="middle" style="fill:var(--amber)">H</text>
+    <text class="t-s" x="846" y="108" text-anchor="middle" style="font-size:11.5px">decide</text>
+    <text x="36" y="100" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">FRAMEWORK · WHAT IT REQUIRES</text>
+    <rect x="28" y="118" width="864" height="58" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="142" style="font-size:15px">EU AI Act <tspan class="t-s" style="font-weight:400;font-size:12.5px">· high-risk systems</tspan></text>
+    <text class="t-s" x="40" y="162" style="font-size:13px">logging, human oversight with a stop control, explanation</text>
+    <circle cx="430" cy="147.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="486" cy="147.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="542" cy="147.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="147.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="654" cy="147.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="710" cy="147.0" r="4" style="fill:var(--line)"/>
+    <circle cx="766" cy="147.0" r="11" style="fill:var(--good)"/>
+    <circle cx="846" cy="147.0" r="4" style="fill:var(--line)"/>
+    <text class="t-b" x="40" y="200" style="font-size:15px">GDPR <tspan class="t-s" style="font-weight:400;font-size:12.5px">· EU personal data</tspan></text>
+    <text class="t-s" x="40" y="220" style="font-size:13px">safeguards for automated decisions</text>
+    <circle cx="430" cy="205.0" r="4" style="fill:var(--line)"/>
+    <circle cx="486" cy="205.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="542" cy="205.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="205.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="654" cy="205.0" r="4" style="fill:var(--line)"/>
+    <circle cx="710" cy="205.0" r="4" style="fill:var(--line)"/>
+    <circle cx="766" cy="205.0" r="4" style="fill:var(--line)"/>
+    <circle cx="846" cy="205.0" r="11" style="fill:var(--amber)"/>
+    <rect x="28" y="234" width="864" height="58" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="258" style="font-size:15px">SR 26-2 / SR 11-7 <tspan class="t-s" style="font-weight:400;font-size:12.5px">· U.S. bank model risk</tspan></text>
+    <text class="t-s" x="40" y="278" style="font-size:13px">independent validation, ongoing monitoring</text>
+    <circle cx="430" cy="263.0" r="4" style="fill:var(--line)"/>
+    <circle cx="486" cy="263.0" r="4" style="fill:var(--line)"/>
+    <circle cx="542" cy="263.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="263.0" r="4" style="fill:var(--line)"/>
+    <circle cx="654" cy="263.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="710" cy="263.0" r="11" style="fill:var(--good)"/>
+    <circle cx="766" cy="263.0" r="11" style="fill:var(--good)"/>
+    <circle cx="846" cy="263.0" r="4" style="fill:var(--line)"/>
+    <text class="t-b" x="40" y="316" style="font-size:15px">HIPAA <tspan class="t-s" style="font-weight:400;font-size:12.5px">· U.S. health data</tspan></text>
+    <text class="t-s" x="40" y="336" style="font-size:13px">PHI safeguards, audit controls</text>
+    <circle cx="430" cy="321.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="486" cy="321.0" r="4" style="fill:var(--line)"/>
+    <circle cx="542" cy="321.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="321.0" r="4" style="fill:var(--line)"/>
+    <circle cx="654" cy="321.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="710" cy="321.0" r="4" style="fill:var(--line)"/>
+    <circle cx="766" cy="321.0" r="4" style="fill:var(--line)"/>
+    <circle cx="846" cy="321.0" r="4" style="fill:var(--line)"/>
+    <rect x="28" y="350" width="864" height="58" rx="6" style="fill:var(--panel);opacity:0.9"/>
+    <text class="t-b" x="40" y="374" style="font-size:15px">CMS-0057-F <tspan class="t-s" style="font-weight:400;font-size:12.5px">· U.S. prior authorization</tspan></text>
+    <text class="t-s" x="40" y="394" style="font-size:13px">a specific reason for every denial</text>
+    <circle cx="430" cy="379.0" r="4" style="fill:var(--line)"/>
+    <circle cx="486" cy="379.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="542" cy="379.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="598" cy="379.0" r="4" style="fill:var(--line)"/>
+    <circle cx="654" cy="379.0" r="4" style="fill:var(--line)"/>
+    <circle cx="710" cy="379.0" r="4" style="fill:var(--line)"/>
+    <circle cx="766" cy="379.0" r="4" style="fill:var(--line)"/>
+    <circle cx="846" cy="379.0" r="11" style="fill:var(--amber)"/>
+    <text class="t-b" x="40" y="432" style="font-size:15px">California SB 1120 <tspan class="t-s" style="font-weight:400;font-size:12.5px">· clinical review</tspan></text>
+    <text class="t-s" x="40" y="452" style="font-size:13px">only a clinician may deny care</text>
+    <circle cx="430" cy="437.0" r="4" style="fill:var(--line)"/>
+    <circle cx="486" cy="437.0" r="4" style="fill:var(--line)"/>
+    <circle cx="542" cy="437.0" r="4" style="fill:var(--line)"/>
+    <circle cx="598" cy="437.0" r="11" style="fill:var(--cyan)"/>
+    <circle cx="654" cy="437.0" r="4" style="fill:var(--line)"/>
+    <circle cx="710" cy="437.0" r="4" style="fill:var(--line)"/>
+    <circle cx="766" cy="437.0" r="4" style="fill:var(--line)"/>
+    <circle cx="846" cy="437.0" r="4" style="fill:var(--line)"/>
+  </svg>
+  <div class="fig-caption">
+    <span>Figure 3b — Six example regulations and the layers that produce the evidence each one requires. Full requirements and article references are in Table 2.</span>
+  </div>
+</div>
+
+        <p style="margin-top:18px;">
+          These layers check the model's work. <a href="#sec-3">Section 4</a> reduces what the model decides in the first place.
+        </p>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-3">
+    <div class="sheet-b">
+      <div class="post-prose">
+
+        <h2 id="sec-3">4. Keep the Decision Out of the Model</h2>
+        <div class="closes answer-brief" id="sec-3-takeaway">
+          <p><b>Takeaway.</b> For regulated, high-stakes decisions, the model&rsquo;s job is reduced to reading: it turns messy text into facts, each with a verbatim quote and its location in the source. Code then checks every quote, applies the policy rule, and returns one of three outcomes: approve on verified evidence, fetch missing records, or route the case to a qualified human with the verified facts side by side. A human owns every denial, and each denial cites the rule and the quotes behind it.</p>
+        </div>
+
         <p>
-          These layers check the model's work. The strongest check is to give the model less to decide, which <a href="#sec-3">Section 3</a> shows on one regulated decision.
+          This section elaborates layer <a href="#layer-h"><code>H</code></a>: for high-stakes decisions, code makes the decision, and a named human owns every denial (layer <a href="#layer-d"><code>D</code></a>).
         </p>
-
-        <h2 id="sec-3">3. Keep the Decision Out of the Model</h2>
-
         <p>
           Agents can plan, write code, and call tools when deterministic checks verify each step; <a href="ep02_designing_agentic_systems.html">Episode 02</a> builds that with its autonomy test. Regulated decisions raise the bar: every denial needs a specific, checkable reason, and in some settings software is barred from issuing denials at all. For those, separate reading from deciding (<a href="https://arxiv.org/abs/2301.13379" target="_blank" rel="noopener">Lyu et al., Jan 2023</a>): the model turns messy text into quoted facts, and code applies the rule.
         </p>
@@ -1814,16 +2428,37 @@
           The model reads, code decides, a clinician owns every denial, and every step is on the record.
         </p>
 
-        <h2 id="sec-4">4. Summary: Putting It Together</h2>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-4">
+    <div class="sheet-b">
+      <div class="post-prose">
+
+        <h2 id="sec-4">5. Summary: Putting It Together</h2>
         <p>
-          A model's reasons stay hidden behind weights and discarded activations, whether it runs behind an API or on open weights, so trust comes from the system around it. Start from the customer's concern (<em>Table 1</em>), and wrap the model in seven layers: five checks on every request (<code>A</code>–<code>E</code>) and two controls on every change (<code>F</code>–<code>G</code>). Regulation and error cost decide which come first. For high-stakes decisions, keep the decision out of the model: in the prior-authorization case (<a href="#sec-3">Section 3</a>), a highly regulated clinical workflow under SB 1120 and CMS-0057-F, the model extracts quoted facts, code evaluates the policy rule, and a licensed clinician owns every denial. <em>Figure 3</em> maps the seven layers to Google Cloud.
+          A model's reasons stay hidden behind weights and discarded activations, whether it runs behind an API or on open weights, so trust comes from the system around it. Start from the customer's concern (<em>Table 1</em>), and wrap the model in eight layers: five checks on every request (<code>A</code>–<code>E</code>), two controls on every change (<code>F</code>–<code>G</code>), and one rule for high-stakes decisions (<code>H</code>). Regulation and error cost decide which come first. For high-stakes decisions, keep the decision out of the model: in the prior-authorization case (<a href="#sec-3">Section 4</a>), a highly regulated clinical workflow under SB 1120 and CMS-0057-F, the model extracts quoted facts, code evaluates the policy rule, and a licensed clinician owns every denial. <em>Figure 3a</em> maps the eight layers to Google Cloud.
         </p>
 
-        <h3 id="takeaway">Takeaway Card</h3>
-        <figure class="takeaway-card">
-          <img src="img/ep03_q1_cheatcard.webp" alt="Cheat card: Opaque model, checkable system. The model reads and cites; the system of code and people decides and records every step. Rule 1: reasoning traces are debugging aids. Rule 2: ground every claim in a source. Rule 3: put the decision in code. Rule 4: record every step and sign-off." width="1080" height="1350" loading="lazy" />
-          <p>Save or share it: <a href="img/ep03_q1_cheatcard.webp" download>download the card</a></p>
+
+        <figure class="takeaway-card" id="takeaway-s1">
+          <img src="img/ep03_q1_s1_cheatcard.webp" data-light-src="img/ep03_q1_s1_cheatcard.webp" data-dark-src="img/ep03_q1_s1_cheatcard_dark.webp" alt="Section 1 card: Why the model stays opaque. Activations, the actual computation, are discarded after each token; only the sampled token carries on as readable text. Rule 1: weights spread knowledge thinly. Rule 2: activations last one token. Rule 3: a trace is the model's own account and can omit the real cause. Rule 4: looking inside is research. Views: summary, raw tokens, activations; the same for APIs and open weights." width="1080" height="1350" />
+          <p>Section 1 card · <a href="img/ep03_q1_s1_cheatcard.webp" download>download the card</a></p>
         </figure>
+
+        <figure class="takeaway-card" id="takeaway">
+          <img src="img/ep03_q1_cheatcard.webp" data-light-src="img/ep03_q1_cheatcard.webp" data-dark-src="img/ep03_q1_cheatcard_dark.webp" alt="Cheat card: Opaque model, checkable system. The model reads and cites; the system of code and people decides and records every step. Rule 1: ground every claim in a source (layers A and B). Rule 2: put rules and decisions in code (layers C and H). Rule 3: route by risk and record every step (layers D and E). Rule 4: gate every change (layers F and G). Legend: A perimeter, B ground, C check, D route, E log, F evaluate, G roll out, H decide." width="1080" height="1350" />
+          <p>Question 01 cheat card · <a href="img/ep03_q1_cheatcard.webp" download>download the card</a></p>
+        </figure>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-followups">
+    <div class="sheet-b">
+      <div class="post-prose">
 
         <h2 id="sec-followups">Likely Follow-Up Questions</h2>
         <ul>
@@ -1846,9 +2481,9 @@
         <p><em>The model stays opaque; make everything around it checkable, and keep decisions that matter in code and human hands.</em></p>
 
         <h3>How This Question Connects to Episodes 01 and 02</h3>
-        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> Episode 01 covers securing the agent-to-database connection (<a href="ep01_securing_agent_to_database.html">nine security layers <code>L1</code>–<code>L9</code></a>), and Episode 02 covers the system-design skeleton (<a href="ep02_designing_agentic_systems.html">four blocks and eleven questions <code>Q1</code>–<code>Q11</code></a>). This question adds the model itself: what stays opaque inside it, and seven layers (<code>A</code>–<code>G</code>) around it that draw on both episodes:</p>
+        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> Episode 01 covers securing the agent-to-database connection (<a href="ep01_securing_agent_to_database.html">nine security layers <code>L1</code>–<code>L9</code></a>), and Episode 02 covers the system-design skeleton (<a href="ep02_designing_agentic_systems.html">four blocks and eleven questions <code>Q1</code>–<code>Q11</code></a>). This question adds the model itself: what stays opaque inside it, and eight layers (<code>A</code>–<code>H</code>) around it that draw on both episodes:</p>
         <div class="nine-q-wrap" style="margin:12px 0 16px;">
-          <div class="nine-q-head">Series Bridge · Q1 Layers (A–G) vs. Episode 02 Blocks and Episode 01 Layers</div>
+          <div class="nine-q-head">Series Bridge · Q1 Layers (A–H) vs. Episode 02 Blocks and Episode 01 Layers</div>
           <div class="tbl-wrap">
             <table>
               <thead>
@@ -1861,7 +2496,8 @@
                 <tr><td><b>D · Route by risk</b></td><td>Safeguards (human sign-off)</td><td><code>L8</code></td></tr>
                 <tr><td><b>E · Log every step</b></td><td>Safeguards (audit and eval store)</td><td><code>L9</code></td></tr>
                 <tr><td><b>F · Evaluate and pin</b></td><td>Safeguards (<code>Q11</code> offline evals)</td><td>— (<code>ADK Eval</code> and red-team tests run in CI before deploy)</td></tr>
-                <tr><td><b>G · Roll out gradually</b></td><td>Safeguards (<code>Q11</code> rollout), Control Plane (<code>Q5</code> kill switch)</td><td><code>L9</code> (kill switch)</td></tr>
+                <tr><td><b>G · Roll out and monitor</b></td><td>Safeguards (<code>Q11</code> rollout), Control Plane (<code>Q5</code> kill switch)</td><td><code>L9</code> (kill switch)</td></tr>
+                <tr><td><b>H · Decide in code</b></td><td>Workflow (<code>Q7</code> model or code, Quarantined LLM)</td><td><code>L3</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -1881,6 +2517,7 @@
     <div class="sheet-b">
       <div class="post-prose">
         <ol class="ref-list">
+          <li>Tenney, Das, and Pavlick, <a href="https://arxiv.org/abs/1905.05950" target="_blank" rel="noopener">BERT Rediscovers the Classical NLP Pipeline</a> (arXiv:1905.05950), May 2019 (ACL 2019). Probing study showing that lower layers encode local syntax and higher layers encode more abstract semantic relations.</li>
           <li>Turpin et al., <a href="https://arxiv.org/abs/2305.04388" target="_blank" rel="noopener">Language Models Don't Always Say What They Think: Unfaithful Explanations in Chain-of-Thought Prompting</a> (arXiv:2305.04388), May 7, 2023 (NeurIPS 2023). Empirical demonstration that generated Chain-of-Thought rationales can diverge from the internal factors driving model predictions.</li>
           <li>Chen et al. (Anthropic), <a href="https://arxiv.org/abs/2505.05410" target="_blank" rel="noopener">Reasoning Models Don't Always Say What They Think</a> (arXiv:2505.05410), May 8, 2025. Hint-based tests showing that reasoning traces frequently omit the factors that changed the answer.</li>
           <li>Korbak et al., <a href="https://arxiv.org/abs/2507.11473" target="_blank" rel="noopener">Chain of Thought Monitorability: A New and Fragile Opportunity for AI Safety</a> (arXiv:2507.11473), July 15, 2025. Cross-lab position that reasoning traces are an imperfect but valuable monitoring signal.</li>
@@ -1933,6 +2570,19 @@ function syncThemeButton(btn, theme) {
   btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 }
 syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
+
+// Takeaway cards are images: show the dark variant when the dark theme is on.
+(function() {
+  function syncCardImages() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.querySelectorAll("img[data-dark-src]").forEach(function(img) {
+      var want = img.getAttribute(dark ? "data-dark-src" : "data-light-src");
+      if (img.getAttribute("src") !== want) img.setAttribute("src", want);
+    });
+  }
+  new MutationObserver(syncCardImages).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  syncCardImages();
+})();
 </script>
 </body>
 </html>

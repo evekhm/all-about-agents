@@ -28,9 +28,42 @@ Starts from an abstract sequence of agents and follows it down to what that sket
 
 Six standalone deep dives covering core questions companies test in AI system-design interviews:
 
-- **[Question 01 — Making an LLM Trustworthy for an Enterprise Customer](https://evekhm.github.io/all-about-agents/ep03_q1_enterprise_llm_trust.html)** ([PDF](ep03_q1_enterprise_llm_trust.pdf)): Reasoning-trace granularity, weight/activation opacity, nine stakeholder concerns, seven transparent system layers, and six architectural alternatives.
-- **[Question 02 — Open-Weight vs. Proprietary Models Across the Full Model Spectrum](https://evekhm.github.io/all-about-agents/ep03_q2_model_spectrum_economics.html)** ([PDF](ep03_q2_model_spectrum_economics.pdf)): Governance constraints, Zero Data Retention boundaries, GPU VRAM and utilization math, and a five-tier hybrid router.
-- **[Question 03 — Production Retail Demand Forecasting and Honest LLM Scoping](https://evekhm.github.io/all-about-agents/ep03_q3_retail_demand_forecasting.html)** ([PDF](ep03_q3_retail_demand_forecasting.pdf)): Stockout uncensoring, quantile safety stock, LightGBM + TimesFM + count ensembles, and three backtest-gated LLM sidecars.
-- **[Question 04 — Retrieval and Context Engineering in the Long-Context Era](https://evekhm.github.io/all-about-agents/ep03_q4_modern_rag_pairings.html)** ([PDF](ep03_q4_modern_rag_pairings.pdf)): Six retrieval engineering shifts and five production pairings with SQL, graphs, prefix-cached long context, LoRA, and two-hop memory.
-- **[Question 05 — Building a Lean, Domain-Specific Agent](https://evekhm.github.io/all-about-agents/ep03_q5_domain_specific_agent.html)** ([PDF](ep03_q5_domain_specific_agent.pdf)): Compiled policy RAG, auto-injected defined terms, parameterized DB access, deterministic precedence, and an ADK 2.x prior-authorization workflow.
-- **[Question 06 — How an LLM Actually Runs on a GPU](https://evekhm.github.io/all-about-agents/ep03_q6_llm_gpu_serving_mechanics.html)** ([PDF](ep03_q6_llm_gpu_serving_mechanics.pdf)): HBM vs. SRAM, numerical precision and concurrency, the four VRAM pools, the Roofline ridge point, scaling from 1 to 100 users, and why output tokens cost 4x–8x more than input tokens.
+- **[Question 01 — Making an LLM Trustworthy for an Enterprise Customer](https://evekhm.github.io/all-about-agents/ep03_q1_enterprise_llm_trust.html)** ([PDF](ep03_q1_enterprise_llm_trust.pdf))
+  - *“We can’t put a model in front of our customers or regulators if it’s a black box.” How far can anyone see into why a model gave an answer, and how do you design the system so the customer can still trust and audit it?*
+  - **Answer in brief.** No one can prove why a model gave a specific answer, so trust comes from the system around it. “Black box” covers nine customer concerns (explainability, data governance, accountability, version stability, and five more); those concerns, regulation, and error cost decide which controls come first:
+    - **Ground every claim in a source.** Customer data stays inside a perimeter, and every claim is checked against the customer document it cites.
+    - **Put rules and decisions in code.** Code checks quotes, rules, and thresholds; for high-stakes cases the model reads, code decides, and a qualified human owns every denial.
+    - **Route by risk and record every step.** Uncertain or high-impact cases go to a named reviewer on checkable evidence, and every decision can be replayed.
+    - **Gate every change.** An expert-built golden set, pinned model versions, and shadow-mode rollout behind a kill switch.
+- **[Question 02 — Open-Weight vs. Proprietary Models Across the Full Model Spectrum](https://evekhm.github.io/all-about-agents/ep03_q2_model_spectrum_economics.html)** ([PDF](ep03_q2_model_spectrum_economics.pdf))
+  - *Should a customer self-host an open-weight model or use a proprietary API, and does every task even need a large language model?*
+  - **Answer in brief.** Narrow the options through three sequential gates:
+    - **Hard constraints first.** Rule out illegal or physically impossible options (latency, data residency, frozen-weight audits, team skills) before any benchmark.
+    - **Serving physics and cost second.** Check that weights and KV cache fit in GPU memory, and whether traffic keeps dedicated GPUs busy enough to beat a pay-per-token API.
+    - **Empirical quality third.** Test on the customer’s own golden set and pick the lowest cost per resolved task. Most production systems combine two or three model tiers behind a router.
+- **[Question 03 — Production Retail Demand Forecasting and Honest LLM Scoping](https://evekhm.github.io/all-about-agents/ep03_q3_retail_demand_forecasting.html)** ([PDF](ep03_q3_retail_demand_forecasting.pdf))
+  - *“Can we use an LLM to forecast store-level demand for every product?”*
+  - **Answer in brief.** Keep text LLMs off raw numerical time-series prediction:
+    - **Uncensor demand history first.** Separate stockout zeros from true zero-demand days.
+    - **Forecast with specialized numerical models.** Gradient-boosted trees, time-series foundation models, and count models, each matched to a kind of SKU.
+    - **Scope LLMs to backtest-gated sidecars.** Feature extraction from text, human-approved shock alerts, and a copilot that explains forecasts to merchandisers.
+- **[Question 04 — Retrieval and Context Engineering in the Long-Context Era](https://evekhm.github.io/all-about-agents/ep03_q4_modern_rag_pairings.html)** ([PDF](ep03_q4_modern_rag_pairings.pdf))
+  - *As context windows reach a million tokens, is retrieval still necessary? And how should the context of a multi-step system be selected, ordered, and maintained?*
+  - **Answer in brief.** Retrieval stays necessary: enterprise data outgrows any window and needs access filtering, every uncached token adds cost and latency, and accuracy drops as input grows. Context engineering then decides what the model reads:
+    - **Selection.** Hybrid search with reranking, SQL for totals, graphs for relationships, a cached prompt for small static corpora.
+    - **Ordering.** Stable content first for the prompt cache, strongest evidence at the edges, the question last.
+    - **Maintenance.** Clear used tool outputs, compact long histories, explore in sub-agents.
+    - **Verification.** Grounding checks, declining on weak evidence, and evals that separate retrieval failures from generation failures.
+- **[Question 05 — Building a Lean, Domain-Specific Agent](https://evekhm.github.io/all-about-agents/ep03_q5_domain_specific_agent.html)** ([PDF](ep03_q5_domain_specific_agent.pdf))
+  - *How do you build a reliable agent over contracts or policies with custom terminology, rules that refer to other rules, and conflicting provisions, while keeping it to one lean agent?*
+  - **Answer in brief.** Keep one LLM agent inside a deterministic workflow and move structure, terminology, and precedence into code:
+    - **Compile contracts offline.** Intact sections, cross-reference links, and a glossary of defined terms.
+    - **Inject ground truth at runtime.** Defined terms and database facts go in before the model reasons, and every status requires a verbatim quote.
+    - **Resolve precedence in code and escalate edge cases.** Hierarchy overrides run in code; equal-tier contradictions and unverified quotes go to a human.
+- **[Question 06 — How an LLM Actually Runs on a GPU](https://evekhm.github.io/all-about-agents/ep03_q6_llm_gpu_serving_mechanics.html)** ([PDF](ep03_q6_llm_gpu_serving_mechanics.pdf))
+  - *Why does generating an output token cost several times more than reading an input token when the math per token is the same, and why does prompt caching cut that cost so sharply?*
+  - **Answer in brief.** Cost follows how bytes move across the GPU memory hierarchy:
+    - **Memory bandwidth is the bottleneck.** Compute happens in tiny on-chip memory, so moving weights out of HBM sets serving speed.
+    - **Input is limited by compute; output by memory bandwidth.** Prefill reads the weights once for the whole prompt; decode rereads the weights and each user’s KV cache for every token.
+    - **Precision and batching unlock concurrency.** Smaller weights free GPU memory for more users’ KV cache.
+    - **Prompt caching swaps recomputation for a memory read.** Reusing a saved prefix costs a small fraction of recomputing it.
