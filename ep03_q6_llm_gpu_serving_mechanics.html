@@ -1440,7 +1440,7 @@
 
         <h2 id="why" style="margin-top:22px;">Why This Question Matters</h2>
         <div class="why">
-          <p class="why-hook">To produce each output token, the GPU has to move data from its memory (HBM) to its compute units: all of the model&rsquo;s weights, plus the KV cache of the request. The number of bytes in that transfer, and how fast HBM can deliver them, sets three things you have to plan for: how much each token costs, how long users wait, and how many users one GPU can serve. The formula below shows what makes up those bytes. After Sections 1 through 6 explain each piece, <a href="#agent-implications">Six Consequences for Designing Agents</a> pulls them together into six concrete takeaways for agent architecture.</p>
+          <p class="why-hook">To produce each output token, the GPU has to move data from its memory (HBM) to its compute units: all of the model&rsquo;s weights, plus the KV cache of the request. That transfer sets how many milliseconds of GPU time each token occupies (<code>bytes moved &divide; HBM bandwidth</code>). Because GPUs are paid for by time—roughly <code>$3–$4</code> per hour to rent an H100, or the amortized cost of buying and powering the hardware—GPU time per token turns directly into dollars per token: more bytes moved means more milliseconds occupied, fewer tokens produced per billed GPU-hour, and higher cost (whether you rent the GPU yourself or pay an API provider whose per-token prices reflect that GPU occupancy). Those same bytes also set how long users wait and how many concurrent users one GPU can serve. The formula below shows what makes up those bytes. After Sections 1 through 6 explain each piece, <a href="#agent-implications">Six Consequences for Designing Agents</a> pulls them together into six takeaways for agent architecture.</p>
 
           <div class="why-formula">
             <div class="why-formula-label">Governing relation (one decode step)</div>
@@ -1489,7 +1489,7 @@
           <li><a href="#sec-5"><strong>Scaling from B=1 to B=100 Concurrent Users:</strong></a> worked <code>Llama-3.3-70B FP8</code> cluster sizing (<code>4× H100 TP=4</code>), PagedAttention vs. fragmented slabs, continuous batching, prefix caching, and chunked prefill / disaggregation (<em>Figure 6</em>).</li>
           <li><a href="#sec-6"><strong>The 4x–8x Output Token Cost Math &amp; Common Pitfalls:</strong></a> per-token H100 cost of prefill vs. decode, how batching narrows the gap and why unshared KV reads keep it open, the billing effects of hidden reasoning tokens and the Spend Paradox, and architecture pitfalls (<em>Figure 7</em>).</li>
         </ol>
-        <p>Companion guide: <a href="ep03_q2_model_spectrum_economics.html">Question 02 · Open-Weight vs. Proprietary Models Across the Full Model Spectrum</a> (or view the <a href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>).</p>
+        <p>Companion guide: <a href="ep03_q2_model_spectrum_economics.html">Question 02 · Open-Weight vs. Proprietary Models Across the Full Model Spectrum</a>.</p>
       </div>
     </div>
   </section>
@@ -2920,8 +2920,6 @@
           <a href="ep03_foundational_questions.html">← Episode 03 · AI System Design Interview Questions</a>
           &nbsp;·&nbsp;
           <a href="index.html">All About Agents Home</a>
-          &nbsp;·&nbsp;
-          <a href="ref/ai-interview-cheat-sheet.html">Master Cheat Sheet</a>
         </div>
       </div>
     </div>
