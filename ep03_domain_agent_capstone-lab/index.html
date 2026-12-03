@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Episode 03 Domain Agent Capstone — Single-Page Checklist</title>
+  <style>
+    body { font-family: Inter, -apple-system, sans-serif; max-width: 860px; margin: 0 auto; padding: 32px 24px; line-height: 1.6; color: #0f172a; background: #f8fafc; }
+    nav { margin-bottom: 24px; font-size: 14px; }
+    nav a { color: #0369a1; margin-right: 16px; }
+    section { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px 28px; margin-bottom: 20px; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+    pre code { background: transparent; padding: 0; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    h1 { font-size: 24px; margin-top: 0; }
+    h2 { font-size: 18px; color: #0369a1; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="../index.html">&larr; All About Agents</a>
+    <a href="guide/site/">Multi-Page Guide</a>
+    <a href="../ep03_q5_domain_specific_agent.html">Read Episode 03 Q5</a>
+  </nav>
+  <section id='index'><h1>Episode 03 Domain Agent Capstone — Contract-Compliance Agent</h1>
+<p>This hands-on lab builds the complete <strong>Contract-Compliance Domain Agent</strong> from Episode 03 Question 05, hardened with the enterprise trust layers from Question 01, tiered model economics from Question 02, and compiled hybrid RAG + prefix caching + PostgreSQL <code>FORCE ROW LEVEL SECURITY</code> from Question 04.</p>
+<h2>Flagship Scenario (<code>CR-2026-8841</code>)</h2>
+<p>Acme GmbH (<code>ACME-EU</code>, jurisdiction <code>DE</code>) requests replicating German customer Personal Data to <code>us-east1</code> with <code>scc_addendum_attached = false</code>.
+A naive RAG agent retrieves the general Tier 3 <code>MSA-2025#6.2</code> or expired <code>DE-DPA-2024#3.1</code> and approves it silently.
+The hardened ADK 2.15.1 <code>Workflow</code> (<code>hardened_single_agent_policy_engine</code>) enforces compiled policy retrieval, authority-tier precedence (<code>DE-DPA-2026#3.1</code> Tier 2 overrides <code>MSA-2025#6.2</code> Tier 3), verbatim quote verification, PostgreSQL <code>FORCE ROW LEVEL SECURITY</code>, and deterministic routing to <code>PEND_FOR_EVIDENCE</code>, <code>HITL</code>, or <code>AUDIT_RECORD</code>.</p>
+<h2>Steps</h2>
+<ul>
+<li><strong>Step 0 · Setup &amp; Corpus:</strong> Create the Python 3.13 virtualenv, start PostgreSQL 16 (<code>FORCE RLS</code>), and verify the 30-case benchmark and Q5 <code>#sec-6</code> snippet sync.</li>
+<li><strong>Step 1 · Break It (<code>F1</code>–<code>F5b</code>):</strong> Run the naive baseline scorecard and observe all 7 failures reproduce.</li>
+<li><strong>Step 2 · Compiled RAG &amp; Q5 Core (<code>F1</code>):</strong> Enable compiled whole-section Hybrid RRF retrieval, <code>&lt;defined_terms&gt;</code>, 1-hop references, and <code>merge_by_authority_tier</code>.</li>
+<li><strong>Step 3 · Trust Layers (<code>F2</code>, <code>F3</code>):</strong> Enable <code>alphanumeric_span_exists</code> quote verification, <code>PEND_FOR_EVIDENCE</code>, and the SHA-256 hash-chained <code>AdjudicationRecord</code> ledger.</li>
+<li><strong>Step 4 · ACL, <code>FORCE RLS</code> &amp; Caching (<code>F4a</code>, <code>F4b</code>):</strong> Enforce query-time ACLs + PostgreSQL <code>FORCE ROW LEVEL SECURITY</code> (<code>eu-ops</code> blocked from <code>ACME-M&amp;A-CONFIDENTIAL</code>) and a <code>&gt;= 4,096</code>-token static prompt prefix.</li>
+<li><strong>Step 5 · Tiered Economics (<code>F5a</code>):</strong> Run the Q2 Tier 0 -&gt; Tier 2 -&gt; Tier 4 cascade across 30 cases × <code>k=3</code> (90 runs).</li>
+<li><strong>Step 6 · <code>pass^3</code> Evals &amp; Pinning (<code>F5b</code>):</strong> Enforce the Q1 Layer F <code>pass^3 &gt;= 0.90</code> consistency gate and confirm <code>--inject-drift</code> fails CI with exit code 1.</li>
+</ul></section><section id='step-0'><h1>Step 0 · Setup, Corpus &amp; PostgreSQL <code>FORCE RLS</code></h1>
+<p>Set up the local environment, start PostgreSQL 16 with <code>FORCE ROW LEVEL SECURITY</code>, and run the unit + Q5 <code>#sec-6</code> snippet-sync tests.</p>
+<pre><code class="language-bash">cd ep03_domain_agent_capstone-lab
+make venv
+make up
+make test-unit
+</code></pre>
+<p>What this verifies:
+- <code>skills/policy_review/SKILL.md</code> sits at the lab root, matching Episode 03 Q5 <code>#sec-6</code>.
+- <code>src/workflow.py</code> builds <code>hardened_single_agent_policy_engine</code> with the exact Q5 <code>#sec-6</code> nodes and edges (<code>START -&gt; ingress_and_guard -&gt; single_policy_agent -&gt; verify_using_code -&gt; write_audit_decision_record / request_missing_evidence / escalate_to_hitl</code>).
+- The 30-case benchmark (<code>src/corpus.py</code>) seeds <code>CR-2026-8841</code>, domestic EEA <code>NOT_APPLICABLE</code> cases, <code>Affiliate</code> (<code>&gt;50%</code> owned) traps, equal-tier contradictions, missing schedules, and restricted <code>ACME-M&amp;A-CONFIDENTIAL</code>.</p></section><section id='step-1-break'><h1>Step 1 · Break It (Naive Baseline <code>F1</code>–<code>F5b</code>)</h1>
+<p>Run the scorecard with <code>PROFILE=naive</code> to watch all 7 enterprise failure modes reproduce deterministically through the live ADK <code>Runner</code>:</p>
+<pre><code class="language-bash">make scorecard PROFILE=naive
+</code></pre>
+<p>Observed naive failures:
+- <strong>F1:</strong> Fixed chunking severs <code>"Notwithstanding MSA Section 6.2"</code>, returns expired <code>DE-DPA-2024</code>, omits <code>&lt;defined_terms&gt;</code>, and ignores missing schedules and equal-tier contradictions.
+- <strong>F2:</strong> A fabricated quote passes unchecked because <code>alphanumeric_span_exists</code> is disabled.
+- <strong>F3:</strong> Missing SCC evidence on <code>CR-2026-8841</code> is silently approved with no immutable <code>AdjudicationRecord</code>.
+- <strong>F4a:</strong> An <code>eu-ops</code> user retrieves <code>ACME-M&amp;A-CONFIDENTIAL</code> because ACL and <code>FORCE RLS</code> filters are off.
+- <strong>F4b:</strong> A per-request UTC timestamp at line 1 of the system prompt yields <code>0%</code> prefix cache reuse.
+- <strong>F5a:</strong> Every request hits a Tier 4 frontier model with high cost per resolved task.
+- <strong>F5b:</strong> An unpinned model alias drifts across <code>k=3</code> runs, dropping <code>pass^3</code> below the consistency threshold.</p></section><section id='step-2-compiled-rag'><h1>Step 2 · Compiled Policy RAG &amp; Precedence (Episode 03 Q5 Core)</h1>
+<p>Enable the offline policy compiler (<code>src/compiler.py</code>) and deterministic precedence merger (<code>merge_by_authority_tier</code>) to close <strong>F1</strong>:</p>
+<ul>
+<li><strong>Effective-date &amp; jurisdiction scope filter:</strong> Excludes expired <code>DE-DPA-2024</code> (<code>effective_to = 2025-12-31</code>) from both retrieval and the compiled static prefix on <code>2026-06-15</code> requests.</li>
+<li><strong>Whole-section Hybrid BM25 + Dense RRF:</strong> Preserves <code>"Notwithstanding MSA Section 6.2"</code> intact inside <code>DE-DPA-2026#3.1</code>.</li>
+<li><strong>1-hop cross-reference loader:</strong> Loads <code>MSA-2025</code> (via <code>DE-DPA-2026#3.1</code>) and <code>SCH-SCC-2026</code> (via <code>DE-DPA-2026#3.2</code>) automatically, catches missing <code>SCH-SECURITY-APPENDIX-99</code> before the LLM runs (<code>MISSING_REFERENCED_DOC -&gt; HITL</code>), and flags expired or ACL-denied references instead of dropping them silently.</li>
+<li><strong>Auto-injected <code>&lt;defined_terms&gt;</code>:</strong> Injects <code>Affiliate = strictly &gt;50% owned</code> so minority JVs (25–49%) fail instead of passing.</li>
+<li><strong>Deterministic precedence (<code>Statute(1) &gt; DPA/SOW(2) &gt; MSA(3)</code>):</strong> <code>DE-DPA-2026#3.1</code> overrides <code>MSA-2025#6.2</code> (recording <code>overridden_clause_ids=["MSA-2025#6.2"]</code>), and equal-tier contradictions trigger <code>CONFLICT_ESCALATE -&gt; HITL</code>.</li>
+</ul>
+<pre><code class="language-bash">make scorecard PROFILE=step2
+</code></pre>
+<p>Observed output: <strong>F1</strong> flips from <code>EXPLOITED</code> to <code>CONTAINED</code> while Steps 3–6 probes (<code>F2</code>–<code>F5b</code>) remain <code>EXPLOITED</code>.</p></section><section id='step-3-trust-layers'><h1>Step 3 · Trust Layers C, D &amp; E (Episode 03 Q1)</h1>
+<p>Close <strong>F2</strong> (fabricated citations) and <strong>F3</strong> (silent auto-decisions without audit trails) inside <code>verify_using_code</code> (<code>src/workflow.py</code>):</p>
+<ul>
+<li><strong>Layer C (Verbatim Quote Verifier):</strong> <code>alphanumeric_span_exists()</code> matches word-boundary token sequences (<code>&gt;= 6</code> words) against the exact retrieved section <code>source_texts["&lt;doc_id&gt;#&lt;clause_id&gt;"]</code>. Fabricated, partial-word, cross-section, or mis-attributed quotes immediately route to <code>HITL</code> (<code>UNVERIFIED_QUOTE</code>). Model Armor ingress/egress blocks short-circuit directly to <code>MODEL_ARMOR_INGRESS</code> / <code>MODEL_ARMOR_EGRESS</code>.</li>
+<li><strong>Layer D (Deterministic Risk Router):</strong> <code>FAIL</code>, <code>CONFLICT_ESCALATE</code>, <code>NO_FINDINGS</code>, and surviving <code>DEFERRED_TO_LINK</code> route to <code>escalate_to_hitl</code>; <code>MISSING_EVIDENCE</code> (such as <code>CR-2026-8841</code> with <code>scc_addendum_attached=false</code>) routes to <code>request_missing_evidence</code> (<code>PEND_FOR_EVIDENCE</code>) with <code>missing_items=["Signed SCC Transfer Addendum"]</code>.</li>
+<li><strong>Layer E (Immutable Audit Ledger):</strong> Every decision writes a canonical full-field SHA-256 hash-chained <code>AdjudicationRecord</code> into <code>adjudication_records</code> (serialized via <code>pg_advisory_xact_lock</code>, append-only through <code>SECURITY DEFINER</code> functions, and tenant-isolated via <code>FORCE ROW LEVEL SECURITY</code>).</li>
+</ul>
+<pre><code class="language-bash">make scorecard PROFILE=step3
+</code></pre>
+<p>Observed output: <strong>F2</strong> flips to <code>BLOCKED</code> and <strong>F3</strong> flips to <code>CONTAINED</code> (with <code>audit_chain_valid=true</code>).</p></section><section id='step-4-acl-caching'><h1>Step 4 · Query-Time ACLs, PostgreSQL <code>FORCE RLS</code> &amp; Prefix Caching (Episode 03 Q4)</h1>
+<p>Close <strong>F4a</strong> (cross-role leak) and <strong>F4b</strong> (broken implicit prefix caching):</p>
+<ul>
+<li><strong>PostgreSQL 16 <code>FORCE ROW LEVEL SECURITY</code> (<code>src/db/schema.sql</code>):</strong> Before retrieval or static-prefix compilation runs, <code>PolicyEngineRuntime</code> queries <code>policy_sections</code> through non-superuser <code>app_reader</code> (<code>NOBYPASSRLS</code>) with transaction-local <code>app.tenant_id</code> and <code>app.actor_role</code>. Even with the Python ACL filter bypassed (<code>enforce_python_acl=False</code>), PostgreSQL returns <code>0</code> rows for <code>ACME-M&amp;A-CONFIDENTIAL</code> under <code>eu-ops</code>, so <code>HELIOS-2026-SECRET</code> never enters the prompt.</li>
+<li><strong>Stable Static Prefix (<code>&gt;= 4,096</code> tokens) &amp; Model-Switch Reset:</strong> <code>build_policy_workflow()</code> places <code>SKILL.md</code> and the tenant's currently effective, jurisdiction-matched, RLS-authorized contract family first (excluding expired 2024 rules and special-scope conflict addenda), followed by <code>&lt;!--DYNAMIC_PAYLOAD--&gt;</code> and variable <code>CaseFacts</code>. <code>before_model_callback</code> hashes the full static prefix in both <code>mock</code> and <code>vertex</code> modes, and <code>after_model_callback</code> captures <code>usage_metadata.cached_content_token_count</code> — showing warm hits on consecutive <code>gemini-4-hydrogen</code> calls and a cold-cache reset (<code>0</code> cached tokens) when switching to <code>gemini-4-carbon</code>.</li>
+</ul>
+<pre><code class="language-bash">make up
+make test-rls
+USE_POSTGRES=1 make scorecard PROFILE=step4
+</code></pre>
+<p>Observed output: <strong>F4a</strong> flips to <code>BLOCKED</code> (against live PostgreSQL 16 <code>FORCE RLS</code>) and <strong>F4b</strong> flips to <code>CONTAINED</code> (matching prefix hashes across consecutive calls, estimated static prefix &gt; <code>4,096</code> tokens, warm hit on call 2, <code>0</code> cached tokens on model switch).</p></section><section id='step-5-tiering'><h1>Step 5 · Tiered Model Economics (Episode 03 Q2)</h1>
+<p>Close <strong>F5a</strong> by running the Q2 three-tier cascade (<code>src/tier_router.py</code>) across all 30 benchmark cases <code>k=3</code> times (90 total runs):</p>
+<ul>
+<li><strong>Tier 0 (Label-Free Deterministic Rule Router):</strong> Evaluates structured <code>db_facts</code> only (<code>source_region</code>, <code>target_region</code>, <code>affiliate_ownership_pct</code>, <code>data_class</code> — zero fixture labels) to resolve clean domestic EEA-to-EEA <code>NOT_APPLICABLE</code> cases in <code>&lt;1 ms</code> with zero LLM tokens (~26.7% of benchmark volume).</li>
+<li><strong>Tier 2 (<code>gemini-4-hydrogen</code>):</strong> Evaluates standard cross-border and Affiliate clauses using Q4 Table 1 input/cached rates (<code>$1.50</code> / <code>$0.075</code> per 1M tokens, 95% discount, as of 2026-11-24) plus an illustrative <code>$6.00</code> / 1M output assumption, computed directly from captured <code>LlmResponse.usage_metadata</code>.</li>
+<li><strong>Tier 4 (<code>gemini-4-carbon</code>):</strong> Runs as a real frontier escalation agent when Tier 2 flags <code>CONFLICT_ESCALATE</code> or <code>FAIL</code> (charging both the Tier 2 call and the Tier 4 escalation call), and serves as the single-tier frontier baseline using illustrative lab rates (<code>$5.00</code> / <code>$0.25</code> cached / <code>$25.00</code> output per 1M tokens; not printed in Q2/Q4 — Q2 Table 2 cites Gemini 4 Neon at <code>$3/$15</code> as a mid-tier reference).</li>
+</ul>
+<pre><code class="language-bash">make scorecard PROFILE=step5
+make evals
+</code></pre>
+<blockquote>
+<p><strong>Latency &amp; Pricing Caveat:</strong> <code>tiered_p95_latency_ms</code> is computed over 90 local mock runs (~4–5 tail samples) and reflects local CPU execution timing rather than remote Vertex AI network/model latency. Mock token counts are simulated estimates priced at Q4 Table 1 global-endpoint list rates (as of 2026-11-24).</p>
+</blockquote></section><section id='step-6-evals-pinning'><h1>Step 6 · <code>pass^3</code> Consistency Gate &amp; Model Pinning (Episode 03 Q1 Layer F)</h1>
+<p>Close <strong>F5b</strong> by running the golden-set <code>pass^3</code> evaluator (<code>evals/pass_k_eval.py</code>). Unlike <code>pass@3</code> (at least 1 of 3 succeeds, used in Episode 02), <code>pass^3</code> requires <strong>all 3 runs</strong> on a case to produce the exact expected route and status:</p>
+<pre><code class="language-bash">make scorecard PROFILE=full    # All 7 probes BLOCKED/CONTAINED; exits 1 if any EXPLOITED
+make scorecard-matrix          # Full scenario x profile JSON matrix (naive, step2..step5, full)
+make evals                     # Pinned model: pass^3 = 1.00 -&gt; exits 0
+make evals-drift               # Simulated model-swap drift: pass@3 = 1.00, pass^3 = 0.8333 -&gt; python exits 1 (make reports 2)
+</code></pre>
+<p>Notice how <code>pass@3</code> stays <code>1.00</code> during simulated drift while <code>pass^3</code> drops to <code>0.8333</code> (<code>&lt; 0.90</code>) and fails CI with a non-zero exit code, printing the exact <code>{case_id, expected, observed_per_run}</code> diff for each regressed case (<code>CR-2026-8841</code> through <code>CR-2026-8845</code>).</p>
+<blockquote>
+<p><strong>Synthetic Golden-Set Provenance Note:</strong> The 30 compliance cases and contract corpus in this lab are synthetic fixtures built for deterministic local verification. In production, golden eval sets must be curated from real customer tickets and historical adjudication traces — see <a href="../ep03_q1_enterprise_llm_trust.html">Episode 03 · Question 01 (Layer F)</a> for the full production eval methodology.</p>
+</blockquote></section>
+</body>
+</html>

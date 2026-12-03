@@ -1,0 +1,75 @@
+name: Episode 03 Domain Agent Capstone Tests
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "ep03_domain_agent_capstone-lab/**"
+      - "ep03_q5_domain_specific_agent.html"
+      - ".github/workflows/ep03-capstone.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "ep03_domain_agent_capstone-lab/**"
+      - "ep03_q5_domain_specific_agent.html"
+      - ".github/workflows/ep03-capstone.yml"
+  workflow_dispatch:
+
+jobs:
+  capstone-suite:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.4-alpine
+        env:
+          POSTGRES_USER: capstone_admin
+          POSTGRES_PASSWORD: capstone_dev_password
+          POSTGRES_DB: policy_compliance
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U capstone_admin -d policy_compliance"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: ep03_domain_agent_capstone-lab
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Apply PostgreSQL FORCE RLS schema
+        run: |
+          python - <<'PY'
+          import pathlib, psycopg
+          sql = pathlib.Path("src/db/schema.sql").read_text(encoding="utf-8")
+          with psycopg.connect(
+              "postgresql://capstone_admin:capstone_dev_password@127.0.0.1:5433/policy_compliance",
+              autocommit=True,
+          ) as conn:
+              conn.execute(sql)
+          PY
+
+      - name: Run unit, snippet-sync, live Postgres RLS, and guide tests
+        run: |
+          (cd guide && zensical build)
+          python docs/build_lab_page.py
+          pytest -v tests
+
+      - name: Run live Postgres scorecards and pass^3 eval gate
+        run: |
+          USE_POSTGRES=1 python -m evals.probes --profile naive --expect-naive
+          USE_POSTGRES=1 python -m evals.probes --profile full
+          python -m evals.pass_k_eval
+          ! python -m evals.pass_k_eval --inject-drift

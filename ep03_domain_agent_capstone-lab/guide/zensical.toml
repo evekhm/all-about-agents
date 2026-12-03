@@ -1,0 +1,18 @@
+[project]
+site_name = "Episode 03 Domain Agent Capstone"
+site_description = "Hands-on Contract-Compliance Agent lab covering Episode 03 Q5, Q1, Q2, and Q4 with ADK 2.x and PostgreSQL FORCE RLS."
+site_url = "https://evekhm.github.io/all-about-agents/ep03_domain_agent_capstone-lab/guide/site/"
+repo_url = "https://github.com/evekhm/all-about-agents"
+nav = [
+  { "Overview" = "index.md" },
+  { "Step 0 · Setup & Corpus" = "step-0.md" },
+  { "Step 1 · Break It (F1–F5b)" = "step-1-break.md" },
+  { "Step 2 · Compiled RAG & Q5 Core" = "step-2-compiled-rag.md" },
+  { "Step 3 · Trust Layers (Q1 C–E)" = "step-3-trust-layers.md" },
+  { "Step 4 · ACL, RLS & Caching (Q4)" = "step-4-acl-caching.md" },
+  { "Step 5 · Tiered Economics (Q2)" = "step-5-tiering.md" },
+  { "Step 6 · pass^3 Evals & Pinning (Q1 F)" = "step-6-evals-pinning.md" },
+]
+
+[project.theme]
+features = ["navigation.instant", "navigation.sections", "content.code.copy"]

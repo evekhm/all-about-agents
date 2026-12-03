@@ -35,7 +35,7 @@ NODES: dict[str, Node] = {n.key: n for n in [
          True),
     Node("q4", "Context & RAG", "Question 04", "ep03_q4_modern_rag_pairings.html"),
     Node("q5", "Domain agent", "Question 05", "ep03_q5_domain_specific_agent.html"),
-    Node("capstone_lab", "Capstone lab", "Work in progress", "", False, True),
+    Node("capstone_lab", "Capstone lab", "Work in progress", "ep03_domain_agent_capstone-lab/guide/site/", False, True),
     Node("q6", "GPU serving", "Question 06", "ep03_q6_llm_gpu_serving_mechanics.html"),
 ]}
 
@@ -59,7 +59,7 @@ def node_svg(n: Node, box: Box, small: bool) -> str:
         f'<text class="tm-t" x="{x + w / 2}" y="{y + h / 2 - 3}" font-size="{ts}">{escape(n.title)}</text>'
         f'<text class="tm-s" x="{x + w / 2}" y="{y + h / 2 + ss + 2}" font-size="{ss}">{escape(n.sub)}</text>'
     )
-    if n.wip or not n.href:
+    if not n.href:
         return f'<g class="{cls}">{inner}</g>'
     ext: str = ' target="_blank" rel="noopener"' if n.href.startswith("https://") else ""
     return f'<a href="{escape(n.href)}" class="{cls}"{ext}>{inner}</a>'

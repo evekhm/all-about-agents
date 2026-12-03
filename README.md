@@ -54,7 +54,7 @@ Six standalone deep dives covering core questions companies test in AI system-de
     - **Ordering.** Stable content first for the prompt cache, strongest evidence at the edges, the question last.
     - **Maintenance.** Clear used tool outputs, compact long histories, explore in sub-agents.
     - **Verification.** Grounding checks, declining on weak evidence, and evals that separate retrieval failures from generation failures.
-- **[Question 05 — Building a Lean, Domain-Specific Agent](https://evekhm.github.io/all-about-agents/ep03_q5_domain_specific_agent.html)** ([PDF](ep03_q5_domain_specific_agent.pdf))
+- **[Question 05 — Building a Lean, Domain-Specific Agent](https://evekhm.github.io/all-about-agents/ep03_q5_domain_specific_agent.html)** ([PDF](ep03_q5_domain_specific_agent.pdf) · [Capstone Lab (WIP)](ep03_domain_agent_capstone-lab/))
   - *How do you build a reliable agent over contracts or policies with custom terminology, rules that refer to other rules, and conflicting provisions, while keeping it to one lean agent?*
   - **Answer in brief.** Keep one LLM agent inside a deterministic workflow and move structure, terminology, and precedence into code:
     - **Compile contracts offline.** Intact sections, cross-reference links, and a glossary of defined terms.

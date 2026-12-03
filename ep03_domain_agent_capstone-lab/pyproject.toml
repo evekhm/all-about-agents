@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ep03-domain-agent-capstone-lab"
+version = "0.1.0"
+description = "Episode 03 Domain Agent Capstone: Contract-Compliance Agent (Q5 core + Q1, Q2, Q4) with PostgreSQL FORCE RLS and ADK 2.x"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "google-adk==2.15.1",
+    "google-genai>=1.14.0",
+    "pydantic>=2.9.0",
+    "psycopg[binary]>=3.2.0",
+    "PyYAML>=6.0.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "markdown>=3.7",
+    "zensical>=0.0.15",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["config*", "src*", "evals*", "docs*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
