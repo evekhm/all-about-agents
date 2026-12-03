@@ -210,6 +210,8 @@
   .sheet-b {
     padding: 28px;
   }
+  .sheet .post-prose > h2:first-child { margin-top: 0; }
+  .sheet .post-prose > :last-child { margin-bottom: 0; }
 
   .post-prose {
     max-width: 100%;
@@ -619,7 +621,7 @@
     .code-card, .link pre { overflow: visible !important; }
     .code-card pre { white-space: pre-wrap; word-break: break-word; font-size: 10.5px; line-height: 1.45; }
     .link pre { white-space: pre-wrap; word-break: break-word; font-size: 9.2px; line-height: 1.45; padding: 10px 10px; }
-    .q-group-title, .post-prose h3, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
+    .q-group-title, .post-prose h2, .post-prose h3, .post-prose h4, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
     .nine-q-wrap > .tbl-wrap { display: contents; }
     #cheatsheet { break-before: page; break-inside: avoid; margin-bottom: 12px; }
     #references { break-before: page; break-inside: avoid; }
@@ -876,6 +878,8 @@
     #cheatsheet th, #cheatsheet td { padding: 2.8px 5px; }
     #cheatsheet .nine-q-wrap { padding: 8px 12px 10px; margin: 6px 0 8px; }
     #cheatsheet .nine-q-head { padding-bottom: 5px; margin-bottom: 5px; font-size: 10px; }
+    #sheet-takeaway { break-inside: avoid; break-after: page; }
+    .takeaway-card { break-inside: avoid; }
     #references { break-before: auto !important; }
   }
   /* ---- Phone layout: compact sticky header + swipeable nav strip ---- */
@@ -973,10 +977,10 @@
         </div>
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
-          <li><a href="#sec-1"><strong>The four retail mechanics:</strong></a> stockout censoring, three SKU velocity regimes, asymmetric Newsvendor quantiles, and hierarchical reconciliation.</li>
-          <li><a href="#sec-2"><strong>The numerical core:</strong></a> why text LLMs fail on raw time series, how the three-part numerical ensemble divides the catalog, and a BigQuery <code>AI.FORECAST</code> SQL sketch.</li>
-          <li><a href="#sec-3"><strong>Scoped LLM sidecars and honest framing:</strong></a> three bounded sidecars, a worked Newsvendor safety-stock check, and how to answer executive pitches honestly.</li>
-          <li><a href="#sec-4"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and how forecasting connects to the rest of the series.</li>
+          <li><a href="#sec-1"><strong>The Four Mechanics That Define Retail Demand.</strong></a> Stockout censoring, three SKU velocity regimes, asymmetric Newsvendor quantiles, and hierarchical reconciliation.</li>
+          <li><a href="#sec-2"><strong>Why Text LLMs Fail on Raw Time Series and Which Numerical Models Own the Core.</strong></a> Why tokenizing numbers breaks forecasting, how the three-part numerical ensemble divides the catalog, and a BigQuery <code>AI.FORECAST</code> SQL sketch.</li>
+          <li><a href="#sec-3"><strong>Where Language and Multimodal Models Genuinely Fit and How to Avoid Overselling.</strong></a> Three bounded sidecars, a worked Newsvendor safety-stock check, and how to answer executive pitches honestly.</li>
+          <li><a href="#sec-4"><strong>Summary: Putting It Together.</strong></a> Concise wrap-up, takeaway card, and likely interview follow-ups.</li>
         </ol>
       </div>
     </div>
@@ -986,11 +990,7 @@
     <div class="sheet-b">
       <div class="post-prose">
 
-        <p>
-          Retail demand forecasting predicts future unit demand across a massive three-dimensional panel (<code>Store × SKU × Day</code> or Week) spanning tens of thousands of products across hundreds or thousands of locations. Every downstream physical decision depends on those numbers: automated vendor purchase orders, distribution-center pallet allocation, store labor scheduling, and perishable markdowns. Four domain mechanics explain why specialized tabular and time-series models own the numerical core.
-        </p>
-
-        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+        <div class="nine-q-wrap" id="refresher" style="margin:0;padding:0;border:0;background:none;">
           <div class="nine-q-head">Quick Refresher · Core Retail Forecasting Concepts</div>
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
             <p style="margin:0 0 8px;">This guide builds around seven core forecasting concepts that govern store-level SKU demand systems:</p>
@@ -1006,7 +1006,22 @@
           </div>
         </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-1">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-1">1. The Four Mechanics That Define Retail Demand</h2>
+        <div class="closes answer-brief" id="sec-1-takeaway">
+          <p><b>Takeaway.</b> Retail demand forecasting is governed by physical replenishment constraints before any model is chosen. Raw point-of-sale zeros hide unmet stockout demand, most catalogs split into three distinct velocity regimes, asymmetric spoilage versus lost-margin economics set the target lead-time quantile, and store forecasts must sum cleanly to regional totals.</p>
+        </div>
+
+        <p>
+          Retail demand forecasting predicts future unit demand across a massive three-dimensional panel (<code>Store × SKU × Day</code> or Week) spanning tens of thousands of products across hundreds or thousands of locations. Every downstream physical decision depends on those numbers: automated vendor purchase orders, distribution-center pallet allocation, store labor scheduling, and perishable markdowns. Four domain mechanics explain why specialized tabular and time-series models own the numerical core.
+        </p>
         <ul>
           <li>
             <strong>Stockout Censoring (Observed Sales vs. True Demand):</strong> Point-of-sale (POS) systems record <em>units sold</em>, which equals true customer demand only while inventory sits on the shelf. If a store stocks 12 cartons of strawberries on Saturday morning, sells out by 11:00 a.m., and turns away 25 shoppers in the afternoon, POS logs record <code>sales = 12</code> on Saturday and <code>sales = 0</code> on Sunday, since the next delivery arrives on Monday. Feeding raw POS zeros directly into any forecasting model creates a <strong>replenishment death spiral</strong>: the model mistakes out-of-stock zeros for zero shopper interest, lowers next week's forecast, orders even fewer units, and triggers earlier stockouts. Production pipelines always join daily <code>inventory_on_hand</code> snapshots first, mask stockout periods (<code>inventory == 0</code>) as right-censored observations, and impute unconstrained latent demand before model fitting.
@@ -1022,7 +1037,18 @@
           </li>
         </ul>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-2">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-2">2. Why Text LLMs Fail on Raw Time Series and Which Numerical Models Own the Core</h2>
+        <div class="closes answer-brief" id="sec-2-takeaway">
+          <p><b>Takeaway.</b> Text language models split continuous numbers into subword tokens and miss periodic seasonality, lag structure, and quantile calibration. Production forecasting divides the catalog across specialized numerical engines—global GBDTs for dense promotional SKUs, pretrained TimesFM via BigQuery <code>AI.FORECAST</code> for short-history items, and discrete count models for the intermittent tail—with hierarchical reconciliation on top.</p>
+        </div>
         <p>
           Passing historical sales arrays into a conversational text LLM produces miscalibrated numbers, breaks seasonality, and explodes inference budgets across millions of SKU-store combinations.
         </p>
@@ -1190,7 +1216,18 @@
 </div>
 
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-3">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-3">3. Where Language and Multimodal Models Genuinely Fit and How to Avoid Overselling</h2>
+        <div class="closes answer-brief" id="sec-3-takeaway">
+          <p><b>Takeaway.</b> Unstructured supplier notices, promo flyers, and catalog photos carry real demand signals that tabular engines leave unread. Language and multimodal models earn a place in three bounded sidecars—upstream feature extraction gated by walk-forward WAPE lift, human-approved shock cards, and a SHAP-grounded planner copilot—while numerical engines own every purchase-order quantity.</p>
+        </div>
         <p>
           Important real-world demand shocks live in unstructured supplier emails, PDF promotional flyers, and catalog photos that tabular models cannot read natively, while asking a language model to predict raw SKU numbers directly produces noisy, miscalibrated orders.
         </p>
@@ -1247,16 +1284,38 @@
           On Google Cloud, <strong>BigQuery</strong> stores the uncensored POS + daily inventory panel and runs zero-shot TimesFM baselines in SQL via <code>AI.FORECAST</code>; managed batch training pipelines run global <strong>LightGBM / XGBoost</strong> and hurdle models with <strong>MinT</strong> reconciliation; <strong>OR-Tools</strong> converts lead-time quantiles into pallet and purchase-order quantities; and <strong>Gemini Enterprise Agent Platform</strong> (Agent Platform) hosts Sidecars A–C with strict read-only tool scopes and backtest gates.
         </p>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-4">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-4">4. Summary: Putting It Together</h2>
         <p>
           Honest scoping starts with the domain mechanics before picking a model family. Uncensor out-of-stock zeros from POS logs first so the pipeline learns true demand, route each of the three SKU regimes to the numerical engine built for it (LightGBM/XGBoost, TimesFM via BigQuery <code>AI.FORECAST</code>, and Croston-TSB/hurdle count models), reconcile forecasts hierarchically with MinT, and order to lead-time quantiles matched to Newsvendor economics (<em>Figure 1</em>). Keep language and multimodal models in three bounded sidecars—upstream feature extraction behind a walk-forward WAPE gate, human-approved shock cards for unprecedented disruptions, and a SHAP-grounded planner copilot (<em>Table 1</em>).
         </p>
 
-        <h3 id="takeaway">Takeaway Card</h3>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-takeaway">
+    <div class="sheet-b">
+      <div class="post-prose">
+        <h2 id="takeaway">Takeaway Card</h2>
         <figure class="takeaway-card">
-          <img src="img/ep03_q3_cheatcard.webp" alt="Cheat card: Let numbers forecast numbers. A numerical core of LightGBM and TimesFM produces lead-time quantiles; LLM sidecars work on text. Rule 1: uncensor stockout zeros first. Rule 2: match the model to the SKU. Rule 3: forecast quantiles over lead time. Rule 4: gate every sidecar with a backtest." width="1080" height="1350" loading="lazy" />
+          <img src="img/ep03_q3_cheatcard.webp" data-light-src="img/ep03_q3_cheatcard.webp" data-dark-src="img/ep03_q3_cheatcard_dark.webp" alt="Cheat card: Let numbers forecast numbers. A numerical core of LightGBM and TimesFM produces lead-time quantiles; LLM sidecars work on text. Rule 1: uncensor stockout zeros first. Rule 2: match the model to the SKU. Rule 3: forecast quantiles over lead time. Rule 4: gate every sidecar with a backtest." width="1080" height="1350">
           <p>Save or share it: <a href="img/ep03_q3_cheatcard.webp" download>download the card</a></p>
         </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-followups">
+    <div class="sheet-b">
+      <div class="post-prose">
 
         <h2 id="sec-followups">Likely Follow-Up Questions</h2>
         <ul>
@@ -1276,25 +1335,6 @@
           <li>Reporting MAPE across a catalog where 50%–70% of SKUs sit in the intermittent zero-heavy tail.</li>
         </ul>
         <p><em>Uncensor stockouts first, let specialized numerical models own reconciled lead-time quantiles, and gate every LLM sidecar on out-of-sample WAPE lift and human sign-off.</em></p>
-
-        <h3>How This Question Connects to Episodes 01, 02, and Questions 01–02</h3>
-        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> This question is a concrete example of <a href="ep03_q2_model_spectrum_economics.html">Question 02's Tier-0 classical ML rule</a> combined with <a href="ep03_q1_enterprise_llm_trust.html">Question 01's trust boundaries</a>, <a href="ep02_designing_agentic_systems.html">Episode 02's deterministic workflow separation</a>, and <a href="ep01_securing_agent_to_database.html">Episode 01's read-only data access</a>:</p>
-        <div class="nine-q-wrap" style="margin:12px 0 16px;">
-          <div class="nine-q-head">Series Bridge · Q3 Forecasting Architecture vs. Q2, Q1, Episode 02, and Episode 01</div>
-          <div class="tbl-wrap">
-            <table>
-              <thead>
-                <tr><th>Q3 Component</th><th>Question 02 Tier</th><th>Question 01 Layer</th><th>Episode 02 / Episode 01 Anchor</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><b>LightGBM, TimesFM &amp; Count Core</b></td><td><code>Tier 0</code> · Classical ML &amp; Time-Series FM</td><td><code>C</code> · Keep numerical decisions in deterministic / calibrated engines</td><td>Episode 02 Workflow (code / solver owns math)</td></tr>
-                <tr><td><b>Sidecar A · Backtest-Gated Feature Extraction</b></td><td><code>Tier 2</code> · Workhorse multimodal extraction (async batch)</td><td><code>F</code> · Offline golden/backtest gate</td><td>Episode 02 Safeguards (<code>Q11</code> eval gate)</td></tr>
-                <tr><td><b>Sidecar B · Bounded Shock Proposal Card</b></td><td><code>Tier 2 / 4</code> · Structured proposal card</td><td><code>D</code> · Route by risk (human sign-off)</td><td>Episode 01 <code>L8</code> (HITL approval)</td></tr>
-                <tr><td><b>Sidecar C · Merchandiser Copilot</b></td><td><code>Tier 2</code> · Parameterized tool calls</td><td><code>B</code> · Ground in verified forecast &amp; SHAP tables</td><td>Episode 01 <code>L3</code>, <code>L7</code> (read-only parameterized SQL)</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -1340,6 +1380,19 @@ function syncThemeButton(btn, theme) {
   btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 }
 syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
+
+// Takeaway cards are images: show the dark variant when the dark theme is on.
+(function() {
+  function syncCardImages() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.querySelectorAll("img[data-dark-src]").forEach(function(img) {
+      var want = img.getAttribute(dark ? "data-dark-src" : "data-light-src");
+      if (img.getAttribute("src") !== want) img.setAttribute("src", want);
+    });
+  }
+  new MutationObserver(syncCardImages).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  syncCardImages();
+})();
 </script>
 </body>
 </html>

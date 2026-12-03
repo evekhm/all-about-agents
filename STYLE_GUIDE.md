@@ -32,14 +32,16 @@ Every episode or question page follows this vertical sequence:
    - Section jump links + `<button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>`
 2. **Hero & Executive Summary (`<section class="hero" id="intro">` or opening `.sheet`)**
    - `.eyebrow` repeating the clickable breadcrumb (`All About Agents · Episode 03 · Question XX`)
-   - `<h1>` title + 1-sentence subtitle
-   - Lead paragraph + **The answer in brief** callout (`.closes.answer-brief`): a shaded rounded card with a green `<b>The answer in brief.</b>` lead sentence followed by a short numbered `<ol>` in sans-serif body font (see §3.0 below; spell out jargon on first use)
-   - Numbered **"What we will walk through"** anchor list (`<ol>`)
-   - Companion/next-page link
-3. **Quick Refresher Card (`#refresher`)** — placed right before Section 1 (`#sec-1` or `.scenario-callout`)
-4. **Main Numbered Sections (`#sec-1` … `#sec-N`)** — prose, custom inline SVGs (`.diagram-frame`), structured tables (`.tbl-wrap`), and syntax-highlighted code blocks (`<pre>`)
-5. **Sources / References (`#references`)** — unified `.sheet` card at the bottom of `<main class="app">`, closing with `.back-home` navigation links
-6. **Theme Toggle Script** — switches `data-theme="light|dark"` on `document.documentElement`
+   - `<h1>` title + 1-sentence subtitle + reading-time byline
+   - Lead paragraph + **The question** box (`.the-question`)
+   - **The answer in brief** callout (`.closes.answer-brief`): a shaded rounded card with a green `<b>The answer in brief.</b>` lead sentence followed by a short numbered `<ol>` in sans-serif body font (see §3.0 below; spell out jargon on first use), plus an optional brief visual map SVG. Any optional framing block (such as `Why This Question Matters` or a governing equation) sits **after** **The question** and **The answer in brief**, never before **The question**.
+   - Numbered **"What we will walk through step by step:"** anchor list (`<ol>`) placed immediately after **The answer in brief** (and any optional framing block) inside `#intro` (see §3.1)
+3. **Quick Refresher Card (`<section class="sheet" id="content">`)** — sits in its own `.sheet` card right before Section 1, with the inner `.nine-q-wrap#refresher` border flattened (see §3.2)
+4. **Main Numbered Sections — One Card per Section (`<section class="sheet" id="sheet-sec-1">` … `#sheet-sec-N`)** — each numbered `<h2>` sits in its own `.sheet` card and opens directly under the `<h2>` with a **Takeaway.** box (`#sec-N-takeaway`), followed by prose, custom inline SVGs (`.diagram-frame`), structured tables (`.tbl-wrap`), and syntax-highlighted code blocks (`<pre>`) (see §3.3 and §3.4). **Mandatory closing numbered section:** every Episode 03 question page ends its numbered sections with **`N. Summary: Putting It Together`** in its own `.sheet` card (lead paragraph, concise standalone synthesis bullets without unexplained letter/number codes, and a one-line closing thesis; omit the per-section **Takeaway.** box on Summary itself).
+5. **Single Visual Takeaway Card (`<section class="sheet" id="sheet-takeaway">`)** — one light/dark WebP cheat card at the end, immediately after **`Summary: Putting It Together`** (see §3.5)
+6. **Likely Follow-Up Questions (`<section class="sheet" id="sheet-followups">`)** — sits in its own `.sheet` card after `#sheet-takeaway` (omit cross-episode Series Bridge tables so each question stays self-contained)
+7. **Sources / References (`<section class="sheet" id="references">`)** — unified `.sheet` card at the bottom of `<main class="app">`, closing with `.back-home` navigation links (see §3.6)
+8. **Theme Persistence & Takeaway-Card Sync Scripts** — head script restores `aaa-theme` from `localStorage` / `prefers-color-scheme`; bottom script toggles `data-theme="light|dark"` on `document.documentElement` and swaps `data-light-src` / `data-dark-src` on takeaway card images via `MutationObserver`
 
 ---
 
@@ -82,40 +84,137 @@ Every Episode 03 question page (and any future Q&A article) presents **The answe
 - Use `<strong>` for numbered list-item lead-ins so they render in bold primary ink (`var(--ink)`).
 - Keep the card in sans-serif body font (`15px`, `line-height: 1.65`) for readability in both web and PDF exports.
 
-### 3.1 "What We Will Walk Through" Anchor List
+### 3.1 "What We Will Walk Through Step by Step" Anchor List
 
-Every Episode 03 question page includes a numbered **What we will walk through step by step:** list immediately after **The answer in brief** (and any accompanying brief illustration), right before the Quick Refresher card (`#refresher`):
+Every Episode 03 question page (and future Q&A article) includes a numbered **What we will walk through step by step:** list inside `<section class="hero" id="intro">`, immediately after **The answer in brief** (and any accompanying brief visual map), right before the Quick Refresher card (`<section class="sheet" id="content">`):
 
 ```html
 <p><strong>What we will walk through step by step:</strong></p>
 <ol>
-  <li><a href="#sec-1"><strong>Section title:</strong></a> one-line preview of what the section covers.</li>
-  <li><a href="#sec-2"><strong>Next section title:</strong></a> one-line preview of what the section covers.</li>
-  <li><a href="#sec-N"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and series connections.</li>
+  <li><a href="#sec-1"><strong>Exact Section 1 Title.</strong></a> One-line preview of what the section covers.</li>
+  <li><a href="#sec-2"><strong>Exact Section 2 Title.</strong></a> One-line preview of what the section covers.</li>
+  <li><a href="#sec-N"><strong>Summary: Putting It Together.</strong></a> Concise wrap-up, takeaway card, and likely interview follow-ups.</li>
 </ol>
 ```
 
 **Rules:**
-- Every numbered item links directly to its `#sec-N` anchor with `<a href="#sec-N"><strong>...</strong></a>`.
+- Use the exact lead-in wording `<p><strong>What we will walk through step by step:</strong></p>`.
+- Every numbered section gets its own item linking directly to its `#sec-N` anchor using the exact `<h2>` title (without the leading section number) and a period inside `<strong>`.
 - Keep each item to one scannable line so readers can orient themselves or jump straight to a section.
 
-### 3.2 Quick Refresher Card (`#refresher`)
+### 3.2 Quick Refresher Card (`#content` > `#refresher`)
 
-Use `.nine-q-wrap` and `.nine-q-head` with 5–7 crisp, one-line definitions of the core terms/acronyms used in the episode:
+Place the Quick Refresher in its own `<section class="sheet" id="content">` right after `#intro` and flatten the inner `.nine-q-wrap` border, margin, and background so it never draws a double box inside the card:
 
 ```html
-<div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
-  <div class="nine-q-head">Quick Refresher · Core &lt;Domain&gt; Concepts</div>
-  <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
-    <p style="margin:0 0 8px;">One-line orientation introducing the concepts below:</p>
-    <ul style="margin:0;padding-left:20px;">
-      <li><strong>Term:</strong> Crisp 1-line explanation with inline <code>metrics</code> where helpful.</li>
-    </ul>
+<section class="sheet" id="content">
+  <div class="sheet-b">
+    <div class="post-prose">
+      <div class="nine-q-wrap" id="refresher" style="margin:0;padding:0;border:0;background:none;">
+        <div class="nine-q-head">Quick Refresher · Core &lt;Domain&gt; Concepts</div>
+        <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
+          <p style="margin:0 0 8px;">Prerequisite terms used throughout this guide:</p>
+          <ul style="margin:0;padding-left:20px;">
+            <li><strong>Term:</strong> Crisp 1-line explanation with inline <code>metrics</code> where helpful.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
   </div>
-</div>
+</section>
 ```
 
-### 3.3 Sources / References Section (`#references`)
+**Rules:**
+- Include only prerequisite background terms the reader needs before Section 1 starts; keep the article's own conclusions and mechanisms inside the numbered sections.
+
+### 3.3 Separate Section Cards (`<section class="sheet">`)
+
+Each major section lives in its own `<section class="sheet" id="sheet-...">` card rather than sharing one long `#content` container:
+
+- `#content`: Quick Refresher only
+- `#sheet-sec-1` … `#sheet-sec-N`: one card per numbered `<h2>` section (including Summary)
+- `#sheet-takeaway`: the single visual Takeaway Card
+- `#sheet-followups`: Likely Follow-Up Questions (without a Series Bridge table)
+- `#references`: Sources / References
+
+Include these two rules immediately after `.sheet-b` so card headings and trailing elements align cleanly with card padding:
+
+```css
+.sheet .post-prose > h2:first-child { margin-top: 0; }
+.sheet .post-prose > :last-child { margin-bottom: 0; }
+```
+
+### 3.4 Per-Section Takeaway Callout (`#sec-N-takeaway`)
+
+Every numbered content section opens directly under its `<h2>` with a shaded **Takeaway.** box using `.closes.answer-brief`. Omit this box on the Summary section itself (which is already the page-level summary).
+
+```html
+<section class="sheet" id="sheet-sec-1">
+  <div class="sheet-b">
+    <div class="post-prose">
+      <h2 id="sec-1">1. Section Title</h2>
+      <div class="closes answer-brief" id="sec-1-takeaway">
+        <p><b>Takeaway.</b> Two to three sentences stating why this section matters and the main conclusion it adds.</p>
+      </div>
+      ...
+    </div>
+  </div>
+</section>
+```
+
+**Rules:**
+- Label the lead strictly `<b>Takeaway.</b>` (never `"Section takeaway."` or `"Takeaway:"`).
+- State why the section matters and only what the section adds; avoid repeating **The answer in brief** or mechanically listing subsections.
+- Keep per-section takeaways as text cards (place visual cheat-card images only in `#sheet-takeaway` at the end so section flow stays unbroken).
+
+### 3.5 Single Visual Takeaway Card at the End (`#sheet-takeaway`)
+
+Every Episode 03 question (and future Q&A article) has **one** visual Takeaway Card at the end in its own `<section class="sheet" id="sheet-takeaway">`, immediately after the Summary card (and before `#sheet-followups`, or before `#references` when there is no follow-up section).
+
+**Generation (`docs/build_takeaway_cards.py`):**
+- Add the card entry to `CARDS` in `docs/build_takeaway_cards.py` (keep the title on one line, roughly 32 characters or fewer, adjusting `title_size` if needed) and render both light and dark `1080×1350` (`2x`) WebP variants:
+
+```bash
+python3 docs/build_takeaway_cards.py <key>
+python3 docs/build_takeaway_cards.py --dark <key>
+```
+
+**HTML:**
+
+```html
+<section class="sheet" id="sheet-takeaway">
+  <div class="sheet-b">
+    <div class="post-prose">
+      <h2 id="takeaway">Takeaway Card</h2>
+      <figure class="takeaway-card">
+        <img src="img/ep03_<key>_cheatcard.webp" data-light-src="img/ep03_<key>_cheatcard.webp" data-dark-src="img/ep03_<key>_cheatcard_dark.webp" alt="Full plain-text summary of the card..." width="1080" height="1350">
+        <p>Save or share it: <a href="img/ep03_<key>_cheatcard.webp" download>download the card</a></p>
+      </figure>
+    </div>
+  </div>
+</section>
+```
+
+**Theme Sync & Print Rules:**
+- **Never** add `loading="lazy"` to a takeaway card `<img>`; headless Chrome PDF export can skip lazy-loaded images.
+- Add `#sheet-takeaway { break-inside: avoid; break-after: page; }`, `.takeaway-card { break-inside: avoid; }`, and `.post-prose h2 { break-inside: avoid; break-after: avoid; }` in `@media print` so the card stays intact on its own page and headings never sit orphaned at page bottoms.
+- Include the theme-sync script immediately after `syncThemeButton(...)` so dark mode swaps to `_dark.webp` automatically (while print/PDF stays on the light image):
+
+```js
+(function() {
+  function syncCardImages() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.querySelectorAll("img[data-dark-src]").forEach(function(img) {
+      var want = img.getAttribute(dark ? "data-dark-src" : "data-light-src");
+      if (img.getAttribute("src") !== want) img.setAttribute("src", want);
+    });
+  }
+  new MutationObserver(syncCardImages).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  syncCardImages();
+})();
+```
+
+### 3.6 Sources / References Section (`#references`)
 
 Every episode and question page closes with a `<section class="sheet" id="references">` using the `Sources` badge, `References` heading, a 1-sentence scope subtitle, an ordered `<ol class="ref-list">`, and `.back-home` navigation links:
 
@@ -148,7 +247,7 @@ Every episode and question page closes with a `<section class="sheet" id="refere
 - Every cited paper, benchmark, or platform doc has a clickable URL (zero bare text-only references).
 - Long multi-category bibliographies (such as Episode 01) may group items in `.duo-grid > .info-card` or `<h3>` sub-blocks inside `.sheet-b`, while keeping the exact same `.sheet-h` (`Sources` / `References`) header.
 
-### 3.4 Inline SVG Architecture Diagrams
+### 3.7 Inline SVG Architecture Diagrams
 
 - Wrap every SVG in `<div class="diagram-frame" id="fig-..."><svg viewBox="..." role="img" aria-label="...">...</svg><div class="fig-caption">...</div></div>`.
 - **Palette:** Use CSS variables (`--ink`, `--muted`, `--panel`, `--panel-2`, `--line`, `--cyan`, `--violet`, `--good`, `--warn`, `--bad`) so both Light Mode and Dark Mode render cleanly. Keep diagrams to a restrained palette (3 component colors + slate arrows + 1 red for threats/bottlenecks + 1 green for defenses/fixes).
@@ -173,7 +272,7 @@ Every episode and question page closes with a `<section class="sheet" id="refere
 
 ### 4.1 Reading Time
 
-Every article page states its reading time in the byline under the title (`By Eva Khmelinskaya · <Month Year> · about N minutes to read`), and the same number appears on its card on `index.html` and, for Episode 03 questions, on `ep03_foundational_questions.html`. The Episode 03 card on `index.html` shows the range across all questions (`six questions, 15–40 minutes each`).
+Every article page states its reading time in the byline under the title (`By Eva Khmelinskaya · <Month Year> · about N minutes to read`), and the same number appears on its card on `index.html` and, for Episode 03 questions, on `ep03_foundational_questions.html`. The Episode 03 card on `index.html` shows the range across all questions (`six questions, 15–50 minutes each`).
 
 Whenever you add, remove, or rewrite text, figures, or tables on a page, recompute its reading time in the same change and update all three places:
 
@@ -197,7 +296,7 @@ pdfinfo "<page>.pdf" | grep Pages
 ```
 
 Before committing changes:
-1. Verify all new/modified `.html` pages have `GTM-PJLS85V2`, `#refresher`, `#references`, and working breadcrumb/navigation links.
+1. Verify all new/modified `.html` pages have `GTM-PJLS85V2`, `aaa-theme` persistence, **The question** followed by **The answer in brief** inside `#intro`, flattened `#refresher` inside `#content`, separate `.sheet` cards per section, a **Takeaway.** box under each numbered content `<h2>`, a mandatory closing **`N. Summary: Putting It Together`** card, **What we will walk through step by step:** inside `#intro`, a single `#sheet-takeaway` visual card (light + dark WebPs, no `loading="lazy"`), `#references`, and working breadcrumb/navigation links.
 2. Regenerate the companion `.pdf` for every modified `.html` page and check page counts with `pdfinfo`.
 3. Run `python3 docs/reading_time.py` on every page whose text changed and update its byline and cards when the rounded time differs (Section 4.1).
-4. Visually inspect any new or edited SVG diagrams (rendered via headless Chrome PNG or `pdftoppm`) to confirm zero text overlap or clipping.
+4. Visually inspect any new or edited SVG diagrams and Takeaway Cards (both light and dark themes, plus PDF export) to confirm zero text overlap, clipping, or missing images.

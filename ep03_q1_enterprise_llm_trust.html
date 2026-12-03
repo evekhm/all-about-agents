@@ -626,7 +626,7 @@
     .code-card, .link pre { overflow: visible !important; }
     .code-card pre { white-space: pre-wrap; word-break: break-word; font-size: 10.5px; line-height: 1.45; }
     .link pre { white-space: pre-wrap; word-break: break-word; font-size: 9.2px; line-height: 1.45; padding: 10px 10px; }
-    .q-group-title, .post-prose h3, .post-prose h4, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
+    .q-group-title, .post-prose h2, .post-prose h3, .post-prose h4, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
     .nine-q-wrap > .tbl-wrap { display: contents; }
     #cheatsheet { break-before: page; break-inside: avoid; margin-bottom: 12px; }
     #references { break-before: page; break-inside: avoid; }
@@ -883,6 +883,8 @@
     #cheatsheet th, #cheatsheet td { padding: 2.8px 5px; }
     #cheatsheet .nine-q-wrap { padding: 8px 12px 10px; margin: 6px 0 8px; }
     #cheatsheet .nine-q-head { padding-bottom: 5px; margin-bottom: 5px; font-size: 10px; }
+    #sheet-takeaway { break-inside: avoid; break-after: page; }
+    .takeaway-card { break-inside: avoid; }
     #references { break-before: auto !important; }
   }
   .layer-pill { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; border: 1px solid; white-space: nowrap; margin: 1px 2px; line-height: 1.35; }
@@ -2632,6 +2634,18 @@
     </div>
   </section>
 
+  <section class="sheet" id="sheet-takeaway">
+    <div class="sheet-b">
+      <div class="post-prose">
+        <h2 id="takeaway">Takeaway Card</h2>
+        <figure class="takeaway-card">
+          <img src="img/ep03_q1_cheatcard.webp" data-light-src="img/ep03_q1_cheatcard.webp" data-dark-src="img/ep03_q1_cheatcard_dark.webp" alt="Cheat card: Opaque model, checkable system. The model reads and cites; the system of code and people decides and records every step. Rule 1: ground every claim in a source (layers A and B). Rule 2: put rules and decisions in code (layers C and H). Rule 3: route by risk and record every step (layers D and E). Rule 4: gate every change (layers F and G). Legend: A perimeter, B ground, C check, D route, E log, F evaluate, G roll out, H decide." width="1080" height="1350">
+          <p>Save or share it: <a href="img/ep03_q1_cheatcard.webp" download>download the card</a></p>
+        </figure>
+      </div>
+    </div>
+  </section>
+
   <section class="sheet" id="sheet-followups">
     <div class="sheet-b">
       <div class="post-prose">
@@ -2722,6 +2736,19 @@ function syncThemeButton(btn, theme) {
   btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 }
 syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
+
+// Takeaway cards are images: show the dark variant when the dark theme is on.
+(function() {
+  function syncCardImages() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.querySelectorAll("img[data-dark-src]").forEach(function(img) {
+      var want = img.getAttribute(dark ? "data-dark-src" : "data-light-src");
+      if (img.getAttribute("src") !== want) img.setAttribute("src", want);
+    });
+  }
+  new MutationObserver(syncCardImages).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  syncCardImages();
+})();
 </script>
 </body>
 </html>

@@ -210,6 +210,8 @@
   .sheet-b {
     padding: 28px;
   }
+  .sheet .post-prose > h2:first-child { margin-top: 0; }
+  .sheet .post-prose > :last-child { margin-bottom: 0; }
 
   .post-prose {
     max-width: 100%;
@@ -619,7 +621,7 @@
     .code-card, .link pre { overflow: visible !important; }
     .code-card pre { white-space: pre-wrap; word-break: break-word; font-size: 10.5px; line-height: 1.45; }
     .link pre { white-space: pre-wrap; word-break: break-word; font-size: 9.2px; line-height: 1.45; padding: 10px 10px; }
-    .q-group-title, .post-prose h3, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
+    .q-group-title, .post-prose h2, .post-prose h3, .post-prose h4, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
     .nine-q-wrap > .tbl-wrap { display: contents; }
     #cheatsheet { break-before: page; break-inside: avoid; margin-bottom: 12px; }
     #references { break-before: page; break-inside: avoid; }
@@ -876,6 +878,8 @@
     #cheatsheet th, #cheatsheet td { padding: 2.8px 5px; }
     #cheatsheet .nine-q-wrap { padding: 8px 12px 10px; margin: 6px 0 8px; }
     #cheatsheet .nine-q-head { padding-bottom: 5px; margin-bottom: 5px; font-size: 10px; }
+    #sheet-takeaway { break-inside: avoid; break-after: page; }
+    .takeaway-card { break-inside: avoid; }
     #references { break-before: auto !important; }
   }
   /* ---- Phone layout: compact sticky header + swipeable nav strip ---- */
@@ -976,12 +980,13 @@
         </div>
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
-          <li><a href="#sec-1"><strong>Starting from a single-agent sketch:</strong></a> what a clean whiteboard backbone gets right and the five policy-specific seams to harden.</li>
-          <li><a href="#sec-2"><strong>Domain language and cross-references:</strong></a> offline deterministic policy compilation, automatic <code>&lt;defined_terms&gt;</code> injection, and missing-attachment gates.</li>
-          <li><a href="#sec-3"><strong>Conflicting rules:</strong></a> separating deterministic legal precedence (<code>Lex Posterior</code>, <code>Lex Superior</code>) from equal-tier human escalation.</li>
-          <li><a href="#sec-4"><strong>Keeping the single-agent spine:</strong></a> growing the sketch in place without multi-agent chat swarm sprawl.</li>
-          <li><a href="#sec-5"><strong>Worked example &amp; ADK 2.x sketch:</strong></a> tracing an MSA + German DPA compliance request end to end and wiring the graph in ADK 2.x (<a href="#sec-6">Section 6</a>).</li>
-          <li><a href="#sec-7"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and how this agent connects across the entire series.</li>
+          <li><a href="#sec-1"><strong>Starting from a Clean Single-Agent Whiteboard Sketch.</strong></a> What a clean whiteboard backbone gets right and the five policy-specific seams to harden.</li>
+          <li><a href="#sec-2"><strong>Making the Agent Understand Specialized Domain Language and Cross-References.</strong></a> Offline deterministic policy compilation, automatic <code>&lt;defined_terms&gt;</code> injection, and missing-attachment gates.</li>
+          <li><a href="#sec-3"><strong>Dealing with Conflicting Information: Precedence Code vs. Human Escalation.</strong></a> Separating deterministic legal precedence (<code>Lex Posterior</code>, <code>Lex Superior</code>) from equal-tier human escalation.</li>
+          <li><a href="#sec-4"><strong>How Many Agents Do We Need? Keeping the Single-Agent Spine.</strong></a> Growing the single-agent sketch in place with explicit control flow and shared prefix caching.</li>
+          <li><a href="#sec-5"><strong>Worked Example: How Compiled RAG Drives a Contract Compliance Check.</strong></a> Tracing an MSA and German DPA compliance request end to end across compiled clauses, verified quotes, and precedence rules.</li>
+          <li><a href="#sec-6"><strong>Implementation Sketch: Domain-Specific Policy Agent Workflow in ADK 2.x.</strong></a> Wiring deterministic ingress, the single policy agent, code verification, and three-way routing in ADK 2.x.</li>
+          <li><a href="#sec-7"><strong>Summary: Putting It Together.</strong></a> Concise wrap-up, takeaway card, and likely interview follow-ups.</li>
         </ol>
       </div>
     </div>
@@ -991,11 +996,7 @@
     <div class="sheet-b">
       <div class="post-prose">
 
-        <p>
-          Suppose an enterprise asks us to build a domain-specific agent for a vertical workflow such as contract and policy compliance review: evaluating incoming operational requests against hundreds of Master Services Agreements (MSAs), signed Statements of Work (SOWs), regional data-processing addenda, and statutory rules. Three core design questions test whether we know how to turn a generic model into a reliable domain specialist: how we make the agent understand specialized domain terminology and cross-references, how we handle conflicting rules across sources, and how we keep the component count minimal. (<a href="ep03_q1_enterprise_llm_trust.html#sec-3">Question 01, Section 4</a> works through a regulated clinical prior-authorization case under the stricter split where the model extracts quoted facts and declarative rules decide.)
-        </p>
-
-        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+        <div class="nine-q-wrap" id="refresher" style="margin:0;padding:0;border:0;background:none;">
           <div class="nine-q-head">Quick Refresher · Core Domain-Specific Agent Concepts</div>
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
             <p style="margin:0 0 8px;">This guide builds around six engineering primitives that make one lean agent reliable on strict vertical workflows:</p>
@@ -1010,7 +1011,22 @@
           </div>
         </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-1">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-1">1. Starting from a Clean Single-Agent Whiteboard Sketch</h2>
+        <div class="closes answer-brief" id="sec-1-takeaway">
+          <p><b>Takeaway.</b> A single policy agent behind ingress guards and a code verifier is already the right structural backbone for complex domain documents. Turning that whiteboard sketch into a production system means hardening five seams—glossary injection, compiled cross-references, parameterized database lookups, deterministic quote and precedence checks, and a three-way exit with an immutable audit trail.</p>
+        </div>
+
+        <p>
+          Suppose an enterprise asks us to build a domain-specific agent for a vertical workflow such as contract and policy compliance review: evaluating incoming operational requests against hundreds of Master Services Agreements (MSAs), signed Statements of Work (SOWs), regional data-processing addenda, and statutory rules. Three core design questions test whether we know how to turn a generic model into a reliable domain specialist: how we make the agent understand specialized domain terminology and cross-references, how we handle conflicting rules across sources, and how we keep the component count minimal. (<a href="ep03_q1_enterprise_llm_trust.html#sec-3">Question 01, Section 4</a> works through a regulated clinical prior-authorization case under the stricter split where the model extracts quoted facts and declarative rules decide.)
+        </p>
         <p>
           <em>Figure 1</em> shows a first whiteboard sketch: place an <strong>Ingress + Guard</strong> and <strong>Gateway + Safety Screening</strong> layer in front of <strong>one LLM Agent</strong>, connect that agent to three knowledge sources (a <strong>DB</strong>, <strong>RAG</strong>, and a <strong><code>SKILL.md</code></strong> file for policy rules and terminology), pass its structured output (<code>status: ok / fail</code>, <code>confidence</code>, <code>resources</code>) through an egress gateway into a <strong>Verify Using Code</strong> gate, and escalate uncertain cases to <strong>HITL</strong>.
         </p>
@@ -1127,7 +1143,18 @@
           <li><strong>Single exit to <code>HITL</code> vs. three-way exit + Audit Store:</strong> Split the exit of <code>Verify Using Code</code> three ways: clean verified approvals write an immutable <code>AdjudicationRecord</code>, missing evidence returns a checklist to the requester, and denials, unverified quotes, same-tier conflicts, and missing referenced schedules route to <code>HITL</code>.</li>
         </ol>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-2">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-2">2. Making the Agent Understand Specialized Domain Language and Cross-References</h2>
+        <div class="closes answer-brief" id="sec-2-takeaway">
+          <p><b>Takeaway.</b> Specialized legal and policy documents break standard semantic chunking because defined terms alter ordinary words and cross-references scatter a single rule across distant exhibits. Compiling contracts offline into intact section trees, 1-hop link graphs, and a per-family glossary lets runtime code inject exact definitions automatically and fail closed whenever a referenced schedule is missing.</p>
+        </div>
         <p>
           Legal and regulatory prose breaks standard semantic chunking in four specific ways. First, capitalized <strong>Defined Terms</strong> (such as <em>"Affiliate"</em>, <em>"Customer Data"</em>, <em>"Permitted Subprocessor"</em>, or <em>"Material Adverse Effect"</em>) carry bespoke definitions in Section 1 or a separate Glossary that routinely narrow or invert ordinary dictionary meanings; LegalBench treats this kind of interpretation as a task category of its own (<a href="https://arxiv.org/abs/2308.11462" target="_blank" rel="noopener">Guha et al., NeurIPS 2023</a>). Second, <strong>cross-references and carve-outs</strong> split a single logical rule across distant sections or external schedules (<em>"Notwithstanding Section 4.2, and subject to Exhibit B..."</em>); reading Section 4.2 alone produces the exact opposite verdict. Third, <strong>effective dates and jurisdictional scope</strong> mean two 98%-similar policy versions coexist in storage while only one was legally in force on the event date. Fourth, <strong>numeric thresholds and code ranges</strong> (<em>"Applies to procedure codes 10000–69999"</em> or embedded fee tables) never match literal token queries for <code>10021</code> unless parsed structurally.
         </p>
@@ -1141,7 +1168,18 @@
           <li><strong>Atomic Predicate Evaluation with Verbatim Quotes:</strong> Ask the model to evaluate each applicable rule as a structured checklist item (<code>PASS</code>, <code>FAIL</code>, <code>MISSING_EVIDENCE</code>, <code>NOT_APPLICABLE</code>, <code>DEFERRED_TO_LINK</code>, or <code>CONFLICT_ESCALATE</code>) accompanied by the exact verbatim sentence from the policy, which Python code verifies against the source text.</li>
         </ul>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-3">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-3">3. Dealing with Conflicting Information: Precedence Code vs. Human Escalation</h2>
+        <div class="closes answer-brief" id="sec-3-takeaway">
+          <p><b>Takeaway.</b> Asking a language model to weigh conflicting clauses creates silent legal risk. Policy conflicts split into two paths: temporal and hierarchy overrides (<code>Statute &gt; SOW &gt; MSA &gt; Global</code>) resolve deterministically in code, while equal-tier contradictions and missing schedules escalate side-by-side verbatim quotes directly to a human reviewer.</p>
+        </div>
         <p>
           When one document states <em>"Vendor invoices are payable Net-30"</em> and another states <em>"Vendor invoices are payable Net-60,"</em> or a global policy permits cloud backups in any region while a German addendum restricts storage to Frankfurt, letting a language model "weigh both sides and pick the most reasonable answer" creates silent legal liability.
         </p>
@@ -1197,7 +1235,18 @@
           </div>
         </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-4">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-4">4. How Many Agents Do We Need? Keeping the Single-Agent Spine</h2>
+        <div class="closes answer-brief" id="sec-4-takeaway">
+          <p><b>Takeaway.</b> Splitting a contract review across a swarm of conversational agents multiplies latency, breaks prompt prefix caching, and risks paraphrasing binding modal verbs across handoffs. Growing one Policy LLM Agent inside a deterministic workflow service keeps control flow explicit, preserves a shared cacheable prefix, and reserves additional agents strictly for hard security or latency boundaries.</p>
+        </div>
         <p>
           A frequent first design is a conversational swarm of five to eight specialized agents (such as separate Definitions, Statute, Contract, Debate, and Summary agents) chatting in a shared thread. In practice, multi-agent chat swarms multiply latency and token cost, break KV prefix caching, paraphrase away critical legal modal verbs (turning <em>"shall"</em> into <em>"should"</em> across handoffs), and produce non-reproducible audit trails (<a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Anthropic, Dec 2024</a>; <a href="https://docs.cloud.google.com/architecture/choose-design-pattern-agentic-ai-system" target="_blank" rel="noopener">Google Cloud, Nov 2026</a>; <a href="ep02_designing_agentic_systems.html">Episode 02</a>).
         </p>
@@ -1357,7 +1406,18 @@
 </div>
 
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-5">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-5">5. Worked Example: How Compiled RAG Drives a Contract Compliance Check</h2>
+        <div class="closes answer-brief" id="sec-5-takeaway">
+          <p><b>Takeaway.</b> Tracing a contract request step by step shows how compiled whole-section retrieval, auto-injected <code>&lt;defined_terms&gt;</code>, parameterized database lookups, and code-level quote and precedence checks work together. Each step narrows the model to reading hydrated clauses with verbatim quotes while deterministic code selects the governing addendum and requests missing paperwork cleanly.</p>
+        </div>
         <p>
           To see what <code>Compiled RAG</code> and deterministic precedence do step by step, trace a commercial contract-compliance request: a platform team requests provisioning a backup analytics bucket in <strong><code>us-east1</code></strong> for a German subsidiary (<code>subsidiary = "Acme GmbH"</code>, <code>event_date = "2026-11-15"</code>, <code>data_class = "Customer Data"</code>), with no Standard Contractual Clauses (SCC) transfer addendum attached. We need to answer two exact questions: <strong>which governing contract clause takes precedence</strong>, and <strong>is required supporting documentation missing?</strong>
         </p>
@@ -1420,11 +1480,18 @@
           </div>
         </div>
 
-        <div class="closes">
-          <span><b>Takeaway:</b> Equip one lean domain-specific agent with compiled whole-section RAG, auto-injected <code>&lt;defined_terms&gt;</code>, parameterized DB lookup, and deterministic quote/precedence verification so compliance and missing-evidence checks stay auditable.</span>
-        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-6">
+    <div class="sheet-b">
+      <div class="post-prose">
 
         <h2 id="sec-6">6. Implementation Sketch: Domain-Specific Policy Agent Workflow in ADK 2.x</h2>
+        <div class="closes answer-brief" id="sec-6-takeaway">
+          <p><b>Takeaway.</b> In ADK 2.x, the entire hardened architecture maps onto a deterministic <code>Workflow</code> graph around one toolless <code>Agent</code>. Python nodes own tenant-scoped retrieval, quote verification, <code>authority_tier</code> merging, and three-way routing, while out-of-process Agent Gateway and Model Armor screen every model call.</p>
+        </div>
         <p>
           The ADK 2.x graph below follows <em>Figure 2</em>: <code>ingress_and_guard</code> handles scope filtering, parameterized read-only DB lookup, compiled RAG hydration, and automatic <code>&lt;defined_terms&gt;</code> injection alongside <code>SKILL.md</code>; <code>single_policy_agent</code> runs behind out-of-process Agent Gateway + Model Armor with optional in-process screening callbacks (<code>include_contents="none"</code>, tools omitted, strict Pydantic <code>output_schema</code>, matching <a href="ep02_designing_agentic_systems.html#appendix-adk">Episode 02</a>); and <code>verify_using_code</code> checks verbatim quotes in Python, applies <code>authority_tier</code> precedence, and splits between <code>write_audit_decision_record</code>, <code>request_missing_evidence</code>, and <code>escalate_to_hitl</code>. The bounded <code>DEFERRED_TO_LINK</code> hop and the helper functions are left out for brevity.
         </p>
@@ -1515,16 +1582,38 @@ policy_workflow: Workflow = Workflow(
 )</pre>
       </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-7">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-7">7. Summary: Putting It Together</h2>
         <p>
           Turning a generic model into a reliable domain specialist takes deterministic scaffolding around one lean agent—kept inside a single workflow service (<em>Figure 1</em> hardened in place into <em>Figure 2</em>). Compile contracts and policy books offline into 100%-coverage section trees, 1-hop cross-references, and a per-document Defined-Terms glossary; auto-inject <code>&lt;defined_terms&gt;</code> and parameterized read-only DB records at runtime; require verbatim quotes ahead of every status; enforce temporal scope and <code>authority_tier</code> precedence in Python (<em>Table 1</em>); and route clean approvals to an immutable audit store, missing paperwork to a targeted checklist, and denials, unverified quotes, missing schedules, or equal-tier conflicts to human reviewers.
         </p>
 
-        <h3 id="takeaway">Takeaway Card</h3>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-takeaway">
+    <div class="sheet-b">
+      <div class="post-prose">
+        <h2 id="takeaway">Takeaway Card</h2>
         <figure class="takeaway-card">
-          <img src="img/ep03_q5_cheatcard.webp" alt="Cheat card: One agent, rules in code. A compiled corpus feeds one policy agent through a deterministic workflow spine. Rule 1: compile contracts before questions arrive. Rule 2: inject terms and facts at runtime. Rule 3: precedence lives in code. Rule 4: quote first, then decide." width="1080" height="1350" loading="lazy" />
+          <img src="img/ep03_q5_cheatcard.webp" data-light-src="img/ep03_q5_cheatcard.webp" data-dark-src="img/ep03_q5_cheatcard_dark.webp" alt="Cheat card: One agent, rules in code. A compiled corpus feeds one policy agent through a deterministic workflow spine. Rule 1: compile contracts before questions arrive. Rule 2: inject terms and facts at runtime. Rule 3: precedence lives in code. Rule 4: quote first, then decide." width="1080" height="1350">
           <p>Save or share it: <a href="img/ep03_q5_cheatcard.webp" download>download the card</a></p>
         </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-followups">
+    <div class="sheet-b">
+      <div class="post-prose">
 
         <h2 id="sec-followups">Likely Follow-Up Questions</h2>
         <ul>
@@ -1545,27 +1634,6 @@ policy_workflow: Workflow = Workflow(
           <li>Treating a missing referenced schedule as "not applicable" instead of failing closed with <code>MISSING_REFERENCED_DOC</code>.</li>
         </ul>
         <p><em>Keep one lean agent inside a deterministic spine: compile structure offline, auto-inject defined terms, verify every quote and precedence rule in code, and escalate genuine ambiguity to humans.</em></p>
-
-        <h3>How This Question Connects to Episodes 01, 02, and Questions 01–04</h3>
-        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> Question 05 is the capstone synthesis—combining <a href="ep01_securing_agent_to_database.html">Episode 01's security perimeter</a>, <a href="ep02_designing_agentic_systems.html">Episode 02's 4-block workflow skeleton</a>, <a href="ep03_q1_enterprise_llm_trust.html">Question 01's checkable trust layers</a>, <a href="ep03_q2_model_spectrum_economics.html">Question 02's right-sized model tiering</a>, and <a href="ep03_q4_modern_rag_pairings.html">Question 04's modern multi-store RAG</a> into one lean domain agent:</p>
-        <div class="nine-q-wrap" style="margin:12px 0 16px;">
-          <div class="nine-q-head">Series Bridge · Q5 Policy Agent Upgrades vs. Earlier Episodes and Questions</div>
-          <div class="tbl-wrap">
-            <table>
-              <thead>
-                <tr><th>Q5 Upgrade / Seam</th><th>Episode 03 Anchor</th><th>Episode 02 Block / Question</th><th>Episode 01 Layer</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><b>Upgrade 1 · <code>SKILL.md</code> + Auto-Injected <code>&lt;defined_terms&gt;</code></b></td><td><code>Q4</code> · Context assembly &amp; whole-section hydration</td><td>Workflow (<code>Q8</code> structured context contracts)</td><td>— (read-only compiled glossary)</td></tr>
-                <tr><td><b>Upgrade 2 · Offline Policy Compiler &amp; Compiled RAG</b></td><td><code>Q4</code> · Structural parsing, ACL pre-filter, citation graph</td><td>Workflow (<code>Q9</code> read data in place)</td><td><code>L7</code> (caller-scoped retrieval ACLs)</td></tr>
-                <tr><td><b>Upgrade 3 · Parameterized MCP DB + Intake Quarantine</b></td><td><code>Q1</code> · Layer <code>A</code> (perimeter) &amp; Sec 3 (Quarantined LLM)</td><td>Boundary + Workflow (Dual-LLM isolation)</td><td><code>L1</code>–<code>L4</code>, <code>L7</code> (Agent Gateway, <code>Token_obo</code>, RLS)</td></tr>
-                <tr><td><b>Upgrade 4 · Quote Checks + Precedence Code</b></td><td><code>Q1</code> · Layers <code>C</code> &amp; <code>D</code> (checkable signals, zero float routing)</td><td>Workflow (<code>Q7</code> Verifier)</td><td><code>L3</code>, <code>L4</code> (egress screening &amp; policy gate)</td></tr>
-                <tr><td><b>Upgrade 5 · Three-Way Exit + Immutable Audit Store</b></td><td><code>Q1</code> · Layers <code>D</code> &amp; <code>E</code> (HITL &amp; replayable audit)</td><td>Safeguards (<code>Q10</code>–<code>Q11</code> human sign-off &amp; audit store)</td><td><code>L8</code> (HITL), <code>L9</code> (audit &amp; trace)</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-    </div>
       </div>
     </div>
   </section>
@@ -1614,6 +1682,19 @@ function syncThemeButton(btn, theme) {
   btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 }
 syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
+
+// Takeaway cards are images: show the dark variant when the dark theme is on.
+(function() {
+  function syncCardImages() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.querySelectorAll("img[data-dark-src]").forEach(function(img) {
+      var want = img.getAttribute(dark ? "data-dark-src" : "data-light-src");
+      if (img.getAttribute("src") !== want) img.setAttribute("src", want);
+    });
+  }
+  new MutationObserver(syncCardImages).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  syncCardImages();
+})();
 </script>
 </body>
 </html>

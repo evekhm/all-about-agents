@@ -210,6 +210,8 @@
   .sheet-b {
     padding: 28px;
   }
+  .sheet .post-prose > h2:first-child { margin-top: 0; }
+  .sheet .post-prose > :last-child { margin-bottom: 0; }
 
   .post-prose {
     max-width: 100%;
@@ -619,7 +621,7 @@
     .code-card, .link pre { overflow: visible !important; }
     .code-card pre { white-space: pre-wrap; word-break: break-word; font-size: 10.5px; line-height: 1.45; }
     .link pre { white-space: pre-wrap; word-break: break-word; font-size: 9.2px; line-height: 1.45; padding: 10px 10px; }
-    .q-group-title, .post-prose h3, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
+    .q-group-title, .post-prose h2, .post-prose h3, .post-prose h4, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
     .nine-q-wrap > .tbl-wrap { display: contents; }
     #cheatsheet { break-before: page; break-inside: avoid; margin-bottom: 12px; }
     #references { break-before: page; break-inside: avoid; }
@@ -876,6 +878,8 @@
     #cheatsheet th, #cheatsheet td { padding: 2.8px 5px; }
     #cheatsheet .nine-q-wrap { padding: 8px 12px 10px; margin: 6px 0 8px; }
     #cheatsheet .nine-q-head { padding-bottom: 5px; margin-bottom: 5px; font-size: 10px; }
+    #sheet-takeaway { break-inside: avoid; break-after: page; }
+    .takeaway-card { break-inside: avoid; }
     #references { break-before: auto !important; }
     #content .sheet-b { padding-bottom: 6px; }
     #cheatsheet { break-before: page !important; break-inside: avoid !important; }
@@ -991,12 +995,12 @@
         </div>
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
-          <li><a href="#sec-1"><strong>Proprietary vs. open-weight &amp; the five-tier spectrum:</strong></a> what you actually get from a proprietary API, an open-weight checkpoint, and a fully open-source model, and how production workloads span Tiers 0 through 4.</li>
-          <li><a href="#sec-2"><strong>Hard constraints (Gate 1):</strong></a> enterprise privacy boundaries, frozen weight audits, sub-15 ms latency ceilings, licensing and distillation ToS, and GPU SRE capacity.</li>
-          <li><a href="#sec-3"><strong>Serving physics &amp; TCO math (Gate 2):</strong></a> the Roofline model, VRAM/KV-cache formulas, PagedAttention and GQA/MLA, MoE trade-offs, break-even thresholds, and a diurnal vs. 24/7 worked check.</li>
-          <li><a href="#sec-4"><strong>Empirical task evaluations (Gate 3):</strong></a> why public leaderboards mislead, the three-level eval pyramid, and measuring cost per resolved task.</li>
-          <li><a href="#sec-5"><strong>Day-1 to Day-180 trajectory &amp; hybrid routing:</strong></a> shipping on managed APIs, collecting golden traces, authorized rationale distillation, and prefix-cache routing rules.</li>
-          <li><a href="#sec-6"><strong>Summary, follow-up questions &amp; series bridge:</strong></a> spoken wrap-up, common pitfalls, likely interview follow-ups, and a <a href="#cheatsheet"><strong>printable 1-page Model Selection Cheat Sheet</strong></a> at the end.</li>
+          <li><a href="#sec-1"><strong>Proprietary, Open-Weight, and Open-Source Models and the Five-Tier Spectrum.</strong></a> What a proprietary API, an open-weight checkpoint, and a fully open-source model each publish, and how production workloads span Tiers 0 through 4.</li>
+          <li><a href="#sec-2"><strong>Hard Constraints (Gate 1).</strong></a> Enterprise privacy boundaries, frozen weight audits, sub-15 ms latency ceilings, licensing and distillation terms, and GPU SRE capacity.</li>
+          <li><a href="#sec-3"><strong>Serving Physics and Total Cost of Ownership (Gate 2).</strong></a> The Roofline model, VRAM and KV-cache math, PagedAttention and GQA/MLA, MoE trade-offs, break-even thresholds, and a diurnal versus 24/7 worked check.</li>
+          <li><a href="#sec-4"><strong>Empirical Task Evaluations (Gate 3).</strong></a> Why public leaderboards mislead, the three-level evaluation pyramid, and measuring cost per resolved task.</li>
+          <li><a href="#sec-5"><strong>Day-1 to Day-180 Trajectory and Hybrid Routing.</strong></a> Shipping on managed APIs, collecting golden traces, authorized rationale distillation, and prefix-cache routing rules.</li>
+          <li><a href="#sec-6"><strong>Summary: Putting It Together.</strong></a> Concise wrap-up, takeaway card, likely interview follow-ups, and a <a href="#cheatsheet"><strong>printable 1-page Model Selection Cheat Sheet</strong></a> at the end.</li>
         </ol>
       </div>
     </div>
@@ -1006,14 +1010,10 @@
     <div class="sheet-b">
       <div class="post-prose">
 
-        <p>
-          <a href="https://artificialanalysis.ai/leaderboards/models" target="_blank" rel="noopener">Public model leaderboards</a> are a useful reference for comparing general benchmark scores, throughput, and list pricing across providers, yet raw benchmark rank rarely decides production success. Capability gaps among leading model families have narrowed sharply on general chat benchmarks, and public leaderboards suffer from data contamination while measuring generic chat distributions—whereas enterprise workloads depend on strict schema adherence, domain edge cases, latency under load, and predictable unit economics. Sending routine classification or extraction traffic to a heavy reasoning model inflates latency and token spend several times over. Conversely, provisioning dedicated GPU clusters for an open-weight model frequently costs <em>more</em> than a managed enterprise API once overnight idle GPU hours, multi-AZ redundancy, and engineering maintenance are counted.
-        </p>
-
-        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+        <div class="nine-q-wrap" id="refresher" style="margin:0;padding:0;border:0;background:none;">
           <div class="nine-q-head">Quick Refresher · Core Serving Concepts (Full Visual Walkthrough in Question 06)</div>
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
-            <p style="margin:0 0 8px;">This guide uses seven GPU serving concepts. For the full visual glossary, H100 package diagrams, 17-step interactive request walkthrough, Roofline simulator, and provider prompt-caching breakdown, see <a href="ep03_q6_llm_gpu_serving_mechanics.html"><strong>Question 06 · How an LLM Actually Runs on a GPU</strong></a>:</p>
+            <p style="margin:0 0 8px;">This guide uses seven GPU serving concepts. For the full visual glossary, H100 package diagrams, 17-step interactive request walkthrough, Roofline simulator, and provider prompt-caching breakdown, see <a href="ep03_q6_llm_gpu_serving_mechanics.html"><strong>Question 06 · Why Output Tokens Cost 4x–8x More Than Input Tokens</strong></a>:</p>
             <ul style="margin:0;padding-left:20px;">
               <li><strong>Tokens:</strong> Subword text chunks (~¾ of an English word) that anchor both API billing and GPU work (<a href="ep03_q6_llm_gpu_serving_mechanics.html#sec-1">Q6 §1</a>).</li>
               <li><strong>VRAM (HBM / GDDR):</strong> High-bandwidth GPU memory sitting beside the compute die (<code>24 GB</code> on an <a href="https://www.nvidia.com/en-us/data-center/l4/" target="_blank" rel="noopener">NVIDIA L4</a>; <code>80 GB</code> HBM3 on an <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">H100</a>) that holds weights, KV cache, and runtime overhead, feeding a tiny on-chip SRAM workbench (<a href="ep03_q6_llm_gpu_serving_mechanics.html#refresher">Q6 Refresher</a>).</li>
@@ -1026,7 +1026,22 @@
           </div>
         </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-1">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-1">1. Proprietary, Open-Weight, and Open-Source Models and the Five-Tier Spectrum</h2>
+        <div class="closes answer-brief" id="sec-1-takeaway">
+          <p><b>Takeaway.</b> Model licensing and model hosting are independent choices: downloadable weights can run on serverless cloud endpoints, while proprietary models sit behind enterprise cloud perimeters. Treating the choice as a five-tier spectrum from classical ML (<code>Tier 0</code>) to frontier reasoning (<code>Tier 4</code>) lets each part of a workload run on the smallest tier that solves it reliably.</p>
+        </div>
+
+        <p>
+          <a href="https://artificialanalysis.ai/leaderboards/models" target="_blank" rel="noopener">Public model leaderboards</a> are a useful reference for comparing general benchmark scores, throughput, and list pricing across providers, yet raw benchmark rank rarely decides production success. Capability gaps among leading model families have narrowed sharply on general chat benchmarks, and public leaderboards suffer from data contamination while measuring generic chat distributions—whereas enterprise workloads depend on strict schema adherence, domain edge cases, latency under load, and predictable unit economics. Sending routine classification or extraction traffic to a heavy reasoning model inflates latency and token spend several times over. Conversely, provisioning dedicated GPU clusters for an open-weight model frequently costs <em>more</em> than a managed enterprise API once overnight idle GPU hours, multi-AZ redundancy, and engineering maintenance are counted.
+        </p>
         <p>
           Before comparing architectures, let's clarify what each kind of model actually gives access to. Under the <a href="https://opensource.org/ai/open-source-ai-definition" target="_blank" rel="noopener">Open Source Initiative (OSI) Open Source AI Definition</a>, open-source AI requires publishing three components: training data details, training code, and model weights. Models fall into three distinct release tiers depending on how many of those components are published:
         </p>
@@ -1354,7 +1369,18 @@
           Sections 2 through 4 unpack the three gates in the top band of <em>Figure 1</em>, Section 5 covers the router in the middle band, and Section 1 has already introduced the tiers in the bottom band.
         </p>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-2">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-2">2. Hard Constraints (Gate 1)</h2>
+        <div class="closes answer-brief" id="sec-2-takeaway">
+          <p><b>Takeaway.</b> Benchmarking ten models wastes weeks when legal, latency, or staffing limits rule out half the field on Day 1. Applying five binary filters up front separates enterprise privacy needs that managed cloud perimeters already satisfy from true self-hosting requirements such as air-gapped networks, missing local regions, or frozen SHA-256 weight audits.</p>
+        </div>
         <p>
           Running quality benchmarks across ten models wastes weeks when legal, physical, or staffing realities already rule out half the field. Applying five binary filters up front removes every option that cannot legally ship or physically meet the SLA:
         </p>
@@ -1366,7 +1392,18 @@
           <li><strong>MLOps &amp; GPU SRE Capacity:</strong> Running generative inference in production requires three engineering layers—runtime kernel and engine optimization (<code>vLLM</code>, <code>SGLang</code>, <code>TensorRT-LLM</code>, CUDA upgrades), multi-node GPU autoscaling with multi-AZ redundancy for four-nines availability, and GPU/KV-cache observability. A lean product team without dedicated GPU SRE staffing should default to managed APIs or serverless MaaS.</li>
         </ol>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-3">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-3">3. Serving Physics and Total Cost of Ownership (Gate 2)</h2>
+        <div class="closes answer-brief" id="sec-3-takeaway">
+          <p><b>Takeaway.</b> Raw per-token API prices and hourly GPU rental rates only make sense alongside memory capacity and utilization. VRAM must fit both static weights and per-user KV caches, memory bandwidth makes writing tokens <code>4x–8x</code> pricier than reading them, and dedicated GPUs pay off only when traffic sustains <code>50%–65%</code> utilization around the clock.</p>
+        </div>
         <p>
           Comparing raw per-million-token API list prices against hourly GPU rental rates ignores two physical hardware realities: what fits inside a GPU's memory and how a GPU spends time reading a prompt versus writing a reply. Every model runs out of <strong>VRAM</strong>—the high-bandwidth memory sitting beside the GPU die (for example, <code>24 GB</code> of GDDR6 on an <a href="https://www.nvidia.com/en-us/data-center/l4/" target="_blank" rel="noopener">NVIDIA L4</a> at <code>~$2.5K–$3K</code>/card or <code>~$0.70–$0.90/hr</code> cloud rent, or <code>80 GB</code> of HBM3 on an <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">NVIDIA H100</a> at <code>~$25K–$30K</code>/card or <code>~$3–$4/hr</code> cloud rent). Think of VRAM as a fixed-size warehouse (feeding the tiny on-chip SRAM workbench detailed in <a href="ep03_q6_llm_gpu_serving_mechanics.html#sec-3">Question 06, Section 3</a>) that must hold static <strong>model weights</strong>, the <strong>live KV cache</strong> for every active user, and <strong>runtime overhead</strong> at the same time (<em>Figure 2, left</em>). Buying a GPU that barely fits the model weights leaves zero room for concurrent users.
         </p>
@@ -1651,7 +1688,18 @@ TPOT_seconds      ≈ (Active_Weight_Bytes + KV_Cache_Bytes) / Memory_Bandwidth 
           <li><strong>Profile B · Continuous Claims &amp; Document Extraction (24/7 Steady Queue):</strong> Processes <code>2,000,000</code> pages/day (<code>~1,000</code> tokens/page × 30 days = <code>60B</code> tokens/month, or <code>~23,000</code> tokens/s steady) off a continuous Pub/Sub backlog at <code>65%–75%</code> GPU utilization under strict multi-year weight-freeze audit rules. Gate 1 already selects self-hosted open weights for immutable SHA-256 reproducibility; Gate 2 confirms the economics assuming an existing ML platform team shares cluster operations across workloads. At a <code>$0.50/M</code> blended rate for a small managed model with batch discounts, managed inference runs <code>~$30,000/month</code>. Running a quantized Tier 1/Tier 3 open-weight model (such as Gemma 4 12B or 26B-A4B MoE) on <code>4× H100</code> GKE vLLM nodes costs <code>4 × $3.50/hr × 24 × 30 ≈ $10,080/month</code> in GPU compute plus <code>~$5,000/month</code> in shared platform overhead (<code>~$15,000/month</code> all-in)—whereas hiring a dedicated greenfield GPU SRE team solely for this queue would erase the savings.</li>
         </ul>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-4">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-4">4. Empirical Task Evaluations (Gate 3)</h2>
+        <div class="closes answer-brief" id="sec-4-takeaway">
+          <p><b>Takeaway.</b> Public chat leaderboards hide production failure modes such as broken JSON schemas, missed tool arguments, and quantization regressions. A three-level evaluation pyramid run on the customer's own golden set measures <code>pass^k</code> consistency and cost per resolved task, capturing retries and escalations that list prices leave out.</p>
+        </div>
         <p>
           Once Gates 1 and 2 narrow the shortlist to legal, physically viable candidates, we run a focused one-to-two-week bake-off on the customer's actual data distribution. Public chat leaderboards miss the failure modes that break production pipelines—broken JSON schemas, missed tool arguments, silent refusals, and tail latency under concurrent load.
         </p>
@@ -1667,7 +1715,18 @@ TPOT_seconds      ≈ (Active_Weight_Bytes + KV_Cache_Bytes) / Memory_Bandwidth 
           We compare surviving candidates on <strong>cost per resolved task</strong> alongside raw per-token price. On multi-step tool loops, a model that costs one-third as much per token while requiring four times as many retry turns and failing schema checks raises total cost and latency. The same gate catches quantization regressions: aggressive 4-bit weights or low-bit KV caches can pass quick chat checks while silently degrading strict JSON tool calls and multi-step agent trajectories (<a href="ep03_q6_llm_gpu_serving_mechanics.html#precision-sensitivity">Question 06, precision sensitivity</a>), so every quantized checkpoint goes through the same golden-set bake-off.
         </p>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-5">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-5">5. Day-1 to Day-180 Trajectory and Hybrid Routing</h2>
+        <div class="closes answer-brief" id="sec-5-takeaway">
+          <p><b>Takeaway.</b> Model selection evolves across the product lifecycle: teams ship on managed APIs on Day 1 to validate the workflow, collect golden traces, and earn into narrower or self-hosted tiers once traffic justifies it. Keeping multi-turn sessions within two to three tiers preserves per-model prefix caches so routing actually lowers total spend.</p>
+        </div>
         <p>
           Time-to-value on Day 1 and gross margin on Day 180 call for different tiers, so high-performing teams treat model selection as an evolving trajectory across the product lifecycle:
         </p>
@@ -1681,16 +1740,38 @@ TPOT_seconds      ≈ (Active_Weight_Bytes + KV_Cache_Bytes) / Memory_Bandwidth 
           Each multi-turn session should stay within <strong>two to three model tiers</strong>. Prefix caches belong to one model (<a href="ep03_q6_llm_gpu_serving_mechanics.html#caching">Question 06, Prompt Caching</a>), so every switch to another endpoint starts a cold cache and forces full prefill recomputation; bouncing a conversation across four or five endpoints erases the per-token savings.
         </p>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-6">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-6">6. Summary: Putting It Together</h2>
         <p>
           Model selection starts with five binary hard constraints, continues with Roofline serving physics and utilization math, and finishes with empirical three-level task evaluations (<em>Figure 1</em>). What a model gives access to (API-only vs. downloadable weights) is separate from how it is hosted (<em>Table 3</em>): enterprise cloud platforms already provide VPC-SC, CMEK, regional residency, and Zero Data Retention, leaving mandatory self-hosting for air-gapped networks, multi-year frozen SHA-256 weight audits, or missing local cloud regions. Managed FinOps levers come before provisioning GPUs, and production systems evolve from a Day-1 managed API to a two-to-three-tier hybrid router across the five-tier spectrum (<em>Table 1</em>) measured by cost per resolved task.
         </p>
 
-        <h3 id="takeaway">Takeaway Card</h3>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-takeaway">
+    <div class="sheet-b">
+      <div class="post-prose">
+        <h2 id="takeaway">Takeaway Card</h2>
         <figure class="takeaway-card">
-          <img src="img/ep03_q2_cheatcard.webp" alt="Cheat card: Pick a model in three gates. Managed API versus self-hosted open weights, with break-even at 50 to 65 percent sustained GPU utilization. Rule 1: hard constraints remove options. Rule 2: VRAM must hold weights plus KV cache. Rule 3: utilization decides build or buy. Rule 4: test on the customer's golden set." width="1080" height="1350" loading="lazy" />
+          <img src="img/ep03_q2_cheatcard.webp" data-light-src="img/ep03_q2_cheatcard.webp" data-dark-src="img/ep03_q2_cheatcard_dark.webp" alt="Cheat card: Pick a model in three gates. Managed API versus self-hosted open weights, with break-even at 50 to 65 percent sustained GPU utilization. Rule 1: hard constraints remove options. Rule 2: VRAM must hold weights plus KV cache. Rule 3: utilization decides build or buy. Rule 4: test on the customer's golden set." width="1080" height="1350">
           <p>Save or share it: <a href="img/ep03_q2_cheatcard.webp" download>download the card</a></p>
         </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-followups">
+    <div class="sheet-b">
+      <div class="post-prose">
 
         <h2 id="sec-followups">Likely Follow-Up Questions</h2>
         <ul>
@@ -1711,28 +1792,6 @@ TPOT_seconds      ≈ (Active_Weight_Bytes + KV_Cache_Bytes) / Memory_Bandwidth 
           <li>Forcing a language model onto tabular forecasting or sub-15 ms scoring problems where Tier 0 classical ML runs at a fraction of the cost (<a href="ep03_q3_retail_demand_forecasting.html">Question 03</a>).</li>
         </ul>
         <p><em>We filter by hard constraints first, size by Roofline physics and real utilization second, and route across two to three tiers measured by cost per resolved task.</em></p>
-
-        <h3>How This Question Connects to the Rest of the Series</h3>
-        <p style="margin-top:8px;"><strong>Where this sits in the series:</strong> <a href="ep01_securing_agent_to_database.html">Episode 01</a> secures data and tool boundaries (<code>L1</code>–<code>L9</code>), <a href="ep02_designing_agentic_systems.html">Episode 02</a> structures the agentic workflow (<code>Q1</code>–<code>Q11</code>), <a href="ep03_q1_enterprise_llm_trust.html">Question 01</a> wraps the model in eight trust layers (<code>A</code>–<code>H</code>), <a href="ep03_q3_retail_demand_forecasting.html">Question 03</a> applies Tier 0 classical ML to forecasting, <a href="ep03_q4_modern_rag_pairings.html">Question 04</a> keeps mutable facts in retrieval, <a href="ep03_q5_domain_specific_agent.html">Question 05</a> applies this tiering inside one lean domain agent, and <a href="ep03_q6_llm_gpu_serving_mechanics.html">Question 06</a> unpacks the GPU hardware, precision, and prompt-caching mechanics behind Gate 2:</p>
-        <div class="nine-q-wrap" style="margin:12px 0 16px;">
-          <div class="nine-q-head">Series Bridge · Q2 Model Spectrum Decisions Across Episode 03, Episode 02, and Episode 01</div>
-          <div class="tbl-wrap">
-            <table>
-              <thead>
-                <tr><th>Q2 Decision Gate / Tier</th><th>Episode 03 Siblings</th><th>Episode 02 Block / Question</th><th>Episode 01 Layer</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><b>Gate 1 · Privacy, Residency &amp; ZDR</b></td><td><a href="ep03_q1_enterprise_llm_trust.html#layer-a">Q1 Layer A</a> (Data perimeter)</td><td>Safeguards (<code>Q10</code>)</td><td><code>L1</code>, <code>L2</code>, <code>L6</code>, <code>L7</code></td></tr>
-                <tr><td><b>Gate 1 · Frozen SHA-256 Weights</b></td><td><a href="ep03_q1_enterprise_llm_trust.html#layer-f">Q1 Layer F</a> (Evaluate &amp; pin)</td><td>Safeguards (<code>Q11</code> offline evals)</td><td>— (CI regression gate)</td></tr>
-                <tr><td><b>Gate 2 · Prefix Cache &amp; Utilization</b></td><td><a href="ep03_q1_enterprise_llm_trust.html#layer-e">Q1 Layer E</a> (Cost/latency logs); <a href="ep03_q4_modern_rag_pairings.html">Q4</a> (Two-level cache); <a href="ep03_q6_llm_gpu_serving_mechanics.html#caching">Q6</a> (Prompt caching &amp; provider pricing)</td><td>Boundary (<code>Q2</code> step &amp; budget caps)</td><td><code>L9</code> (observability)</td></tr>
-                <tr><td><b>Gate 3 · Eval Pyramid &amp; Cost/Task</b></td><td><a href="ep03_q1_enterprise_llm_trust.html#layer-f">Q1 Layer F</a> (Golden set &amp; <code>pass^k</code>); <a href="ep03_q1_enterprise_llm_trust.html#layer-d">Q1 Layer D</a> (Route by risk); <a href="ep03_q6_llm_gpu_serving_mechanics.html#precision-sensitivity">Q6</a> (Precision sensitivity)</td><td>Workflow (<code>Q7</code> Verifier) &amp; Safeguards (<code>Q11</code>)</td><td>— (ADK Eval in CI)</td></tr>
-                <tr><td><b>Tier 0 &amp; Fine-Tune vs. RAG Split</b></td><td><a href="ep03_q3_retail_demand_forecasting.html">Q3</a> (Tier 0 forecasting); <a href="ep03_q4_modern_rag_pairings.html">Q4</a> (Facts in RAG)</td><td>Workflow (<code>Q7</code> model or code, <code>Q8</code> typed contracts)</td><td><code>L3</code>, <code>L4</code> (bounded reasoning, parameterized tools); <code>L7</code> (RLS on retrieved facts)</td></tr>
-                <tr><td><b>Tiered Router in One Domain Agent</b></td><td><a href="ep03_q5_domain_specific_agent.html">Q5</a> (Lean domain-specific agent)</td><td>Workflow (<code>Q7</code>–<code>Q8</code>)</td><td><code>L1</code>–<code>L4</code>, <code>L7</code></td></tr>
-                <tr><td><b>GPU Serving Mechanics (Visual Primer)</b></td><td><a href="ep03_q6_llm_gpu_serving_mechanics.html">Q6</a> (Visual glossary, <a href="ep03_q6_llm_gpu_serving_mechanics.html#walk">17-step KV walkthrough</a>, <a href="ep03_q6_llm_gpu_serving_mechanics.html#simulator">Roofline simulator</a> &amp; <a href="ep03_q6_llm_gpu_serving_mechanics.html#caching">prompt caching</a>)</td><td>Runtime foundations for Gate 2</td><td>— (Hardware &amp; serving physics)</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -1929,6 +1988,19 @@ function syncThemeButton(btn, theme) {
   btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 }
 syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
+
+// Takeaway cards are images: show the dark variant when the dark theme is on.
+(function() {
+  function syncCardImages() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.querySelectorAll("img[data-dark-src]").forEach(function(img) {
+      var want = img.getAttribute(dark ? "data-dark-src" : "data-light-src");
+      if (img.getAttribute("src") !== want) img.setAttribute("src", want);
+    });
+  }
+  new MutationObserver(syncCardImages).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  syncCardImages();
+})();
 </script>
 </body>
 </html>

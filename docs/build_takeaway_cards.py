@@ -136,6 +136,23 @@ CARDS = {
         foot_left="Statute <b>&gt;</b> SOW <b>&gt;</b> MSA <b>&gt;</b> Global",
         foot_right="ADK 2.x workflow",
     ),
+    "q6": dict(
+        eyebrow="ALL ABOUT AGENTS · EP 03 · Q6 · CHEAT CARD",
+        title="Why output tokens cost 4–8x more",
+        title_size=52,
+        subtitle="The math per token is the same. The cost is moving bytes.",
+        left=dict(title="Warehouse", mono="HBM · 80 GB", lines=["weights + KV cache", "huge, does no math"], pal=ORANGE),
+        link=dict(label="The straw", mono="3.35 TB/s bus", sub="the bottleneck"),
+        right=dict(title="Workbench", mono="SRAM + Tensor Cores", lines=["tiny, all math here", "989 TFLOPS"], pal=GREEN),
+        rules=[
+            ("Reading the prompt = one trip, many tokens", "Prefill hauls the weights once and reuses them for every prompt token. The workbench stays busy: compute-bound."),
+            ("Writing the answer = one trip per token", "Decode hauls all the weights through the straw for each new token. The workbench waits: memory-bound."),
+            ("Batching shares the trip, except the KV cache", "Many users can share one weight trip, while each user's KV cache stays private. Those unshared bytes keep output pricier."),
+            ("Smaller numbers = fewer bytes to haul", "BF16 to FP8 halves the weight bytes per token. The freed HBM holds more users' KV caches, so one GPU serves far more people."),
+        ],
+        foot_left="Ridge point <b>295 FLOPs/byte</b> · below it, you wait on HBM",
+        foot_right="NVIDIA H100 SXM5",
+    ),
 }
 
 TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
@@ -155,7 +172,7 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
   }
   .mono { font-family: "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace; }
   .eyebrow { color: #0369a1; font-weight: 700; font-size: 21px; letter-spacing: 0.16em; }
-  h1 { font-size: 58px; line-height: 1.08; font-weight: 800; color: #0f172a; margin-top: 18px; letter-spacing: -0.01em; }
+  h1 { font-size: {title_size}px; line-height: 1.08; font-weight: 800; color: #0f172a; margin-top: 18px; letter-spacing: -0.01em; }
   .sub { font-size: 25px; color: #475569; margin-top: 14px; }
   .diagram { display: flex; align-items: center; margin-top: 52px; height: 222px; }
   .box { width: 300px; height: 222px; border: 3px solid; border-radius: 16px; text-align: center; padding-top: 28px; }
@@ -244,6 +261,7 @@ def render(key, card, dark=False):
         for i, r in enumerate(card["rules"]))
     fields = dict(
         eyebrow=html.escape(card["eyebrow"]), title=html.escape(card["title"]),
+        title_size=str(card.get("title_size", 58)),
         subtitle=html.escape(card["subtitle"]), left=box(card["left"], dark), right=box(card["right"], dark),
         link_label=html.escape(card["link"]["label"]), link_mono=html.escape(card["link"]["mono"]),
         link_sub=html.escape(card["link"]["sub"]), rules=rules, acc=(DARK_PAL[card["left"]["pal"]] if dark else card["left"]["pal"])[0],

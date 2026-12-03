@@ -57,96 +57,90 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--sans);
-    font-size: 17px;
-    line-height: 1.65;
+    font-size: 16px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
   a { color: var(--accent); text-underline-offset: 3px; }
   a:hover { color: var(--accent-hover); }
-  a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
   .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; }
 
   /* Series header */
-  .masthead { padding: 72px 0 40px; }
+  .masthead { padding: 30px 0 18px; border-bottom: 1px solid var(--line-2); margin-bottom: 20px; }
+  .masthead-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin: 0 0 6px;
+  }
   .masthead h1 {
-    margin: 0 0 14px;
-    font-size: clamp(34px, 6vw, 48px);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
+    margin: 0;
+    font-size: clamp(28px, 4.5vw, 34px);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
   }
   .lede {
-    margin: 0 0 18px;
-    max-width: 640px;
-    font-size: clamp(18px, 2.6vw, 21px);
+    margin: 0;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--muted);
   }
-  .byline { margin: 0; font-family: var(--mono); font-size: 13px; color: var(--dim); }
+  .byline { margin: 0; font-family: var(--mono); font-size: 12.5px; color: var(--dim); }
 
-  .about { padding: 8px 0 44px; max-width: 700px; }
-  .about p { margin: 0 0 16px; color: var(--muted); }
-  .about p:last-child { margin-bottom: 0; }
-
-  .section-label {
-    margin: 0 0 16px;
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
+  main { display: flex; flex-direction: column; gap: 16px; }
 
   /* Episode card */
   .episode {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 36px 40px 34px;
+    border-radius: 14px;
+    padding: 20px 24px;
     box-shadow: var(--shadow);
+    scroll-margin-top: 20px;
   }
-  .ep-num { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.04em; color: var(--dim); }
+  .ep-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin: 0 0 6px;
+  }
+  .ep-topic {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .ep-meta { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--dim); }
   .episode h2 {
-    margin: 0 0 8px;
-    font-size: clamp(24px, 4vw, 30px);
-    line-height: 1.2;
+    margin: 0 0 6px;
+    font-size: clamp(20px, 3vw, 24px);
+    line-height: 1.25;
     letter-spacing: -0.02em;
   }
   .episode h2 a { color: var(--ink); text-decoration: none; }
   .episode h2 a:hover { color: var(--accent); }
-  .ep-meta { margin: 0 0 20px; font-family: var(--mono); font-size: 13px; color: var(--dim); }
-  .ep-summary { margin: 0 0 26px; color: var(--muted); }
+  .hook { margin: 0 0 14px; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
 
-  .episode h3 {
-    margin: 0 0 12px;
-    padding-top: 20px;
-    border-top: 1px solid var(--line-2);
-    font-size: 16px;
-  }
-  .stages {
-    margin: 0 0 26px;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px 32px;
-    font-size: 15.5px;
-    line-height: 1.5;
-    color: var(--muted);
-  }
-  .stages b { color: var(--ink); font-weight: 600; }
-
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 22px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; }
   .btn {
     display: inline-block;
-    padding: 12px 20px;
+    padding: 7px 14px;
     border: 1.5px solid var(--accent);
-    border-radius: 9px;
+    border-radius: 8px;
     background: var(--accent);
     color: var(--accent-ink);
-    font-size: 15.5px;
+    font-size: 14px;
     font-weight: 600;
+    line-height: 1.3;
     text-decoration: none;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
   }
@@ -154,38 +148,42 @@
   .btn.secondary { background: transparent; color: var(--accent); }
   .btn.secondary:hover { background: var(--panel-2); color: var(--accent-hover); }
 
-  .ep-note { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--dim); }
-  .sub-list { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line-2); }
-  .sub-card { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 20px 24px; }
-  .sub-card .ep-num { margin: 0 0 4px; font-size: 12px; }
-  .sub-card h3 { margin: 0 0 4px; padding: 0; border: 0; font-size: 19px; line-height: 1.3; }
-  .sub-card h3 a { color: var(--ink); text-decoration: none; }
-  .sub-card h3 a:hover { color: var(--accent); }
-  .sub-card .ep-meta { margin: 0 0 10px; font-size: 12.5px; }
-  .sub-card .ep-summary { margin: 0 0 14px; font-size: 15.5px; line-height: 1.55; }
-  .sub-card .actions { margin: 0; }
-  .sub-card .btn { padding: 8px 14px; font-size: 14px; }
+  .ep-note { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--dim); }
 
-  /* Planned episodes */
-  .planned { padding: 48px 0 0; }
-  .planned ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
-  .planned li {
+  /* Episode 03 question grid */
+  .qgrid {
     display: grid;
-    grid-template-columns: 120px 1fr;
-    gap: 16px;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--line-2);
-    color: var(--muted);
-    font-size: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-2);
   }
-  .planned li span { font-family: var(--mono); font-size: 13px; color: var(--dim); padding-top: 3px; }
-  .planned li b { color: var(--ink); font-weight: 600; }
+  .q {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 15px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--panel-2);
+    transition: border-color 0.15s ease;
+  }
+  .q:hover { border-color: var(--accent); }
+  .q .qn { margin: 0 0 2px; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+  .q h3 { margin: 0 0 4px; font-size: 15px; line-height: 1.3; letter-spacing: -0.01em; }
+  .q h3 a { color: var(--ink); text-decoration: none; }
+  .q h3 a::before { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+  .q p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+  .q .more { position: relative; z-index: 1; margin: auto 0 0; padding-top: 6px; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+  .q .more a { color: var(--dim); }
+  .q .more a:hover { color: var(--accent); }
 
   footer {
-    margin-top: 64px;
-    padding: 24px 0 56px;
+    margin-top: 32px;
+    padding: 18px 0 36px;
     border-top: 1px solid var(--line-2);
-    font-size: 14px;
+    font-size: 13.5px;
     color: var(--dim);
     display: flex;
     flex-wrap: wrap;
@@ -193,223 +191,108 @@
     gap: 8px 24px;
   }
 
-  /* Where to start */
-  .start { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 44px; }
-  .start a {
-    display: grid; grid-template-rows: auto auto; row-gap: 6px;
-    padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px;
-    background: var(--panel); color: var(--ink); text-decoration: none;
-    transition: border-color 0.15s ease, transform 0.15s ease;
-  }
-  .start a:hover { border-color: var(--accent); transform: translateY(-1px); color: var(--ink); }
-  .start .who {
-    font-family: var(--mono); font-size: 11.5px; line-height: 1.4; letter-spacing: 0.04em; color: var(--dim);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .start .go {
-    font-size: 15.5px; font-weight: 600; line-height: 1.35;
-    min-height: calc(2 * 1.35em);
-  }
-  .start .go > span { display: block; white-space: nowrap; }
-  .start .go > span:last-child::after { content: "\00a0→"; color: var(--accent); }
-
-  /* Compact cards */
-  .hook { margin: 0 0 20px; font-size: 17.5px; line-height: 1.55; color: var(--muted); }
-  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin: 0 0 12px; font-size: 14px; }
-  .node { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); white-space: nowrap; }
-  .node.ctl { border-color: var(--accent); color: var(--accent); background: transparent; font-weight: 600; }
-  .arrow { color: var(--dim); font-size: 14px; padding: 0 2px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; padding: 0; list-style: none; }
-  .tags li { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--muted); }
-  .flow-key { margin: 0 0 14px; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
-
-  /* Episode 03 question grid */
-  .qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; }
-  .q { position: relative; padding: 16px 18px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); }
-  .q:hover { border-color: var(--accent); }
-  .q .qn { margin: 0 0 4px; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
-  .q h3 { margin: 0 0 6px; padding: 0; border: 0; font-size: 16px; line-height: 1.35; }
-  .q h3 a { color: var(--ink); text-decoration: none; }
-  .q h3 a::before { content: ""; position: absolute; inset: 0; border-radius: 12px; }
-  .q p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
-  .q .more { position: relative; z-index: 1; margin: 0; font-family: var(--mono); font-size: 12px; }
-  .q .more a { color: var(--dim); }
-  .q .more a:hover { color: var(--accent); }
-
-  /* Topic map */
-  .map { margin: 0 0 48px; padding: 22px 24px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
-  .map .section-label { margin-bottom: 8px; }
-  .tm { display: block; width: 100%; height: auto; }
-  .tm-tall { display: none; }
-  .tm-node rect { fill: var(--panel-2); stroke: var(--line); stroke-width: 1; transition: stroke 0.15s ease; }
-  .tm-node.tm-accent rect { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
-  .tm-node.tm-wip rect { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: 0.8; }
-  .tm-node.tm-wip .tm-t { fill: var(--muted); }
-  .tm-node:not(.tm-wip):hover rect, .tm-node:not(.tm-wip):focus-visible rect { stroke: var(--accent); stroke-width: 2; }
-  .tm-node { outline: none; }
-  .tm-t { fill: var(--ink); font-family: var(--sans); font-weight: 600; text-anchor: middle; }
-  .tm-s { fill: var(--dim); font-family: var(--sans); text-anchor: middle; }
-  .tm-e { stroke: var(--dim); stroke-width: 1.3; }
-  .tm-e.tm-e-wip { stroke-dasharray: 4 3; opacity: 0.75; }
-  .tm-head { fill: var(--dim); }
-  .tm-l { fill: var(--dim); font-family: var(--mono); font-size: 11px; }
-  .tm-h { fill: var(--dim); font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
-  .tm-key { fill: none; stroke: var(--accent); stroke-width: 1.5; }
-  @media (max-width: 640px) {
-    .map { padding: 18px 12px 10px; }
-    .tm-wide { display: none; }
-    .tm-tall { display: block; }
-  }
-
-  /* Card thumbnails */
-  .thumb { display: block; margin: 0 0 22px; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; background: #fff; }
-  .thumb img { display: block; width: 100%; height: auto; }
-  .q .qthumb { display: flex; align-items: center; justify-content: center; margin: -16px -18px 12px; aspect-ratio: 16 / 9; padding: 10px; overflow: hidden; border-bottom: 1px solid var(--line-2); border-radius: 12px 12px 0 0; background: #fff; }
-  .q .qthumb img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
-
-  @media (max-width: 760px) {
-    .start { grid-template-columns: 1fr 1fr; }
-    .start a { padding: 14px 14px; }
-    .start .go { font-size: 15px; }
+  @media (max-width: 680px) {
+    .wrap { padding: 0 16px; }
+    .masthead { padding: 26px 0 16px; margin-bottom: 18px; }
+    .episode { padding: 18px 18px; border-radius: 12px; }
+    .ep-head { flex-direction: column; gap: 2px; }
     .qgrid { grid-template-columns: 1fr; }
-  }
-
-  @media (max-width: 640px) {
-    body { font-size: 16px; }
-    .masthead { padding: 48px 0 32px; }
-    .episode { padding: 26px 22px 24px; border-radius: 14px; }
-    .stages { grid-template-columns: 1fr; }
-    .btn { width: 100%; text-align: center; }
-    .planned li { grid-template-columns: 1fr; gap: 2px; }
   }
 </style>
 </head>
 <body>
   <div class="wrap">
     <header class="masthead">
-      <h1>All About Agents</h1>
+      <div class="masthead-top">
+        <h1>All About Agents</h1>
+        <p class="byline">By Eva Khmelinskaya</p>
+      </div>
       <p class="lede">Field notes, architectures, and reference guides on building and operating production AI systems.</p>
-      <p class="byline">By Eva Khmelinskaya</p>
     </header>
 
     <main>
-      <nav class="start" aria-label="Where to start">
-        <a href="ep02_designing_agentic_systems.html"><span class="who">New to agents</span><span class="go"><span>Read the</span> <span>mental model</span></span></a>
-        <a href="ep01_securing_agent_to_database.html"><span class="who">Securing data</span><span class="go"><span>Secure the</span> <span>data path</span></span></a>
-        <a href="ep01_securing_agent_to_database-lab/guide/site/"><span class="who">Learn by doing</span><span class="go"><span>Run the</span> <span>hands-on lab</span></span></a>
-        <a href="ep03_foundational_questions.html"><span class="who">Interview prep</span><span class="go"><span>Browse</span> <span>Episode 03</span></span></a>
-      </nav>
-
-      <section class="map" aria-labelledby="map-label">
-        <p class="section-label" id="map-label">How the series fits together</p>
-        <!-- topic-map:start -->
-<svg class="tm tm-wide" viewBox="0 0 880 386" role="img" aria-labelledby="tm-title-wide"><title id="tm-title-wide">How the series fits together: Episode 02 designs the workflow and pairs with its local chaos lab, Episode 01 secures the data path and pairs with its GCP lab, and the Episode 03 questions, Q3 forecasting notebook, and work-in-progress Q5 capstone lab build on both.</title><defs><marker id="tm-arrow-wide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tm-head"/></marker></defs><line class="tm-e" x1="395" y1="52.0" x2="481" y2="52.0" marker-end="url(#tm-arrow-wide)"/><text class="tm-l" x="438.0" y="45.0" text-anchor="middle">data seam</text><line class="tm-e" x1="111.0" y1="84" x2="111.0" y2="116" marker-end="url(#tm-arrow-wide)"/><text class="tm-l" x="119.0" y="104.0" text-anchor="start">run it</text><line class="tm-e" x1="304.0" y1="84" x2="304.0" y2="116" marker-end="url(#tm-arrow-wide)"/><line class="tm-e" x1="576.0" y1="84" x2="576.0" y2="116" marker-end="url(#tm-arrow-wide)"/><text class="tm-l" x="584.0" y="104.0" text-anchor="start">build it</text><line class="tm-e" x1="769.0" y1="84" x2="769.0" y2="116" marker-end="url(#tm-arrow-wide)"/><line class="tm-e" x1="372.0" y1="290" x2="372.0" y2="316" marker-end="url(#tm-arrow-wide)"/><text class="tm-l" x="380.0" y="307.0" text-anchor="start">run it</text><line class="tm-e tm-e-wip" x1="658.0" y1="290" x2="658.0" y2="316" marker-end="url(#tm-arrow-wide)"/><text class="tm-l" x="666.0" y="307.0" text-anchor="start">WIP</text><text class="tm-h" x="20" y="218">INTERVIEW QUESTIONS · EPISODE 03</text><a href="ep02_designing_agentic_systems.html" class="tm-node tm-accent"><rect x="20" y="20" width="375" height="64" rx="10"/><text class="tm-t" x="207.5" y="49.0" font-size="15">Design the workflow</text><text class="tm-s" x="207.5" y="66.0" font-size="12">Episode 02</text></a><a href="ep01_securing_agent_to_database.html" class="tm-node tm-accent"><rect x="485" y="20" width="375" height="64" rx="10"/><text class="tm-t" x="672.5" y="49.0" font-size="15">Secure the data path</text><text class="tm-s" x="672.5" y="66.0" font-size="12">Episode 01</text></a><a href="ep02_designing_agentic_systems-lab/guide/site/" class="tm-node tm-accent"><rect x="20" y="120" width="182" height="56" rx="10"/><text class="tm-t" x="111.0" y="145.0" font-size="13">Chaos lab</text><text class="tm-s" x="111.0" y="161.0" font-size="11">Runs Episode 02 locally</text></a><a href="ref/ep02-full-architecture.html" class="tm-node"><rect x="213" y="120" width="182" height="56" rx="10"/><text class="tm-t" x="304.0" y="145.0" font-size="13">Full architecture</text><text class="tm-s" x="304.0" y="161.0" font-size="11">Episode 02 in one view</text></a><a href="ep01_securing_agent_to_database-lab/guide/site/" class="tm-node tm-accent"><rect x="485" y="120" width="182" height="56" rx="10"/><text class="tm-t" x="576.0" y="145.0" font-size="13">Hands-on lab</text><text class="tm-s" x="576.0" y="161.0" font-size="11">Builds Episode 01 on GCP</text></a><a href="ref/agnostic-architecture.html#other-deep-dives" class="tm-node"><rect x="678" y="120" width="182" height="56" rx="10"/><text class="tm-t" x="769.0" y="145.0" font-size="13">Reference deep dives</text><text class="tm-s" x="769.0" y="161.0" font-size="11">One page per stage</text></a><a href="ep03_q1_enterprise_llm_trust.html" class="tm-node"><rect x="20.0" y="232" width="132.0" height="58" rx="10"/><text class="tm-t" x="86.0" y="258.0" font-size="13">LLM trust</text><text class="tm-s" x="86.0" y="274.0" font-size="11">Question 01</text></a><a href="ep03_q2_model_spectrum_economics.html" class="tm-node"><rect x="163.0" y="232" width="132.0" height="58" rx="10"/><text class="tm-t" x="229.0" y="258.0" font-size="13">Model choice</text><text class="tm-s" x="229.0" y="274.0" font-size="11">Question 02</text></a><a href="ep03_q3_retail_demand_forecasting.html" class="tm-node"><rect x="306.0" y="232" width="132.0" height="58" rx="10"/><text class="tm-t" x="372.0" y="258.0" font-size="13">Forecasting</text><text class="tm-s" x="372.0" y="274.0" font-size="11">Question 03</text></a><a href="ep03_q4_modern_rag_pairings.html" class="tm-node"><rect x="449.0" y="232" width="132.0" height="58" rx="10"/><text class="tm-t" x="515.0" y="258.0" font-size="13">Context &amp; RAG</text><text class="tm-s" x="515.0" y="274.0" font-size="11">Question 04</text></a><a href="ep03_q5_domain_specific_agent.html" class="tm-node"><rect x="592.0" y="232" width="132.0" height="58" rx="10"/><text class="tm-t" x="658.0" y="258.0" font-size="13">Domain agent</text><text class="tm-s" x="658.0" y="274.0" font-size="11">Question 05</text></a><a href="ep03_q6_llm_gpu_serving_mechanics.html" class="tm-node"><rect x="735.0" y="232" width="132.0" height="58" rx="10"/><text class="tm-t" x="801.0" y="258.0" font-size="13">GPU serving</text><text class="tm-s" x="801.0" y="274.0" font-size="11">Question 06</text></a><a href="https://colab.research.google.com/github/evekhm/all-about-agents/blob/main/ep03_q3_retail_demand_forecasting-lab/retail_demand_forecasting_lab.ipynb" class="tm-node tm-accent" target="_blank" rel="noopener"><rect x="306.0" y="320" width="132.0" height="52" rx="10"/><text class="tm-t" x="372.0" y="343.0" font-size="13">Forecasting lab</text><text class="tm-s" x="372.0" y="359.0" font-size="11">Q3 Colab notebook</text></a><a href="ep03_domain_agent_capstone-lab/guide/site/" class="tm-node tm-wip"><rect x="592.0" y="320" width="132.0" height="52" rx="10"/><text class="tm-t" x="658.0" y="343.0" font-size="13">Capstone lab</text><text class="tm-s" x="658.0" y="359.0" font-size="11">Work in progress</text></a></svg>
-<svg class="tm tm-tall" viewBox="0 0 360 606" role="img" aria-labelledby="tm-title-tall"><title id="tm-title-tall">How the series fits together: Episode 02 designs the workflow and pairs with its local chaos lab, Episode 01 secures the data path and pairs with its GCP lab, and the Episode 03 questions, Q3 forecasting notebook, and work-in-progress Q5 capstone lab build on both.</title><defs><marker id="tm-arrow-tall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tm-head"/></marker></defs><line class="tm-e" x1="97.0" y1="66" x2="97.0" y2="88" marker-end="url(#tm-arrow-tall)"/><text class="tm-l" x="105.0" y="81.0" text-anchor="start">run it</text><line class="tm-e" x1="263.0" y1="66" x2="263.0" y2="88" marker-end="url(#tm-arrow-tall)"/><line class="tm-e" x1="97.0" y1="226" x2="97.0" y2="248" marker-end="url(#tm-arrow-tall)"/><text class="tm-l" x="105.0" y="241.0" text-anchor="start">build it</text><line class="tm-e" x1="263.0" y1="226" x2="263.0" y2="248" marker-end="url(#tm-arrow-tall)"/><text class="tm-h" x="20" y="336">INTERVIEW QUESTIONS · EPISODE 03</text><a href="ep02_designing_agentic_systems.html" class="tm-node tm-accent"><rect x="20" y="12" width="320" height="54" rx="10"/><text class="tm-t" x="180.0" y="36.0" font-size="13">Design the workflow</text><text class="tm-s" x="180.0" y="52.0" font-size="11">Episode 02</text></a><a href="ep02_designing_agentic_systems-lab/guide/site/" class="tm-node tm-accent"><rect x="20" y="92" width="154" height="52" rx="10"/><text class="tm-t" x="97.0" y="115.0" font-size="13">Chaos lab</text><text class="tm-s" x="97.0" y="131.0" font-size="11">Runs Episode 02 locally</text></a><a href="ref/ep02-full-architecture.html" class="tm-node"><rect x="186" y="92" width="154" height="52" rx="10"/><text class="tm-t" x="263.0" y="115.0" font-size="13">Full architecture</text><text class="tm-s" x="263.0" y="131.0" font-size="11">Episode 02 in one view</text></a><a href="ep01_securing_agent_to_database.html" class="tm-node tm-accent"><rect x="20" y="172" width="320" height="54" rx="10"/><text class="tm-t" x="180.0" y="196.0" font-size="13">Secure the data path</text><text class="tm-s" x="180.0" y="212.0" font-size="11">Episode 01</text></a><a href="ep01_securing_agent_to_database-lab/guide/site/" class="tm-node tm-accent"><rect x="20" y="252" width="154" height="52" rx="10"/><text class="tm-t" x="97.0" y="275.0" font-size="13">Hands-on lab</text><text class="tm-s" x="97.0" y="291.0" font-size="11">Builds Episode 01 on GCP</text></a><a href="ref/agnostic-architecture.html#other-deep-dives" class="tm-node"><rect x="186" y="252" width="154" height="52" rx="10"/><text class="tm-t" x="263.0" y="275.0" font-size="13">Reference deep dives</text><text class="tm-s" x="263.0" y="291.0" font-size="11">One page per stage</text></a><a href="ep03_q1_enterprise_llm_trust.html" class="tm-node"><rect x="20" y="348" width="154" height="52" rx="10"/><text class="tm-t" x="97.0" y="371.0" font-size="13">LLM trust</text><text class="tm-s" x="97.0" y="387.0" font-size="11">Question 01</text></a><a href="ep03_q2_model_spectrum_economics.html" class="tm-node"><rect x="186" y="348" width="154" height="52" rx="10"/><text class="tm-t" x="263.0" y="371.0" font-size="13">Model choice</text><text class="tm-s" x="263.0" y="387.0" font-size="11">Question 02</text></a><a href="ep03_q3_retail_demand_forecasting.html" class="tm-node"><rect x="20" y="412" width="154" height="52" rx="10"/><text class="tm-t" x="97.0" y="435.0" font-size="13">Forecasting</text><text class="tm-s" x="97.0" y="451.0" font-size="11">Question 03</text></a><a href="ep03_q4_modern_rag_pairings.html" class="tm-node"><rect x="186" y="412" width="154" height="52" rx="10"/><text class="tm-t" x="263.0" y="435.0" font-size="13">Context &amp; RAG</text><text class="tm-s" x="263.0" y="451.0" font-size="11">Question 04</text></a><a href="ep03_q5_domain_specific_agent.html" class="tm-node"><rect x="20" y="476" width="154" height="52" rx="10"/><text class="tm-t" x="97.0" y="499.0" font-size="13">Domain agent</text><text class="tm-s" x="97.0" y="515.0" font-size="11">Question 05</text></a><a href="ep03_q6_llm_gpu_serving_mechanics.html" class="tm-node"><rect x="186" y="476" width="154" height="52" rx="10"/><text class="tm-t" x="263.0" y="499.0" font-size="13">GPU serving</text><text class="tm-s" x="263.0" y="515.0" font-size="11">Question 06</text></a><a href="https://colab.research.google.com/github/evekhm/all-about-agents/blob/main/ep03_q3_retail_demand_forecasting-lab/retail_demand_forecasting_lab.ipynb" class="tm-node tm-accent" target="_blank" rel="noopener"><rect x="20" y="540" width="154" height="52" rx="10"/><text class="tm-t" x="97.0" y="563.0" font-size="13">Forecasting lab</text><text class="tm-s" x="97.0" y="579.0" font-size="11">Q3 Colab notebook</text></a><a href="ep03_domain_agent_capstone-lab/guide/site/" class="tm-node tm-wip"><rect x="186" y="540" width="154" height="52" rx="10"/><text class="tm-t" x="263.0" y="563.0" font-size="13">Capstone lab</text><text class="tm-s" x="263.0" y="579.0" font-size="11">Work in progress</text></a></svg>
-<!-- topic-map:end -->
-      </section>
-
-      <section aria-labelledby="episodes-label">
-        <p class="section-label" id="episodes-label">Topic · Agentic Governance</p>
-
-        <article class="episode">
-          <p class="ep-num">Episode 01</p>
-          <h2><a id="ep01-title-link" href="ep01_securing_agent_to_database.html">Securing the Agent-to-Database Connection</a></h2>
+      <article class="episode" aria-labelledby="episodes-label">
+        <div class="ep-head">
+          <p class="ep-topic" id="episodes-label">Episode 01 · Agentic Governance</p>
           <p class="ep-meta">November 2026 · about 90 minutes · hands-on lab</p>
-          <a class="thumb" href="ep01_securing_agent_to_database.html#fig-hero" tabindex="-1" aria-hidden="true"><img src="img/home/ep01.webp" alt="" width="1400" height="1026" loading="lazy"></a>
+        </div>
+        <h2><a id="ep01-title-link" href="ep01_securing_agent_to_database.html">Securing the Agent-to-Database Connection</a></h2>
+        <p class="hook">One customer question, “What is the status of my order ORD-104?”, and eight ways it can leak data. The episode closes them one layer at a time, on Google Cloud.</p>
+        <div class="actions">
+          <a class="btn" id="ep01-read-btn" href="ep01_securing_agent_to_database.html">Read Episode 01</a>
+          <a class="btn secondary" id="ep01-lab-btn" href="ep01_securing_agent_to_database-lab/guide/site/">Hands-on Lab</a>
+          <a class="btn secondary" id="ep01-pdf-btn" href="ep01_securing_agent_to_database.pdf">PDF</a>
+        </div>
+        <p class="ep-note">Lab also as a <a id="ep01-lab-single-link" href="ep01_securing_agent_to_database-lab/">single-page checklist</a>.</p>
+      </article>
 
-          <p class="hook">One customer question, “What is the status of my order ORD-104?”, and eight ways it can leak data. The episode closes them one layer at a time, on Google Cloud.</p>
-
-          <div class="actions">
-            <a class="btn" id="ep01-read-btn" href="ep01_securing_agent_to_database.html">Read Episode 01</a>
-            <a class="btn secondary" id="ep01-lab-btn" href="ep01_securing_agent_to_database-lab/guide/site/">Hands-on Lab</a>
-            <a class="btn secondary" id="ep01-pdf-btn" href="ep01_securing_agent_to_database.pdf">Download PDF</a>
-          </div>
-          <p class="ep-note">Lab also as a <a id="ep01-lab-single-link" href="ep01_securing_agent_to_database-lab/">single-page checklist</a>.</p>
-        </article>
-      </section>
-
-      <section aria-labelledby="design-label" style="margin-top:40px;">
-        <p class="section-label" id="design-label">Topic · System Design</p>
-
-        <article class="episode">
-          <p class="ep-num">Episode 02</p>
-          <h2><a id="ep02-title-link" href="ep02_designing_agentic_systems.html">A Mental Model for Designing Agentic Systems</a></h2>
+      <article class="episode" aria-labelledby="design-label">
+        <div class="ep-head">
+          <p class="ep-topic" id="design-label">Episode 02 · System Design</p>
           <p class="ep-meta">November 2026 · about 30 minutes · hands-on chaos lab</p>
-          <a class="thumb" href="ep02_designing_agentic_systems.html#fig-four-blocks" tabindex="-1" aria-hidden="true"><img src="img/home/ep02.webp" alt="" width="1400" height="284" loading="lazy"></a>
+        </div>
+        <h2><a id="ep02-title-link" href="ep02_designing_agentic_systems.html">A Mental Model for Designing Agentic Systems</a></h2>
+        <p class="hook">Turn a box-and-arrow sketch of “agents” into a real architecture: where a language model belongs, where code takes over, and how state moves between steps.</p>
+        <div class="actions">
+          <a class="btn" id="ep02-read-btn" href="ep02_designing_agentic_systems.html">Read Episode 02</a>
+          <a class="btn secondary" id="ep02-lab-btn" href="ep02_designing_agentic_systems-lab/guide/site/">Chaos Lab</a>
+          <a class="btn secondary" id="ep02-ref-btn" href="ref/ep02-full-architecture.html">Architecture</a>
+          <a class="btn secondary" id="ep02-pdf-btn" href="ep02_designing_agentic_systems.pdf">PDF</a>
+          <a class="btn secondary" id="ep02-medium-btn" href="https://medium.com/google-cloud/a-mental-model-for-designing-agentic-systems-aaf90dcc9f3d" target="_blank" rel="noopener">Medium</a>
+        </div>
+        <p class="ep-note">Lab also as a <a id="ep02-lab-single-link" href="ep02_designing_agentic_systems-lab/">single-page checklist</a>.</p>
+      </article>
 
-          <p class="hook">Turn a box-and-arrow sketch of “agents” into a real architecture: where a language model belongs, where code takes over, and how state moves between steps.</p>
+      <article class="episode" aria-labelledby="interview-label">
+        <div class="ep-head">
+          <p class="ep-topic" id="interview-label">Episode 03 · AI System Design Interviews</p>
+          <p class="ep-meta">November 2026 · six questions, 15–50 minutes each</p>
+        </div>
+        <h2><a id="ep03-title-link" href="ep03_foundational_questions.html">AI System Design Interview Questions</a></h2>
+        <p class="hook">Six questions that come up in every enterprise AI design review, each answered as a short, self-contained guide.</p>
+        <div class="actions">
+          <a class="btn" id="ep03-open-btn" href="ep03_foundational_questions.html">Open Episode 03</a>
+        </div>
 
-          <div class="actions">
-            <a class="btn" id="ep02-read-btn" href="ep02_designing_agentic_systems.html">Read Ep 02</a>
-            <a class="btn secondary" id="ep02-lab-btn" href="ep02_designing_agentic_systems-lab/guide/site/">Chaos Lab</a>
-            <a class="btn secondary" id="ep02-ref-btn" href="ref/ep02-full-architecture.html">Architecture</a>
-            <a class="btn secondary" id="ep02-pdf-btn" href="ep02_designing_agentic_systems.pdf">PDF</a>
-            <a class="btn secondary" id="ep02-medium-btn" href="https://medium.com/google-cloud/a-mental-model-for-designing-agentic-systems-aaf90dcc9f3d" target="_blank" rel="noopener">Medium</a>
+        <div class="qgrid">
+          <div class="q">
+            <p class="qn">Q01 · 25 min</p>
+            <h3><a id="ep03-q1-link" href="ep03_q1_enterprise_llm_trust.html">Making an LLM Trustworthy for an Enterprise</a></h3>
+            <p>Seven checkable trust layers, from grounding to audit.</p>
+            <p class="more"><a href="ep03_q1_enterprise_llm_trust.pdf">PDF</a> · <a id="ep03-q1-medium-btn" href="https://medium.com/@evekhm/making-an-llm-trustworthy-for-an-enterprise-customer-952c98e65ede" target="_blank" rel="noopener">Medium</a></p>
           </div>
-          <p class="ep-note">Lab also as a <a id="ep02-lab-single-link" href="ep02_designing_agentic_systems-lab/">single-page checklist</a>.</p>
-        </article>
-      </section>
-
-      <section aria-labelledby="interview-label" style="margin-top:40px;">
-        <p class="section-label" id="interview-label">Topic · AI System Design Interviews</p>
-
-        <article class="episode">
-          <p class="ep-num">Episode 03</p>
-          <h2><a id="ep03-title-link" href="ep03_foundational_questions.html">AI System Design Interview Questions</a></h2>
-          <p class="ep-meta">November 2026 · six questions, 15–45 minutes each</p>
-
-          <p class="hook">Six questions that come up in every enterprise AI design review, each answered as a short, self-contained guide.</p>
-
-          <div class="actions" style="margin-bottom:0;">
-            <a class="btn" id="ep03-open-btn" href="ep03_foundational_questions.html">Open Episode 03</a>
+          <div class="q">
+            <p class="qn">Q02 · 30 min</p>
+            <h3><a id="ep03-q2-link" href="ep03_q2_model_spectrum_economics.html">Open-Weight vs. Proprietary Models</a></h3>
+            <p>Three gates and a five-tier router, from classical ML to frontier.</p>
+            <p class="more"><a href="ep03_q2_model_spectrum_economics.pdf">PDF</a></p>
           </div>
-
-          <div class="qgrid">
-            <div class="q">
-              <span class="qthumb" aria-hidden="true"><img src="img/home/q1.webp" alt="" width="720" height="475" loading="lazy"></span>
-              <p class="qn">Q01 · 25 min</p>
-              <h3><a id="ep03-q1-link" href="ep03_q1_enterprise_llm_trust.html">Making an LLM Trustworthy for an Enterprise</a></h3>
-              <p>Seven checkable trust layers, from grounding to audit.</p>
-              <p class="more"><a href="ep03_q1_enterprise_llm_trust.pdf">PDF</a> · <a id="ep03-q1-medium-btn" href="https://medium.com/@evekhm/making-an-llm-trustworthy-for-an-enterprise-customer-952c98e65ede" target="_blank" rel="noopener">Medium</a></p>
-            </div>
-            <div class="q">
-              <span class="qthumb" aria-hidden="true"><img src="img/home/q2.webp" alt="" width="720" height="486" loading="lazy"></span>
-              <p class="qn">Q02 · 30 min</p>
-              <h3><a id="ep03-q2-link" href="ep03_q2_model_spectrum_economics.html">Open-Weight vs. Proprietary Models</a></h3>
-              <p>Three gates and a five-tier router, from classical ML to frontier.</p>
-              <p class="more"><a href="ep03_q2_model_spectrum_economics.pdf">PDF</a></p>
-            </div>
-            <div class="q">
-              <span class="qthumb" aria-hidden="true"><img src="img/home/q3.webp" alt="" width="720" height="475" loading="lazy"></span>
-              <p class="qn">Q03 · 15 min</p>
-              <h3><a id="ep03-q3-link" href="ep03_q3_retail_demand_forecasting.html">Retail Demand Forecasting</a></h3>
-              <p>Why forecasting models own the numbers and LLMs stay in sidecars.</p>
-              <p class="more"><a href="ep03_q3_retail_demand_forecasting.pdf">PDF</a> · <a id="ep03-q3-colab-btn" href="https://colab.research.google.com/github/evekhm/all-about-agents/blob/main/ep03_q3_retail_demand_forecasting-lab/retail_demand_forecasting_lab.ipynb" target="_blank" rel="noopener">Colab Lab</a> · <a id="ep03-q3-lab-src" href="https://github.com/evekhm/all-about-agents/tree/main/ep03_q3_retail_demand_forecasting-lab" target="_blank" rel="noopener">Lab Repo</a></p>
-            </div>
-            <div class="q">
-              <span class="qthumb" aria-hidden="true"><img src="img/home/q4.webp" alt="" width="720" height="368" loading="lazy"></span>
-              <p class="qn">Q04 · 40 min</p>
-              <h3><a id="ep03-q4-link" href="ep03_q4_modern_rag_pairings.html">Retrieval and Context Engineering</a></h3>
-              <p>Six shifts past naive chunking, and five production pairings.</p>
-              <p class="more"><a href="ep03_q4_modern_rag_pairings.pdf">PDF</a></p>
-            </div>
-            <div class="q">
-              <span class="qthumb" aria-hidden="true"><img src="img/home/q5.webp" alt="" width="720" height="523" loading="lazy"></span>
-              <p class="qn">Q05 · 20 min</p>
-              <h3><a id="ep03-q5-link" href="ep03_q5_domain_specific_agent.html">A Lean, Domain-Specific Agent</a></h3>
-              <p>Compiled policies, defined terms, and an ADK 2.x workflow.</p>
-              <p class="more"><a href="ep03_q5_domain_specific_agent.pdf">PDF</a></p>
-            </div>
-            <div class="q">
-              <span class="qthumb" aria-hidden="true"><img src="img/home/q6.webp" alt="" width="720" height="218" loading="lazy"></span>
-              <p class="qn">Q06 · 45 min</p>
-              <h3><a id="ep03-q6-link" href="ep03_q6_llm_gpu_serving_mechanics.html">How an LLM Runs on a GPU</a></h3>
-              <p>Tokens, VRAM, KV cache, and why output tokens cost more.</p>
-              <p class="more"><a href="ep03_q6_llm_gpu_serving_mechanics.pdf">PDF</a></p>
-            </div>
+          <div class="q">
+            <p class="qn">Q03 · 15 min</p>
+            <h3><a id="ep03-q3-link" href="ep03_q3_retail_demand_forecasting.html">Retail Demand Forecasting</a></h3>
+            <p>Why forecasting models own the numbers and LLMs stay in sidecars.</p>
+            <p class="more"><a href="ep03_q3_retail_demand_forecasting.pdf">PDF</a> · <a id="ep03-q3-colab-btn" href="https://colab.research.google.com/github/evekhm/all-about-agents/blob/main/ep03_q3_retail_demand_forecasting-lab/retail_demand_forecasting_lab.ipynb" target="_blank" rel="noopener">Colab Lab</a> · <a id="ep03-q3-lab-src" href="https://github.com/evekhm/all-about-agents/tree/main/ep03_q3_retail_demand_forecasting-lab" target="_blank" rel="noopener">Lab Repo</a></p>
           </div>
-        </article>
-      </section>
+          <div class="q">
+            <p class="qn">Q04 · 40 min</p>
+            <h3><a id="ep03-q4-link" href="ep03_q4_modern_rag_pairings.html">Retrieval and Context Engineering</a></h3>
+            <p>Six shifts past naive chunking, and five production pairings.</p>
+            <p class="more"><a href="ep03_q4_modern_rag_pairings.pdf">PDF</a></p>
+          </div>
+          <div class="q">
+            <p class="qn">Q05 · 20 min</p>
+            <h3><a id="ep03-q5-link" href="ep03_q5_domain_specific_agent.html">A Lean, Domain-Specific Agent</a></h3>
+            <p>Compiled policies, defined terms, and an ADK 2.x workflow.</p>
+            <p class="more"><a href="ep03_q5_domain_specific_agent.pdf">PDF</a> · <a id="ep03-q5-capstone-btn" href="ep03_domain_agent_capstone-lab/guide/site/">Capstone Lab (WIP)</a></p>
+          </div>
+          <div class="q">
+            <p class="qn">Q06 · 50 min</p>
+            <h3><a id="ep03-q6-link" href="ep03_q6_llm_gpu_serving_mechanics.html">Why Output Tokens Cost 4x–8x More</a></h3>
+            <p>GPU memory physics behind LLM pricing, latency, and prompt caching.</p>
+            <p class="more"><a href="ep03_q6_llm_gpu_serving_mechanics.pdf">PDF</a></p>
+          </div>
+        </div>
+      </article>
     </main>
 
     <footer>

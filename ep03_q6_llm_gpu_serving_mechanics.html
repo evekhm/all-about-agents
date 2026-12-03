@@ -20,10 +20,10 @@
   </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>All About Agents · Episode 03 · Question 06 — How an LLM Actually Runs on a GPU</title>
-  <meta name="description" content="A visual walkthrough of data movement across the GPU memory hierarchy—tokens, HBM vs. SRAM, numerical precision, the 4 VRAM pools, FlashAttention, Roofline physics, scaling from 1 to 100 concurrent users, and why output tokens cost 4x–8x more than input tokens." />
-  <meta property="og:title" content="All About Agents · Episode 03 · Question 06 — How an LLM Actually Runs on a GPU" />
-  <meta property="og:description" content="A visual walkthrough of data movement across the GPU memory hierarchy—tokens, HBM vs. SRAM, numerical precision, the 4 VRAM pools, FlashAttention, Roofline physics, scaling from 1 to 100 concurrent users, and why output tokens cost 4x–8x more than input tokens." />
+  <title>All About Agents · Episode 03 · Question 06 — Why Output Tokens Cost 4x–8x More Than Input Tokens</title>
+  <meta name="description" content="The GPU memory physics behind LLM pricing, streaming speed, prompt caching discounts, and agent architecture." />
+  <meta property="og:title" content="All About Agents · Episode 03 · Question 06 — Why Output Tokens Cost 4x–8x More Than Input Tokens" />
+  <meta property="og:description" content="The GPU memory physics behind LLM pricing, streaming speed, prompt caching discounts, and agent architecture." />
   <meta property="og:type" content="article" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -215,6 +215,8 @@
   .sheet-b {
     padding: 28px;
   }
+  .sheet .post-prose > h2:first-child { margin-top: 0; }
+  .sheet .post-prose > :last-child { margin-bottom: 0; }
 
   .post-prose {
     max-width: 100%;
@@ -624,7 +626,7 @@
     .code-card, .link pre { overflow: visible !important; }
     .code-card pre { white-space: pre-wrap; word-break: break-word; font-size: 10.5px; line-height: 1.45; }
     .link pre { white-space: pre-wrap; word-break: break-word; font-size: 9.2px; line-height: 1.45; padding: 10px 10px; }
-    .q-group-title, .post-prose h3, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
+    .q-group-title, .post-prose h2, .post-prose h3, .post-prose h4, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
     .nine-q-wrap > .tbl-wrap { display: contents; }
     #cheatsheet { break-before: page; break-inside: avoid; margin-bottom: 12px; }
     #references { break-before: page; break-inside: avoid; }
@@ -881,6 +883,8 @@
     #cheatsheet th, #cheatsheet td { padding: 2.8px 5px; }
     #cheatsheet .nine-q-wrap { padding: 8px 12px 10px; margin: 6px 0 8px; }
     #cheatsheet .nine-q-head { padding-bottom: 5px; margin-bottom: 5px; font-size: 10px; }
+    #sheet-takeaway { break-inside: avoid; break-after: page; }
+    .takeaway-card { break-inside: avoid; }
     #references { break-before: auto !important; }
     #content .sheet-b { padding-bottom: 6px; }
     #cheatsheet { break-before: page !important; break-inside: avoid !important; }
@@ -1411,6 +1415,7 @@
     <a href="#sec-6">4x–8x Math</a>
     <a href="#simulator">Simulator</a>
     <a href="#caching">Caching</a>
+    <a href="#sec-7">Summary</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-icon">◑</span><span class="theme-label"> Switch to Dark Mode</span></button>
   </nav>
@@ -1422,25 +1427,40 @@
     <div class="hero-card">
       <div class="hero-top">
         <span class="eyebrow"><a href="index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">All About Agents</a> · <a href="ep03_foundational_questions.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">Episode 03: AI System Design Interview Questions</a> · Question 06</span>
-        <h1>How an LLM Actually Runs on a GPU</h1>
-        <p>A visual walkthrough of data movement across the GPU memory hierarchy—tokens, HBM vs. SRAM, numerical precision, the 4 VRAM pools, Roofline physics, scaling from 1 to 100 concurrent users, and why output tokens cost 4x–8x more than input tokens.</p>
-        <p style="font-family:var(--mono);font-size:12px;">By Eva Khmelinskaya · December 2026 · about 45 minutes to read</p>
+        <h1>Why Output Tokens Cost 4x–8x More Than Input Tokens</h1>
+        <p>The GPU memory physics behind LLM pricing, streaming speed, prompt caching discounts, and agent architecture.</p>
+        <p style="font-family:var(--mono);font-size:12px;">By Eva Khmelinskaya · December 2026 · about 50 minutes to read</p>
       </div>
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In <a href="ep03_q2_model_spectrum_economics.html">Question 02</a>, our model-selection and cost math depends on GPU serving physics—memory ceilings, memory bandwidth, and batching limits. Here we step back and trace the entire mechanics around <strong>data movement across the GPU memory hierarchy</strong>, anchored on a single reference accelerator: the <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">NVIDIA H100 SXM5</a> (<code>80 GB</code> HBM3 at <code>3.35 TB/s</code> bandwidth, <code>50 MB</code> L2 cache / <code>~33 MB</code> of L1 / shared memory inside its 132 Streaming Multiprocessors, or SMs, and <code>989 TFLOPS</code> dense BF16 compute), alongside the <a href="https://www.nvidia.com/en-us/data-center/l4/" target="_blank" rel="noopener">NVIDIA L4</a> (<code>24 GB</code> GDDR6) for smaller workloads.</p>
+        <p>In <a href="ep03_q1_enterprise_llm_trust.html">Question 01</a>, we looked at what happens inside a language model: tokens turn into vectors, move through stacked layers using frozen weights, and produce the activations that select each next token. Here, we trace the physical GPU mechanics that run those calculations—and how moving weights and cached attention state across memory explains LLM pricing, streaming speed, prompt caching, and the serving limits used in <a href="ep03_q2_model_spectrum_economics.html">Question 02</a>.</p>
         <p>If GPU hardware is new to you, start with the <a href="#refresher">Quick Refresher</a> and its <a href="#visual-glossary">Visual Glossary</a>, whose drawings show where each part of an H100 sits, then step through the interactive walkthrough in <a href="#sec-1">Section 1</a>, which follows one request through those parts. Together they introduce every term the later sections use.</p>
 
 
-        <div class="scope-note">
-          <span class="tq-label">Scope: transformer models</span>
-          <p>This article is about <strong>decoder-only transformers</strong>, the architecture behind essentially all of today&rsquo;s chat and agent LLMs, including open models such as Llama, Gemma, Mistral, and Qwen. A transformer is a stack of identical layers, each made of an <em>attention</em> block and a <em>feed-forward</em> block. It generates text one token at a time, and its attention blocks keep every earlier token&rsquo;s Keys and Values in the <em>KV cache</em>. Every figure, formula, and number on this page assumes that design.</p>
+        <p>Every figure, formula, and worked example on this page applies to <strong>decoder-only transformers</strong> (such as Llama, Gemma, Mistral, and Qwen) and uses the <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">NVIDIA H100</a> as the reference GPU.</p>
+
+        <div class="the-question">
+          <span class="tq-label">The question</span>
+          <p>Why does generating an output token take several times more GPU time and computational cost than reading an input token, even when the floating-point math per token is the same? Why does prompt caching cut that computational cost so sharply for repeated prefixes? What actually happens inside a GPU when a model serves a request, and what does that mean for the cost, speed, and capacity of the AI systems we build?</p>
+        </div>
+
+        <div class="closes answer-brief">
+          <p><b>The answer in brief.</b> Serving an LLM is paid for in GPU time: because AI GPUs are expensive, every millisecond a token occupies the hardware translates directly into cost—whether renting servers by the hour, amortizing owned hardware, or paying per-token API prices. Even though reading an input token and generating an output token run the exact same floating-point math, generating an output token occupies the GPU for several times longer—making output tokens <code>4x–8x</code> costlier and cached input tokens a fraction of the price—because of how bytes move across the GPU memory hierarchy:</p>
+          <ol>
+            <li><strong>Compute happens only in tiny on-chip SRAM; HBM bandwidth is the straw.</strong> An H100 has <code>80 GB</code> of HBM3 storage feeding roughly <code>80 MB</code> of fast on-chip memory (<code>50 MB</code> L2 cache plus <code>~33 MB</code> of L1 / shared memory spread across the GPU&rsquo;s 132 Streaming Multiprocessors, or SMs, the small processors that make up the chip) and Tensor Cores. Moving weights across the <code>3.35 TB/s</code> bus dictates serving speed.</li>
+            <li><strong>Tokens are row lookups into a giant coordinate matrix.</strong> The host CPU splits text into integer token IDs; the GPU looks up each ID in the VRAM embedding table and streams frozen weight matrices into Tensor Cores layer by layer.</li>
+            <li><strong>Numerical precision unlocks concurrency.</strong> Dropping weights from <code>BF16</code> (2 bytes) to <code>FP8</code> (1 byte) cuts HBM weight traffic <code>2x</code>, and <code>INT4</code> (~0.55 bytes) cuts it about <code>3.6x</code>. The freed VRAM becomes live KV-cache headroom: a 32B model on one H100 goes from <code>~4</code> concurrent users in <code>BF16</code> to <code>~35</code> in <code>FP8</code> (<code>~9x</code>) and <code>~50</code> in <code>INT4</code> (<code>~12x</code>).</li>
+            <li><strong>Weights load once per server; per-user KV cache grows linearly with concurrency.</strong> Scaling from 1 user to 100 concurrent users keeps a single shared copy of the weights (whole on one GPU, or split into slices across a tensor-parallel group) while the KV cache explodes, requiring PagedAttention, continuous batching, and multi-GPU Tensor Parallelism.</li>
+            <li><strong>Input is limited by compute; output is limited by memory bandwidth; context is limited by VRAM space.</strong> Prefill pushes 1,000 input tokens through one weight read and is limited by compute (<code>~0.14–0.18 ms</code> of H100 time per token for a 70B model), whereas autoregressive decode drags the full weights and unshareable per-user KV caches across HBM one token at a time (<code>~21 ms</code> per token at <code>B = 1</code> with FP8 weights). Batching closes most of that gap, while private KV reads keep batched decode at roughly <code>4x–7x</code> the GPU time of a prefill token, with Tensor Cores <code>~75%–85%</code> idle.</li>
+            <li><strong>Prompt caching replaces repeated prefill compute with a fast memory read.</strong> Recomputing a shared <code>10,000</code>-token prefix on a 70B FP8 model takes about <code>1.4 PFLOPs</code> (<code>~1.4 s</code> at the H100 BF16 rate), whereas reading the saved <code>~1.6 GB</code> of Keys and Values takes about <code>0.5 ms</code> from HBM (or <code>~25 ms</code> over PCIe from host memory)—hundreds to thousands of times less GPU work, which is why providers discount cached input by up to <code>90%–95%</code>.</li>
+          </ol>
+          <p style="margin:0;">Every sizing formula, latency SLA, and build-versus-buy comparison in <a href="ep03_q2_model_spectrum_economics.html">Question 02</a> flows directly from these six mechanics.</p>
         </div>
 
         <h2 id="why" style="margin-top:22px;">Why This Question Matters</h2>
         <div class="why">
-          <p class="why-hook">To produce each output token, the GPU has to move data from its memory (HBM) to its compute units: all of the model&rsquo;s weights, plus the KV cache of the request. That transfer sets how many milliseconds of GPU time each token occupies (<code>bytes moved &divide; HBM bandwidth</code>). Because GPUs are paid for by time—roughly <code>$3–$4</code> per hour to rent an H100, or the amortized cost of buying and powering the hardware—GPU time per token turns directly into dollars per token: more bytes moved means more milliseconds occupied, fewer tokens produced per billed GPU-hour, and higher cost (whether you rent the GPU yourself or pay an API provider whose per-token prices reflect that GPU occupancy). Those same bytes also set how long users wait and how many concurrent users one GPU can serve. The formula below shows what makes up those bytes. After Sections 1 through 6 explain each piece, <a href="#agent-implications">Six Consequences for Designing Agents</a> pulls them together into six takeaways for agent architecture.</p>
+          <p class="why-hook">To produce each output token, the GPU moves two blocks of data from High-Bandwidth Memory (HBM) to its compute units: all of the model&rsquo;s weights, plus every active request&rsquo;s KV cache. That transfer sets GPU time per step (<code>bytes moved &divide; HBM bandwidth</code>), which in turn determines cost per token (at roughly <code>$3–$4</code> per GPU-hour on an H100, or the corresponding API rate), how long users wait, and how many concurrent users one GPU can serve. The formula below breaks down those bytes; after Sections 1 through 6 explain each term, <a href="#agent-implications">Six Consequences for Designing Agents</a> turns them into six architecture rules.</p>
 
           <div class="why-formula">
             <div class="why-formula-label">Governing relation (one decode step)</div>
@@ -1459,35 +1479,18 @@
             </ul>
           </div>
 
-          <p class="why-close"><strong>In short:</strong> an agent calls the model many times in a row. Whatever one call costs in money, time, and GPU memory is paid again at every step. Knowing how one call runs on a GPU lets you estimate an agent&rsquo;s cost, speed, and capacity before you build it.</p>
+          <p class="why-close"><strong>In short:</strong> an agent calls the model many times in a row. Whatever one call costs in money, time, and GPU memory is paid again at every step. Knowing how one call runs on a GPU lets teams estimate an agent&rsquo;s cost, speed, and capacity before building it.</p>
         </div>
 
-        <div class="the-question">
-          <span class="tq-label">The question</span>
-          <p>Why does generating an output token take several times more GPU time and computational cost than reading an input token, even when the floating-point math per token is the same? Why does prompt caching cut that computational cost so sharply for repeated prefixes? What actually happens inside a GPU when a model serves a request, and what does that mean for the cost, speed, and capacity of the AI systems we build?</p>
-        </div>
-
-        <div class="closes answer-brief">
-          <p><b>The answer in brief.</b> The floating-point math per token is identical for reading an input token and generating an output token. Output tokens carry <code>4x–8x</code> higher computational cost—and cached prompts carry a fraction of it—because of how bytes move across the GPU memory hierarchy:</p>
-          <ol>
-            <li><strong>Compute happens only in tiny on-chip SRAM; HBM bandwidth is the straw.</strong> An H100 has <code>80 GB</code> of HBM3 storage feeding roughly <code>80 MB</code> of fast on-chip memory (<code>50 MB</code> L2 cache plus <code>~33 MB</code> of L1 / shared memory spread across the GPU&rsquo;s 132 Streaming Multiprocessors, or SMs, the small processors that make up the chip) and Tensor Cores. Moving weights across the <code>3.35 TB/s</code> bus dictates serving speed.</li>
-            <li><strong>Tokens are row lookups into a giant coordinate matrix.</strong> The host CPU splits text into integer token IDs; the GPU looks up each ID in the VRAM embedding table and streams frozen weight matrices into Tensor Cores layer by layer.</li>
-            <li><strong>Numerical precision unlocks concurrency.</strong> Dropping weights from <code>BF16</code> (2 bytes) to <code>FP8</code> (1 byte) cuts HBM weight traffic <code>2x</code>, and <code>INT4</code> (~0.55 bytes) cuts it about <code>3.6x</code>. The freed VRAM becomes live KV-cache headroom: a 32B model on one H100 goes from <code>~4</code> concurrent users in <code>BF16</code> to <code>~35</code> in <code>FP8</code> (<code>~9x</code>) and <code>~50</code> in <code>INT4</code> (<code>~12x</code>).</li>
-            <li><strong>Weights load once per server; per-user KV cache grows linearly with concurrency.</strong> Scaling from 1 user to 100 concurrent users keeps a single shared copy of the weights (whole on one GPU, or split into slices across a tensor-parallel group) while the KV cache explodes, requiring PagedAttention, continuous batching, and multi-GPU Tensor Parallelism.</li>
-            <li><strong>Input is limited by compute; output is limited by memory bandwidth; context is limited by VRAM space.</strong> Prefill pushes 1,000 input tokens through one weight read and is limited by compute (<code>~0.14–0.18 ms</code> of H100 time per token for a 70B model), whereas autoregressive decode drags the full weights and unshareable per-user KV caches across HBM one token at a time (<code>~21 ms</code> per token at <code>B = 1</code> with FP8 weights). Batching closes most of that gap, while private KV reads keep batched decode at roughly <code>4x–7x</code> the GPU time of a prefill token, with Tensor Cores <code>~75%–85%</code> idle.</li>
-            <li><strong>Prompt caching replaces repeated prefill compute with a fast memory read.</strong> Recomputing a shared <code>10,000</code>-token prefix on a 70B FP8 model takes about <code>1.4 PFLOPs</code> (<code>~1.4 s</code> at the H100 BF16 rate), whereas reading the saved <code>~1.6 GB</code> of Keys and Values takes about <code>0.5 ms</code> from HBM (or <code>~25 ms</code> over PCIe from host memory)—hundreds to thousands of times less GPU work, which is why providers discount cached input by up to <code>90%–95%</code>.</li>
-          </ol>
-          <p style="margin:0;">Every sizing formula, latency SLA, and build-versus-buy comparison in <a href="ep03_q2_model_spectrum_economics.html">Question 02</a> flows directly from these six mechanics.</p>
-        </div>
-
-        <p><strong>What we will walk through, in seven diagrams across six sections:</strong></p>
+        <p><strong>What we will walk through step by step:</strong></p>
         <ol>
-          <li><a href="#sec-1"><strong>The Two-Box GPU Mental Model &amp; Token-to-Tensor Pipeline:</strong></a> HBM warehouse vs. SRAM workbench, real GPU unit pricing, and how text travels from CPU tokenizer to Layer 1 (<em>Figures 1 &amp; 2</em>).</li>
-          <li><a href="#sec-2"><strong>Bit-Level Numerical Precision &amp; Concurrency:</strong></a> <code>FP32</code>, <code>FP16</code>, <code>BF16</code>, <code>FP8</code>, and <code>INT4</code> bit layouts, live Hugging Face checkpoints, and why quantization unlocks <code>12x</code> user concurrency (<em>Figure 3</em>).</li>
-          <li><a href="#sec-3"><strong>Inside VRAM — The 4 Memory Pools &amp; FlashAttention:</strong></a> weights, KV cache formula, activation buffers, CUDA context, and how FlashAttention keeps intermediate scores in fast SRAM (<em>Figure 4</em>).</li>
-          <li><a href="#sec-4"><strong>Hardware Physics — The 295 FLOPs/byte Ridge Point:</strong></a> Horace He's three regimes and the H100 SXM5 Roofline plot separating Prefill from Decode (<em>Figure 5</em>).</li>
-          <li><a href="#sec-5"><strong>Scaling from B=1 to B=100 Concurrent Users:</strong></a> worked <code>Llama-3.3-70B FP8</code> cluster sizing (<code>4× H100 TP=4</code>), PagedAttention vs. fragmented slabs, continuous batching, prefix caching, and chunked prefill / disaggregation (<em>Figure 6</em>).</li>
-          <li><a href="#sec-6"><strong>The 4x–8x Output Token Cost Math &amp; Common Pitfalls:</strong></a> per-token H100 cost of prefill vs. decode, how batching narrows the gap and why unshared KV reads keep it open, the billing effects of hidden reasoning tokens and the Spend Paradox, and architecture pitfalls (<em>Figure 7</em>).</li>
+          <li><a href="#sec-1"><strong>The Two-Box GPU Mental Model &amp; Token-to-Tensor Pipeline.</strong></a> HBM warehouse versus SRAM workbench, real GPU unit pricing, and how text travels from CPU tokenizer to Layer 1 (<em>Figures 1 &amp; 2</em>).</li>
+          <li><a href="#sec-2"><strong>Model Weights, Bit-Level Numerical Precision, and Concurrency.</strong></a> <code>FP32</code>, <code>FP16</code>, <code>BF16</code>, <code>FP8</code>, and <code>INT4</code> bit layouts, live Hugging Face checkpoints, and why quantization unlocks <code>12x</code> user concurrency (<em>Figure 3</em>).</li>
+          <li><a href="#sec-3"><strong>Inside VRAM: The 4 Memory Pools, KV Formula, and FlashAttention.</strong></a> Weights, KV cache formula, activation buffers, CUDA context, and how FlashAttention keeps intermediate scores in fast SRAM (<em>Figure 4</em>).</li>
+          <li><a href="#sec-4"><strong>Hardware Physics: Compute, Bandwidth, and the 295 FLOPs/byte Ridge Point.</strong></a> Horace He's three regimes and the H100 SXM5 Roofline plot separating Prefill from Decode (<em>Figure 5</em>).</li>
+          <li><a href="#sec-5"><strong>Scaling from B=1 to B=100 Concurrent Users (Worked Sizing Math).</strong></a> Worked <code>Llama-3.3-70B FP8</code> cluster sizing (<code>4× H100 TP=4</code>), PagedAttention versus fragmented slabs, continuous batching, prefix caching, and chunked prefill or disaggregation (<em>Figure 6</em>).</li>
+          <li><a href="#sec-6"><strong>The Math Behind the 4x–8x Output Token Gap.</strong></a> Per-token H100 cost of prefill versus decode, how batching narrows the gap while unshared KV reads keep it open, prompt caching, agent design consequences, and common pitfalls (<em>Figure 7</em>).</li>
+          <li><a href="#sec-7"><strong>Summary: Putting It Together.</strong></a> Four hardware principles connecting GPU memory movement to LLM pricing, latency, prompt caching, and agent design.</li>
         </ol>
         <p>Companion guide: <a href="ep03_q2_model_spectrum_economics.html">Question 02 · Open-Weight vs. Proprietary Models Across the Full Model Spectrum</a>.</p>
       </div>
@@ -1498,7 +1501,7 @@
     <div class="sheet-b">
       <div class="post-prose">
 
-        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+        <div class="nine-q-wrap" id="refresher" style="margin:0;padding:0;border:0;background:none;">
           <div class="nine-q-head">Quick Refresher · Core GPU Hardware &amp; LLM Serving Terms</div>
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
             <p style="margin:0 0 8px;">Every diagram and formula in this walkthrough uses the terms below, with the <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">NVIDIA H100 SXM5</a> as our reference GPU. Start with the two main parts on the package—they have completely separate jobs:</p>
@@ -1851,7 +1854,18 @@
           </div>
         </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-1">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-1">1. The Two-Box GPU Mental Model &amp; Token-to-Tensor Pipeline</h2>
+        <div class="closes answer-brief" id="sec-1-takeaway">
+          <p><b>Takeaway.</b> Every modern AI GPU separates large, slower storage (<code>HBM</code>) from tiny, fast compute (<code>SRAM</code> and Tensor Cores) across a fixed-width memory bus. Because every token vector and weight matrix must cross that bus before any math runs, data movement sets LLM inference speed.</p>
+        </div>
         <p>
           Understanding LLM hardware starts by separating <strong>where data is stored</strong> from <strong>where math executes</strong>. Every modern AI GPU is built around two starkly different memory tiers connected by a bandwidth-limited bus (<em>Figure 1</em>):
         </p>
@@ -2188,7 +2202,18 @@
         </div>
 
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-2">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-2">2. Model Weights, Bit-Level Numerical Precision, and Concurrency</h2>
+        <div class="closes answer-brief" id="sec-2-takeaway">
+          <p><b>Takeaway.</b> Storing each weight in fewer bits directly shrinks the bytes hauled from HBM on every token and frees VRAM for concurrent users. Dropping a 32B model on one H100 from <code>BF16</code> to <code>FP8</code> or <code>INT4</code> expands live KV-cache headroom from roughly <code>4</code> users to <code>35</code>–<code>50</code>, while every quantized checkpoint still requires golden-set verification for tool-call precision.</p>
+        </div>
         <p>
           A neural network is a stack of large number grids (matrices) containing billions of adjustable floating-point values called <strong>model weights</strong> (or parameters). During training, weights start as random numbers; the model reads trillions of tokens, predicts the next token, and uses backpropagation and gradient descent to nudge those numbers toward lower error. Once training finishes, the final numbers are frozen into downloadable checkpoint files—typically sharded <code>.safetensors</code> files alongside <code>config.json</code> and tokenizer files. You can inspect live production checkpoint files directly on Hugging Face for <a href="https://huggingface.co/google/gemma-4-E4B-it/tree/main" target="_blank" rel="noopener">Gemma 4 E4B</a> or <a href="https://huggingface.co/Qwen/Qwen3-8B/tree/main" target="_blank" rel="noopener">Qwen3-8B</a>.
         </p>
@@ -2359,7 +2384,18 @@
   </div>
 </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-3">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-3">3. Inside VRAM: The 4 Memory Pools, KV Formula, and FlashAttention</h2>
+        <div class="closes answer-brief" id="sec-3-takeaway">
+          <p><b>Takeaway.</b> Four pools compete inside GPU HBM: static weights loaded once, per-user KV caches that grow with context length and concurrency, temporary activation buffers, and CUDA runtime overhead. FlashAttention eliminates <code>O(N²)</code> attention matrix writes to HBM by tiling scores inside on-chip SRAM, leaving the KV cache as the binding memory ceiling at long context.</p>
+        </div>
         <p>
           Four distinct memory pools compete for space inside GPU HBM on every inference server (<em>Figure 4</em>):
         </p>
@@ -2418,7 +2454,18 @@
   </div>
 </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-4">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-4">4. Hardware Physics: Compute, Bandwidth, and the 295 FLOPs/byte Ridge Point</h2>
+        <div class="closes answer-brief" id="sec-4-takeaway">
+          <p><b>Takeaway.</b> An NVIDIA H100 SXM5 requires roughly <code>295</code> floating-point operations per byte fetched from HBM to keep its Tensor Cores busy. Prefill processes all prompt tokens in parallel and crosses that ridge point onto the compute ceiling, whereas autoregressive decode processes one token per sequence at a time and stays pinned to the memory-bandwidth slope.</p>
+        </div>
         <p>
           As <a href="https://horace.io/brrr_intro.html" target="_blank" rel="noopener">Horace He</a> lays out in his canonical GPU performance guide, every deep-learning kernel falls into one of three regimes: <strong>Compute</strong> (math inside Tensor Cores), <strong>Memory Bandwidth</strong> (moving tensors between HBM and SRAM), or <strong>Overhead</strong> (CPU/CUDA kernel launch latency).
         </p>
@@ -2484,7 +2531,18 @@
   </div>
 </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-5">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-5">5. Scaling from B=1 to B=100 Concurrent Users (Worked Sizing Math)</h2>
+        <div class="closes answer-brief" id="sec-5-takeaway">
+          <p><b>Takeaway.</b> Scaling from one user to <code>100</code> concurrent sessions keeps a single shared copy of the weights while multiplying per-user KV cache into tens or hundreds of gigabytes. Production serving handles that shift with multi-GPU Tensor Parallelism, PagedAttention to remove memory fragmentation, continuous batching, and chunked prefill to keep long prompts from stalling active replies.</p>
+        </div>
         <p>
           Under naive Hugging Face/PyTorch serving, a model that runs smoothly for a single developer (<code>B = 1</code>) frequently crashes with <code>CUDA Out of Memory</code> at <code>B = 10</code>. Engines such as vLLM and SGLang pre-allocate a fixed KV pool instead, so at <code>B = 10</code> they run out of KV blocks and start queuing or preempting requests, and at <code>B = 100</code> latency collapses. Let's work through a real production capacity sizing check for <strong><code>Llama-3.3-70B</code> in <code>FP8</code></strong> at <code>8K</code> average context across <strong><code>100</code> concurrent users</strong>:
         </p>
@@ -2608,7 +2666,18 @@
           </div>
         </div>
 
-        <h2 id="sec-6">6. Why Output Tokens Cost 4x–8x More Than Input Tokens</h2>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-6">
+    <div class="sheet-b">
+      <div class="post-prose">
+
+        <h2 id="sec-6">6. The Math Behind the 4x–8x Output Token Gap</h2>
+        <div class="closes answer-brief" id="sec-6-takeaway">
+          <p><b>Takeaway.</b> Even though input and output tokens require the same floating-point math, prefill amortizes one weight read across the whole prompt while decode hauls unshareable per-user KV caches on every output token—keeping batched decode roughly <code>4x–7x</code> more GPU-intensive per token. Prompt caching flips repeated prefixes from compute-bound prefill into fast KV reads, cutting billed input cost by up to <code>90%–95%</code>, while hidden reasoning tokens bill at full output rates.</p>
+        </div>
         <p>
           Two hardware realities explain why API billing reflects GPU occupancy and unshared HBM reads even though raw FLOPs per token are identical, and a third, billing-side effect compounds them (<em>Figure 7</em>). We measure cost in GPU-milliseconds per token, because GPU time is what the provider pays for. The worked example uses <code>Llama-3.3-70B</code> with <code>FP8</code> weights (<code>70 GB</code>, which fits on one H100 SXM5) and the <code>989 TFLOPS</code> BF16 rate as the compute ceiling (FP8 Tensor Cores roughly double it, which only widens the gap):
         </p>
@@ -2867,16 +2936,38 @@
           <li><a href="https://www.3blue1brown.com/lessons/gpt" target="_blank" rel="noopener"><strong>3Blue1Brown — Visual Intro to Transformers:</strong></a> Intuitive visual explanation of embeddings, attention matrices, and how weights transform token vectors layer by layer.</li>
         </ul>
 
-        <h3 id="takeaway">Takeaway Card</h3>
-        <figure class="takeaway-card">
-          <img src="img/ep03_q6_cheatcard.webp" alt="Cheat card: Why output tokens cost 4–8x more. HBM is the warehouse, the 3.35 TB/s bus is the straw, SRAM and Tensor Cores are the workbench. Rule 1: reading the prompt is one trip for many tokens, compute-bound. Rule 2: writing the answer is one trip per token, memory-bound. Rule 3: batching shares the trip except the KV cache. Rule 4: smaller numbers mean fewer bytes to haul." loading="lazy" width="1080" height="1350">
-          <p>Save or share it: <a href="img/ep03_q6_cheatcard.webp" download>download the card</a></p>
-        </figure>
-
         <p>
           <strong>Next step in Episode 03:</strong> Now that the hardware mechanics are clear, <a href="ep03_q2_model_spectrum_economics.html#sec-3">Question 02 (Section 3 · Serving Physics &amp; TCO)</a> applies these exact laws to 24-hour diurnal utilization curves and the build-versus-buy decision between managed APIs and self-hosted open-weight clusters.
         </p>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-7">
+    <div class="sheet-b">
+      <div class="post-prose">
+        <h2 id="sec-7">7. Summary: Putting It Together</h2>
+        <p>Serving a language model is paid for in GPU time, and GPU time is governed by moving data from High-Bandwidth Memory to the compute cores. Even though reading an input token and generating an output token run the exact same floating-point math, four hardware realities separate input cost, output cost, prompt caching, and agent capacity:</p>
+        <ul>
+          <li><strong>Bandwidth sets token speed, and memory space sets concurrency.</strong> Frozen model weights load once and stay shared across active requests, while every user&rsquo;s KV cache stays private and grows with both batch size and context length. Quantization and smaller models shrink the bytes moved per step while freeing VRAM for more concurrent users.</li>
+          <li><strong>Prefill amortizes weights across the prompt; decode drags weights and KV cache per token.</strong> Reading input tokens runs parallel matrix math that keeps Tensor Cores busy, while generating output tokens steps one token at a time across memory bandwidth. Batching shares the weight read across requests, while private KV-cache reads keep batched output tokens several times more expensive in GPU time—leaving most compute cores idle.</li>
+          <li><strong>Prompt caching turns repeated prefill compute into a memory read.</strong> Storing an identical prefix&rsquo;s Key and Value vectors skips embedding, attention, and feed-forward math across every layer on subsequent calls, cutting both input cost and time to first token for multi-step agents while leaving output decode unchanged.</li>
+          <li><strong>Agent architecture compounds every hardware law.</strong> Every extra step re-submits accumulated context and decodes new output. Constraining output length, keeping shared prefixes byte-for-byte stable for caching, capping context through targeted retrieval, routing simple steps to smaller models, and evaluating lower precision on production tasks directly control cost, latency, and capacity.</li>
+        </ul>
+        <p><em>The math per token stays identical; moving bytes across memory sets the bill, the speed, and how many users a GPU can serve.</em></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-takeaway">
+    <div class="sheet-b">
+      <div class="post-prose">
+        <h2 id="takeaway">Takeaway Card</h2>
+        <figure class="takeaway-card">
+          <img src="img/ep03_q6_cheatcard.webp" data-light-src="img/ep03_q6_cheatcard.webp" data-dark-src="img/ep03_q6_cheatcard_dark.webp" alt="Cheat card: Why output tokens cost 4–8x more. HBM is the warehouse, the 3.35 TB/s bus is the straw, SRAM and Tensor Cores are the workbench. Rule 1: reading the prompt is one trip for many tokens, compute-bound. Rule 2: writing the answer is one trip per token, memory-bound. Rule 3: batching shares the trip except the KV cache. Rule 4: smaller numbers mean fewer bytes to haul." width="1080" height="1350">
+          <p>Save or share it: <a href="img/ep03_q6_cheatcard.webp" download>download the card</a></p>
+        </figure>
       </div>
     </div>
   </section>
@@ -2943,6 +3034,19 @@ function syncThemeButton(btn, theme) {
   btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 }
 syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
+
+// Takeaway cards are images: show the dark variant when the dark theme is on.
+(function() {
+  function syncCardImages() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.querySelectorAll("img[data-dark-src]").forEach(function(img) {
+      var want = img.getAttribute(dark ? "data-dark-src" : "data-light-src");
+      if (img.getAttribute("src") !== want) img.setAttribute("src", want);
+    });
+  }
+  new MutationObserver(syncCardImages).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  syncCardImages();
+})();
 
 (function () {
   const W = 16e9, P = 8e9, BW = 3.35e12, PK = 989e12, KV = 131072, MEM = 60e9;

@@ -210,6 +210,8 @@
   .sheet-b {
     padding: 28px;
   }
+  .sheet .post-prose > h2:first-child { margin-top: 0; }
+  .sheet .post-prose > :last-child { margin-bottom: 0; }
 
   .post-prose {
     max-width: 100%;
@@ -619,7 +621,7 @@
     .code-card, .link pre { overflow: visible !important; }
     .code-card pre { white-space: pre-wrap; word-break: break-word; font-size: 10.5px; line-height: 1.45; }
     .link pre { white-space: pre-wrap; word-break: break-word; font-size: 9.2px; line-height: 1.45; padding: 10px 10px; }
-    .q-group-title, .post-prose h3, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
+    .q-group-title, .post-prose h2, .post-prose h3, .post-prose h4, .sheet-h, .nine-q-head { break-inside: avoid; break-after: avoid; }
     .nine-q-wrap > .tbl-wrap { display: contents; }
     #cheatsheet { break-before: page; break-inside: avoid; margin-bottom: 12px; }
     #references { break-before: page; break-inside: avoid; }
@@ -876,6 +878,8 @@
     #cheatsheet th, #cheatsheet td { padding: 2.8px 5px; }
     #cheatsheet .nine-q-wrap { padding: 8px 12px 10px; margin: 6px 0 8px; }
     #cheatsheet .nine-q-head { padding-bottom: 5px; margin-bottom: 5px; font-size: 10px; }
+    #sheet-takeaway { break-inside: avoid; break-after: page; }
+    .takeaway-card { break-inside: avoid; }
     #references { break-before: auto !important; }
   }
   /* ---- Phone layout: compact sticky header + swipeable nav strip ---- */
@@ -962,13 +966,6 @@
     <div class="sheet-b">
       <div class="post-prose">
         <p>In this question, we look at how a model's context is assembled: how Retrieval-Augmented Generation works, how it grew from 2020 research into the multi-store systems teams run in 2026, and why million-token context windows changed where retrieval sits in the design. We start with a quick refresher on how RAG works and how it got here. Then we take up the central question: does retrieval remain necessary when a model can read a million tokens, and how should context be selected, ordered, and maintained? The rest of the article covers building retrieval and context management in production on Google Cloud and measuring whether they work.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sheet" id="content">
-    <div class="sheet-b">
-      <div class="post-prose">
 
         <div class="the-question">
           <span class="tq-label">The question</span>
@@ -1120,18 +1117,25 @@
 
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
-          <li><a href="#sec-1"><strong>RAG in five minutes:</strong></a> parametric vs. non-parametric memory, in-context learning vs. fine-tuning, offline indexing and online serving, and knowledge conflicts.</li>
-          <li><a href="#sec-2"><strong>How RAG evolved (2020–2026):</strong></a> from retrieval research and naive chunking through structured, graph, agentic, and context-engineered systems.</li>
-          <li><a href="#sec-3"><strong>Why RAG still matters with 1–2M token windows:</strong></a> corpus size and access control, token cost math with caching, context rot, and per-question routing.</li>
-          <li><a href="#sec-4"><strong>Six engineering shifts:</strong></a> layout-aware parsing, contextual prefaces, inline ACLs, hybrid search with RRF, cross-encoder reranking, and section hydration.</li>
-          <li><a href="#sec-5"><strong>Multi-store pairings:</strong></a> combining search with SQL, knowledge graphs, long-context synthesis, fine-tuning, agentic loops, and cross-session memory.</li>
-          <li><a href="#sec-6"><strong>Keeping answers correct in production:</strong></a> untrusted-input screening, grounding checks, abstention, and keeping multi-step runs focused.</li>
-          <li><a href="#sec-7"><strong>Choosing a grounding backend on Google Cloud:</strong></a> comparing Agent Search, RAG Engine, Agent Retrieval, AlloyDB, and BigQuery.</li>
-          <li><a href="#sec-8"><strong>Measuring and operating RAG:</strong></a> separating retrieval from generation failures, CI golden-set gates, two-level caching, and Day-2 operations.</li>
-          <li><a href="#sec-9"><strong>Summary and follow-up questions:</strong></a> spoken wrap-up, likely interview follow-ups, and how retrieval connects across the series.</li>
+          <li><a href="#sec-1"><strong>RAG in Five Minutes: A Refresher.</strong></a> Parametric versus non-parametric memory, in-context learning versus fine-tuning, offline indexing and online serving, and knowledge conflicts.</li>
+          <li><a href="#sec-2"><strong>How RAG Evolved, 2020–2026.</strong></a> From retrieval research and naive chunking through structured, graph, agentic, and context-engineered systems.</li>
+          <li><a href="#sec-3"><strong>Why RAG Still Matters with 1–2M Token Windows.</strong></a> Corpus size and access control, token cost math with caching, context rot, and per-question routing.</li>
+          <li><a href="#sec-4"><strong>Six Engineering Shifts That Evolved Naive Vector Search into Modern RAG.</strong></a> Layout-aware parsing, contextual prefaces, inline ACLs, hybrid search with RRF, cross-encoder reranking, and section hydration.</li>
+          <li><a href="#sec-5"><strong>What Modern RAG Combines With in Production and What Each Pairing Solves.</strong></a> Combining search with SQL, knowledge graphs, long-context synthesis, fine-tuning, agentic loops, and cross-session memory.</li>
+          <li><a href="#sec-6"><strong>Keeping Answers Correct in Production.</strong></a> Freshness, inline permissions, untrusted-input screening, grounding checks, abstention, and keeping multi-step runs focused.</li>
+          <li><a href="#sec-7"><strong>Choosing a Grounding Backend on Google Cloud.</strong></a> Comparing Agent Search, RAG Engine, Agent Retrieval, AlloyDB, and BigQuery.</li>
+          <li><a href="#sec-8"><strong>Measuring a RAG System.</strong></a> Separating retrieval from generation failures, CI golden-set gates, two-level caching, and Day-2 operations.</li>
+          <li><a href="#sec-9"><strong>Summary: Putting It Together.</strong></a> Concise wrap-up, takeaway card, and likely interview follow-ups.</li>
         </ol>
+      </div>
+    </div>
+  </section>
 
-        <div class="nine-q-wrap" id="refresher" style="margin:18px 0 22px;">
+  <section class="sheet" id="content">
+    <div class="sheet-b">
+      <div class="post-prose">
+
+        <div class="nine-q-wrap" id="refresher" style="margin:0;padding:0;border:0;background:none;">
           <div class="nine-q-head">Quick Refresher · Core Retrieval &amp; Context Engineering Concepts</div>
           <div style="padding:12px 16px;font-size:14px;line-height:1.55;">
             <p style="margin:0 0 8px;">This guide builds around six retrieval and context-engineering primitives covered in detail below:</p>
@@ -1146,7 +1150,18 @@
           </div>
         </div>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-1">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-1">1. RAG in Five Minutes: A Refresher</h2>
+        <div class="closes answer-brief" id="sec-1-takeaway">
+          <p><b>Takeaway.</b> Retrieval supplies private, current, permission-scoped facts at question time while model weights stay fixed. Fine-tuning teaches stable behavior and domain style, whereas retrieval gives an enterprise fresh answers, checkable citations, per-user access control, and bounded input cost per query.</p>
+        </div>
         <p>
           A language model can answer from two places. The first is what it learned during training, stored in its weights. Researchers call this <strong>parametric memory</strong>: it is fixed at a training cutoff, it keeps no record of where a fact came from, and it holds nothing from a company's private documents. The second is an external index that the system searches when a question arrives, called <strong>non-parametric memory</strong>. Retrieval-Augmented Generation combines the two: the system first finds the passages most likely to contain the answer, places them in the prompt, and asks the model to answer from that evidence. Without retrieval, the model takes a closed-book exam; with retrieval, it takes an open-book exam.
         </p>
@@ -1251,7 +1266,18 @@ How many vacation days can I carry into next year?</pre>
           This design gives an enterprise four things a model alone cannot provide: answers from private and current data without retraining, citations a reviewer can check (the trust layer in <a href="ep03_q1_enterprise_llm_trust.html#layer-b">Question 01, Layer B</a>), access control applied per user at retrieval time, and a bounded cost per question because only the retrieved passages are billed as input.
         </p>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-2">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-2">2. How RAG Evolved, 2020–2026</h2>
+        <div class="closes answer-brief" id="sec-2-takeaway">
+          <p><b>Takeaway.</b> Every generation of RAG emerged to fix a production failure of the previous one—broken tables, missed exact terms, unverified claims, and multi-hop gaps. Later stages build on earlier ones, so a 2026 system combines structured ingestion, hybrid search, multi-store routing, and explicit context management.</p>
+        </div>
         <p>
           The <a href="https://arxiv.org/abs/2312.10997" target="_blank" rel="noopener">survey by Gao et al. (December 2023)</a> gave the field its most cited vocabulary: <em>Naive RAG</em>, <em>Advanced RAG</em>, and <em>Modular RAG</em>. Figure 2 folds Modular RAG into the later stages and adds the research origins before it. Each stage exists because the one before it failed in a specific way when it met real documents and real users.
         </p>
@@ -1309,7 +1335,18 @@ How many vacation days can I carry into next year?</pre>
 </div>
 
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-3">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-3">3. Why RAG Still Matters with 1–2M Token Windows</h2>
+        <div class="closes answer-brief" id="sec-3-takeaway">
+          <p><b>Takeaway.</b> A million-token window solves raw capacity while leaving corpus scale, per-user access control, prefill cost, and context rot intact. Small static corpora fit whole inside a cached prompt; larger, changing, or permissioned corpora rely on retrieval to hand the model only the passages that answer the current question.</p>
+        </div>
         <p>
           A larger window solves capacity: the model can read more text in one call. Production systems are bound by five more constraints: how well the model uses a long input, what each call costs and how long it takes, which documents each user may see, how fresh the answer must be, and whether a reviewer can trace each claim to a source. The first two are measurable, so we start there.
         </p>
@@ -1460,7 +1497,18 @@ How many vacation days can I carry into next year?</pre>
 </div>
 
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-4">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-4">4. Six Engineering Shifts That Evolved Naive Vector Search into Modern RAG</h2>
+        <div class="closes answer-brief" id="sec-4-takeaway">
+          <p><b>Takeaway.</b> Naive fixed-size vector chunking fails on real enterprise documents by splitting tables, stripping section context, and missing exact identifiers. Modern retrieval fixes those seams together through layout-aware parsing, contextual prefaces, inline ACL filtering, hybrid keyword-plus-vector fusion, cross-encoder reranking, and whole-section hydration.</p>
+        </div>
         <p>
           With the routing decision in place, we turn to the retrieval path itself. Each stage of the 2026 retrieval stack exists to fix a specific failure mode observed when early vector-only prototypes met real enterprise documents:
         </p>
@@ -1594,7 +1642,18 @@ How many vacation days can I carry into next year?</pre>
 </div>
 
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-5">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-5">5. What Modern RAG Combines With in Production and What Each Pairing Solves</h2>
+        <div class="closes answer-brief" id="sec-5-takeaway">
+          <p><b>Takeaway.</b> Unstructured prose search solves only one class of enterprise question. In production, retrieval operates as one arm of a multi-store router alongside parameterized SQL for counts and live state, graphs for multi-hop relationships, long-context synthesis for whole documents, and scoped memory for cross-session continuity.</p>
+        </div>
         <p>
           Real business questions rarely live inside unstructured text alone; users ask questions that span prose rules, live database ledgers, multi-hop entity networks, domain formatting conventions, and ongoing session history.
         </p>
@@ -1671,7 +1730,18 @@ How many vacation days can I carry into next year?</pre>
 
 
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-6">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-6">6. Keeping Answers Correct in Production</h2>
+        <div class="closes answer-brief" id="sec-6-takeaway">
+          <p><b>Takeaway.</b> A retrieval pipeline that works at launch drifts as documents update, permissions shift, and multi-turn histories accumulate noise. Keeping production answers accurate requires change-data-capture freshness, index-level ACL enforcement, screening retrieved text as untrusted input, claim-level grounding checks, and context compaction across agent steps.</p>
+        </div>
         <p>
           A retrieval system that answers well on launch day can drift within weeks. Documents change, permissions change, sensitive data slips into the index, and the model starts citing sources that no longer say what it claims. Five controls keep the answers correct.
         </p>
@@ -1696,7 +1766,18 @@ How many vacation days can I carry into next year?</pre>
         </ul>
 
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-7">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-7">7. Choosing a Grounding Backend on Google Cloud</h2>
+        <div class="closes answer-brief" id="sec-7-takeaway">
+          <p><b>Takeaway.</b> Picking a Google Cloud grounding backend is governed by four operational constraints: whether data stays in place inside an existing database, how much custom chunking control the domain needs, target query latency and throughput, and how caller-identity permissions are enforced. Enterprise stacks often pair an in-place SQL store with a managed document search engine.</p>
+        </div>
         <p>
           In <a href="ep03_q1_enterprise_llm_trust.html#layer-b">Question 01 (Layer B)</a>, grounding answers in verifiable customer sources with clickable citations is the primary defense against fabrication. Choosing the right Google Cloud backend comes down to four operational constraints: whether source documents stay in place inside an existing database, how much control the team needs over structural parsing and chunking, target query latency and QPS, and how caller-identity ACLs are enforced (<a href="ep01_securing_agent_to_database.html">Episode 01</a>). <em>Table 3</em> maps the main options across Agent Platform and Google Cloud's data engines, using the product names introduced in Section 3.
         </p>
@@ -1760,7 +1841,18 @@ How many vacation days can I carry into next year?</pre>
         </p>
 
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-8">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-8">8. Measuring a RAG System</h2>
+        <div class="closes answer-brief" id="sec-8-takeaway">
+          <p><b>Takeaway.</b> Fixing wrong answers requires isolating whether retrieval missed the evidence, ranking buried it, or generation ignored it. Separating retrieval metrics from groundedness on an expert-labeled golden set—and running that suite in CI alongside versioned ingestion, planned embedding migrations, and scoped two-level caching—prevents silent quality regressions.</p>
+        </div>
         <p>
           When an answer is wrong, the first question is where it went wrong: did retrieval miss the right passage, did ranking bury it, or did the model ignore or contradict it? Each failure has a different fix, so the evaluation has to separate them (<em>Table 4</em>). The <a href="https://www.trulens.org/getting_started/core_concepts/rag_triad/" target="_blank" rel="noopener">RAG Triad</a> gives the basic split into context relevance (was the right material retrieved?), groundedness (is every claim supported by it?), and answer relevance (does the answer address the question?). Classic retrieval metrics such as recall@k, nDCG, and MRR measure the first half against a golden set of questions with labeled relevant passages.
         </p>
@@ -1802,19 +1894,37 @@ How many vacation days can I carry into next year?</pre>
           <li><strong>Gate every change on the golden set.</strong> Documents and user questions drift without anyone noticing, so a one-time benchmark goes stale. Every change to prompts, chunking, embeddings, rerankers, or models runs the golden set in CI and is blocked when recall or groundedness drops. Sampling real production traces into the golden set keeps it representative.</li>
         </ul>
 
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-9">
+    <div class="sheet-b">
+      <div class="post-prose">
+
         <h2 id="sec-9">9. Summary: Putting It Together</h2>
         <p>
           RAG grounds a model in private, current data by retrieving evidence at question time. It evolved from a research technique into a layered stack: structure-aware ingestion, contextual chunks, hybrid search with reranking, SQL and graph stores, agentic search loops, and long-context synthesis. Million-token windows changed where retrieval sits without removing it: small static corpora can go whole into a cached prompt, and everything larger, changing, or permission-controlled still needs retrieval to select the right material per user before the model reads it whole. Because answer quality falls as the input grows, the best context is the smallest set of passages that answers the question. Production quality then depends on freshness, filtering inside the index, screening retrieved text, residency, claim-level grounding checks, knowing when to retrieve less and when to decline to answer, and Day-2 discipline: versioned ingestion, planned embedding migrations, caching, and an evaluation that separates retrieval failures from generation failures and gates every change.
         </p>
-        <div class="closes">
-          <span><b>Takeaway:</b> Modern RAG pairs structure-aware Contextual Retrieval, inline ACL pre-filtering, BM25 + dense RRF, and cross-encoder reranking with SQL tools, deterministic or entity graphs, prefix-cached whole-section hydration, and a grounding backend matched to data residency and chunking control. Retrieval narrows, long context reads, caching pays for the stable part.</span>
-        </div>
+      </div>
+    </div>
+  </section>
 
-        <h3 id="takeaway">Takeaway Card</h3>
+  <section class="sheet" id="sheet-takeaway">
+    <div class="sheet-b">
+      <div class="post-prose">
+        <h2 id="takeaway">Takeaway Card</h2>
         <figure class="takeaway-card">
-          <img src="img/ep03_q4_cheatcard.webp" alt="Cheat card: Retrieval narrows, context reads. Hybrid retrieval with reranking hands the top 5 to 10 passages to long context, which reads whole sections and cites every claim. Rule 1: hybrid search, then rerank. Rule 2: filter by access inside the index. Rule 3: less context, better answers. Rule 4: measure retrieval and generation apart." width="1080" height="1350" loading="lazy" />
+          <img src="img/ep03_q4_cheatcard.webp" data-light-src="img/ep03_q4_cheatcard.webp" data-dark-src="img/ep03_q4_cheatcard_dark.webp" alt="Cheat card: Retrieval narrows, context reads. Hybrid retrieval with reranking hands the top 5 to 10 passages to long context, which reads whole sections and cites every claim. Rule 1: hybrid search, then rerank. Rule 2: filter by access inside the index. Rule 3: less context, better answers. Rule 4: measure retrieval and generation apart." width="1080" height="1350">
           <p>Save or share it: <a href="img/ep03_q4_cheatcard.webp" download>download the card</a></p>
         </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-followups">
+    <div class="sheet-b">
+      <div class="post-prose">
 
         <h2 id="sec-followups">Likely Follow-Up Questions</h2>
         <ul>
@@ -1842,16 +1952,6 @@ How many vacation days can I carry into next year?</pre>
           <li>Sharing a semantic cache across users with different access rights.</li>
         </ul>
         <p><em>Retrieval decides what the model may read; long context decides how much of it the model reads at once.</em></p>
-
-        <h3>How This Question Connects to Episodes 01, 02, and Questions 01, 02, and 05</h3>
-        <ul>
-          <li><a href="ep01_securing_agent_to_database.html">Episode 01</a> builds the identity path that the access filter in Section 6 depends on, the tool server that keeps SQL out of the model, and the screening of what goes into and comes out of the model.</li>
-          <li><a href="ep02_designing_agentic_systems.html">Episode 02</a> asks where the data lives and who may write it, which decides whether the index is a copy or reads data in place.</li>
-          <li><a href="ep03_q1_enterprise_llm_trust.html">Question 01</a> places grounding (Layer B) and evaluation with pinned models (Layer F) inside the wider trust design.</li>
-          <li><a href="ep03_q2_model_spectrum_economics.html">Question 02</a> covers model routing, where per-model caches change the cost of switching models mid-conversation.</li>
-          <li><a href="ep03_q5_domain_specific_agent.html">Question 05</a> applies compiled RAG, citation indexes, and precedence rules to a domain-specific agent.</li>
-        </ul>
-
       </div>
     </div>
   </section>
@@ -1972,6 +2072,19 @@ function syncThemeButton(btn, theme) {
   btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 }
 syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
+
+// Takeaway cards are images: show the dark variant when the dark theme is on.
+(function() {
+  function syncCardImages() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.querySelectorAll("img[data-dark-src]").forEach(function(img) {
+      var want = img.getAttribute(dark ? "data-dark-src" : "data-light-src");
+      if (img.getAttribute("src") !== want) img.setAttribute("src", want);
+    });
+  }
+  new MutationObserver(syncCardImages).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  syncCardImages();
+})();
 </script>
 </body>
 </html>
