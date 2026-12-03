@@ -1415,7 +1415,8 @@
     <a href="#sec-6">4x–8x Math</a>
     <a href="#simulator">Simulator</a>
     <a href="#caching">Caching</a>
-    <a href="#sec-7">Summary</a>
+    <a href="#sec-7">Agent Rules</a>
+    <a href="#sec-8">Summary</a>
     <a href="#references">References</a>
     <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-icon">◑</span><span class="theme-label"> Switch to Dark Mode</span></button>
   </nav>
@@ -1450,17 +1451,16 @@
           <ol>
             <li><strong>Compute happens only in tiny on-chip SRAM; HBM bandwidth is the straw.</strong> An H100 has <code>80 GB</code> of HBM3 storage feeding roughly <code>80 MB</code> of fast on-chip memory (<code>50 MB</code> L2 cache plus <code>~33 MB</code> of L1 / shared memory spread across the GPU&rsquo;s 132 Streaming Multiprocessors, or SMs, the small processors that make up the chip) and Tensor Cores. Moving weights across the <code>3.35 TB/s</code> bus dictates serving speed.</li>
             <li><strong>Tokens are row lookups into a giant coordinate matrix.</strong> The host CPU splits text into integer token IDs; the GPU looks up each ID in the VRAM embedding table and streams frozen weight matrices into Tensor Cores layer by layer.</li>
-            <li><strong>Numerical precision unlocks concurrency.</strong> Dropping weights from <code>BF16</code> (2 bytes) to <code>FP8</code> (1 byte) cuts HBM weight traffic <code>2x</code>, and <code>INT4</code> (~0.55 bytes) cuts it about <code>3.6x</code>. The freed VRAM becomes live KV-cache headroom: a 32B model on one H100 goes from <code>~4</code> concurrent users in <code>BF16</code> to <code>~35</code> in <code>FP8</code> (<code>~9x</code>) and <code>~50</code> in <code>INT4</code> (<code>~12x</code>).</li>
             <li><strong>Weights load once per server; per-user KV cache grows linearly with concurrency.</strong> Scaling from 1 user to 100 concurrent users keeps a single shared copy of the weights (whole on one GPU, or split into slices across a tensor-parallel group) while the KV cache explodes, requiring PagedAttention, continuous batching, and multi-GPU Tensor Parallelism.</li>
             <li><strong>Input is limited by compute; output is limited by memory bandwidth; context is limited by VRAM space.</strong> Prefill pushes 1,000 input tokens through one weight read and is limited by compute (<code>~0.14–0.18 ms</code> of H100 time per token for a 70B model), whereas autoregressive decode drags the full weights and unshareable per-user KV caches across HBM one token at a time (<code>~21 ms</code> per token at <code>B = 1</code> with FP8 weights). Batching closes most of that gap, while private KV reads keep batched decode at roughly <code>4x–7x</code> the GPU time of a prefill token, with Tensor Cores <code>~75%–85%</code> idle.</li>
             <li><strong>Prompt caching replaces repeated prefill compute with a fast memory read.</strong> Recomputing a shared <code>10,000</code>-token prefix on a 70B FP8 model takes about <code>1.4 PFLOPs</code> (<code>~1.4 s</code> at the H100 BF16 rate), whereas reading the saved <code>~1.6 GB</code> of Keys and Values takes about <code>0.5 ms</code> from HBM (or <code>~25 ms</code> over PCIe from host memory)—hundreds to thousands of times less GPU work, which is why providers discount cached input by up to <code>90%–95%</code>.</li>
           </ol>
-          <p style="margin:0;">Every sizing formula, latency SLA, and build-versus-buy comparison in <a href="ep03_q2_model_spectrum_economics.html">Question 02</a> flows directly from these six mechanics.</p>
+          <p style="margin:0;">Every sizing formula, latency SLA, and build-versus-buy comparison in <a href="ep03_q2_model_spectrum_economics.html">Question 02</a> flows directly from these five mechanics.</p>
         </div>
 
         <h2 id="why" style="margin-top:22px;">Why This Question Matters</h2>
         <div class="why">
-          <p class="why-hook">To produce each output token, the GPU moves two blocks of data from High-Bandwidth Memory (HBM) to its compute units: all of the model&rsquo;s weights, plus every active request&rsquo;s KV cache. That transfer sets GPU time per step (<code>bytes moved &divide; HBM bandwidth</code>), which in turn determines cost per token (at roughly <code>$3–$4</code> per GPU-hour on an H100, or the corresponding API rate), how long users wait, and how many concurrent users one GPU can serve. The formula below breaks down those bytes; after Sections 1 through 6 explain each term, <a href="#agent-implications">Six Consequences for Designing Agents</a> turns them into six architecture rules.</p>
+          <p class="why-hook">To produce each output token, the GPU moves two blocks of data from High-Bandwidth Memory (HBM) to its compute units: all of the model&rsquo;s weights, plus every active request&rsquo;s KV cache. That transfer sets GPU time per step (<code>bytes moved &divide; HBM bandwidth</code>), which in turn determines cost per token (at roughly <code>$3–$4</code> per GPU-hour on an H100, or the corresponding API rate), how long users wait, and how many concurrent users one GPU can serve. The formula below breaks down those bytes; after Sections 1 through 6 explain each term, <a href="#sec-7">Section 7</a> turns them into six architectural rules for designing agents.</p>
 
           <div class="why-formula">
             <div class="why-formula-label">Governing relation (one decode step)</div>
@@ -1478,19 +1478,18 @@
               <li><strong>KV cache (<span class="v-k">B</span> &times; <span class="v-k">L</span> &times; <span class="v-k">k</span>):</strong> the saved attention state for all active requests. Each request has its own history of <span class="v-k">L</span> tokens, so this portion is private per request and grows with both concurrent users and context length.</li>
             </ul>
           </div>
-
-          <p class="why-close"><strong>In short:</strong> an agent calls the model many times in a row. Whatever one call costs in money, time, and GPU memory is paid again at every step. Knowing how one call runs on a GPU lets teams estimate an agent&rsquo;s cost, speed, and capacity before building it.</p>
         </div>
 
         <p><strong>What we will walk through step by step:</strong></p>
         <ol>
           <li><a href="#sec-1"><strong>The Two-Box GPU Mental Model &amp; Token-to-Tensor Pipeline.</strong></a> HBM warehouse versus SRAM workbench, real GPU unit pricing, and how text travels from CPU tokenizer to Layer 1 (<em>Figures 1 &amp; 2</em>).</li>
-          <li><a href="#sec-2"><strong>Model Weights, Bit-Level Numerical Precision, and Concurrency.</strong></a> <code>FP32</code>, <code>FP16</code>, <code>BF16</code>, <code>FP8</code>, and <code>INT4</code> bit layouts, live Hugging Face checkpoints, and why quantization unlocks <code>12x</code> user concurrency (<em>Figure 3</em>).</li>
+          <li><a href="#sec-2"><strong>Model Weights, Numerical Precision, and the Speed–Accuracy Trade-Off.</strong></a> <code>FP32</code>, <code>FP16</code>, <code>BF16</code>, <code>FP8</code>, and <code>INT4</code> bit layouts, why fewer bits cut HBM traffic per token, where rounding hurts agents, and the VRAM headroom effect (<em>Figure 3</em>).</li>
           <li><a href="#sec-3"><strong>Inside VRAM: The 4 Memory Pools, KV Formula, and FlashAttention.</strong></a> Weights, KV cache formula, activation buffers, CUDA context, and how FlashAttention keeps intermediate scores in fast SRAM (<em>Figure 4</em>).</li>
           <li><a href="#sec-4"><strong>Hardware Physics: Compute, Bandwidth, and the 295 FLOPs/byte Ridge Point.</strong></a> Horace He's three regimes and the H100 SXM5 Roofline plot separating Prefill from Decode (<em>Figure 5</em>).</li>
           <li><a href="#sec-5"><strong>Scaling from B=1 to B=100 Concurrent Users (Worked Sizing Math).</strong></a> Worked <code>Llama-3.3-70B FP8</code> cluster sizing (<code>4× H100 TP=4</code>), PagedAttention versus fragmented slabs, continuous batching, prefix caching, and chunked prefill or disaggregation (<em>Figure 6</em>).</li>
-          <li><a href="#sec-6"><strong>The Math Behind the 4x–8x Output Token Gap.</strong></a> Per-token H100 cost of prefill versus decode, how batching narrows the gap while unshared KV reads keep it open, prompt caching, agent design consequences, and common pitfalls (<em>Figure 7</em>).</li>
-          <li><a href="#sec-7"><strong>Summary: Putting It Together.</strong></a> Four hardware principles connecting GPU memory movement to LLM pricing, latency, prompt caching, and agent design.</li>
+          <li><a href="#sec-6"><strong>The Math Behind the 4x–8x Output Token Gap.</strong></a> Per-token H100 cost of prefill versus decode, how batching narrows the gap while unshared KV reads keep it open, the interactive H100 simulator, and prompt caching (<em>Figures 7 &amp; 7b</em>).</li>
+          <li><a href="#sec-7"><strong>Six Architectural Rules for Designing Agents.</strong></a> Translating GPU serving physics into agent design decisions, common serving pitfalls, and companion 3D visualizers.</li>
+          <li><a href="#sec-8"><strong>Summary: Putting It Together.</strong></a> Four hardware principles connecting GPU memory movement to LLM pricing, latency, prompt caching, and agent design.</li>
         </ol>
         <p>Companion guide: <a href="ep03_q2_model_spectrum_economics.html">Question 02 · Open-Weight vs. Proprietary Models Across the Full Model Spectrum</a>.</p>
       </div>
@@ -2210,15 +2209,15 @@
     <div class="sheet-b">
       <div class="post-prose">
 
-        <h2 id="sec-2">2. Model Weights, Bit-Level Numerical Precision, and Concurrency</h2>
+        <h2 id="sec-2">2. Model Weights, Numerical Precision, and the Speed–Accuracy Trade-Off</h2>
         <div class="closes answer-brief" id="sec-2-takeaway">
-          <p><b>Takeaway.</b> Storing each weight in fewer bits directly shrinks the bytes hauled from HBM on every token and frees VRAM for concurrent users. Dropping a 32B model on one H100 from <code>BF16</code> to <code>FP8</code> or <code>INT4</code> expands live KV-cache headroom from roughly <code>4</code> users to <code>35</code>–<code>50</code>, while every quantized checkpoint still requires golden-set verification for tool-call precision.</p>
+          <p><b>Takeaway.</b> Storing each weight in fewer bits directly cuts the bytes hauled from HBM on every decode step—lowering latency and GPU time per output token—and shrinks memory footprint so models fit on fewer GPUs or leave extra VRAM headroom. Coarser rounding can flip close next-token choices in multi-step agent plans and tool calls, so lower-precision checkpoints require evaluation on production tasks.</p>
         </div>
         <p>
-          A neural network is a stack of large number grids (matrices) containing billions of adjustable floating-point values called <strong>model weights</strong> (or parameters). During training, weights start as random numbers; the model reads trillions of tokens, predicts the next token, and uses backpropagation and gradient descent to nudge those numbers toward lower error. Once training finishes, the final numbers are frozen into downloadable checkpoint files—typically sharded <code>.safetensors</code> files alongside <code>config.json</code> and tokenizer files. You can inspect live production checkpoint files directly on Hugging Face for <a href="https://huggingface.co/google/gemma-4-E4B-it/tree/main" target="_blank" rel="noopener">Gemma 4 E4B</a> or <a href="https://huggingface.co/Qwen/Qwen3-8B/tree/main" target="_blank" rel="noopener">Qwen3-8B</a>.
+          A neural network is a stack of large number grids (matrices) containing billions of adjustable floating-point values called <strong>model weights</strong> (or parameters). During training, weights start as random numbers; the model reads trillions of tokens, predicts the next token, and uses backpropagation and gradient descent to nudge those numbers toward lower error. Once training finishes, the final numbers are frozen into downloadable checkpoint files—typically sharded <code>.safetensors</code> files alongside <code>config.json</code> and tokenizer files. Live production checkpoint files can be inspected directly on Hugging Face for <a href="https://huggingface.co/google/gemma-4-E4B-it/tree/main" target="_blank" rel="noopener">Gemma 4 E4B</a> or <a href="https://huggingface.co/Qwen/Qwen3-8B/tree/main" target="_blank" rel="noopener">Qwen3-8B</a>.
         </p>
         <p>
-          Every weight is a floating-point number (such as <code>0.0341827</code>) split into three bit fields: <strong>Sign</strong> (positive/negative), <strong>Exponent</strong> (dynamic range—how huge or tiny the number can be), and <strong>Mantissa</strong> (precision bits). Modern serving moved away from 32-bit <code>FP32</code> to break through the HBM memory wall—and the real payoff of lower precision (<strong>quantization</strong>) is <strong>user concurrency</strong> as much as speed (<em>Table 2</em> and <em>Figure 3</em>).
+          Every weight is a floating-point number (such as <code>0.0341827</code>) split into three bit fields: <strong>Sign</strong> (positive/negative), <strong>Exponent</strong> (dynamic range—how huge or tiny the number can be), and <strong>Mantissa</strong> (precision bits). Modern serving moved down from 32-bit <code>FP32</code> to cut HBM traffic on every decode step and shrink model memory footprint, trading bit width against numerical rounding accuracy (<em>Table 2</em> and <em>Figure 3</em>).
         </p>
 
         <div class="nine-q-wrap">
@@ -2297,7 +2296,7 @@
 
 
         <p>
-          <strong>Why precision multiplies concurrency:</strong> Consider serving a <strong>32B model at 4K context</strong> on a single <code>80 GB</code> H100 (reserving ~15% for runtime overhead, so <code>80 × 0.85 = 68 GB</code> is usable, and each 4K-context user needs about <code>1 GB</code> of KV cache). In <code>BF16</code>, weights consume <code>64 GB</code>, leaving only <code>68 − 64 = 4 GB</code> for KV cache—roughly <strong>4 concurrent users</strong>. <code>FP8</code> weights take <code>32 GB</code> and leave <code>36 GB</code>—roughly <strong>35 users</strong> (<code>~9x</code>). Quantizing to <code>INT4</code> shrinks weights to <code>~18 GB</code>, freeing <code>~50 GB</code> for KV cache—roughly <strong>50 concurrent users</strong>, a <strong><code>~12x</code> leap in user capacity</strong> on the exact same GPU.
+          <strong>Side effect near a GPU memory ceiling (VRAM headroom):</strong> When a model&rsquo;s weights sit right up against a GPU&rsquo;s memory limit, shrinking weight precision also frees substantial VRAM for KV cache. For example, serving a <strong>32B model at 4K context</strong> on one <code>80 GB</code> H100 (reserving ~15% for runtime overhead, so <code>80 × 0.85 = 68 GB</code> is usable, with roughly <code>1 GB</code> of KV cache per user) uses <code>64 GB</code> for weights in <code>BF16</code>, leaving only <code>4 GB</code> (<code>~4</code> concurrent users). In <code>FP8</code>, weights drop to <code>32 GB</code> (<code>36 GB</code> left, <code>~35</code> users); in <code>INT4</code>, weights drop to <code>~18 GB</code> (<code>~50 GB</code> left, <code>~50</code> users).
         </p>
 
 <div class="diagram-frame" id="fig-precision">
@@ -2853,8 +2852,18 @@
           <li><strong>Measure the hit rate.</strong> API responses report cached tokens (for example <code>cache_read_input_tokens</code> or <code>cached_tokens</code>); track the share of input served from cache.</li>
         </ul>
 
-        <h3 id="agent-implications">Six Consequences for Designing Agents</h3>
-        <p>Now that all the pieces of <code>bytes moved &asymp; (P &times; b) + (B &times; L &times; k)</code> are in place, six practical consequences follow directly for designing and sizing agentic systems:</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-sec-7">
+    <div class="sheet-b">
+      <div class="post-prose">
+        <h2 id="sec-7">7. Six Architectural Rules for Designing Agents</h2>
+        <div class="closes answer-brief" id="sec-7-takeaway">
+          <p><b>Takeaway.</b> Every term in <code>bytes moved &asymp; (P &times; b) + (B &times; L &times; k)</code> maps directly to an agent architecture lever: constrain output length and keep prefixes cacheable, treat context length as a direct concurrency trade-off, pair smaller models with evaluated precision drops, reserve self-hosting for steady high-batch demand, and sanity-check speed claims against HBM bandwidth.</p>
+        </div>
+        <p id="agent-implications">Now that all the pieces of <code>bytes moved &asymp; (P &times; b) + (B &times; L &times; k)</code> are in place, six architectural rules follow directly for designing and sizing agentic systems:</p>
         <div class="why-list">
           <div class="why-item">
             <p class="why-q"><span class="why-n">1</span>The cost asymmetry of agentic workloads</p>
@@ -2944,10 +2953,10 @@
     </div>
   </section>
 
-  <section class="sheet" id="sheet-sec-7">
+  <section class="sheet" id="sheet-sec-8">
     <div class="sheet-b">
       <div class="post-prose">
-        <h2 id="sec-7">7. Summary: Putting It Together</h2>
+        <h2 id="sec-8">8. Summary: Putting It Together</h2>
         <p>Serving a language model is paid for in GPU time, and GPU time is governed by moving data from High-Bandwidth Memory to the compute cores. Even though reading an input token and generating an output token run the exact same floating-point math, four hardware realities separate input cost, output cost, prompt caching, and agent capacity:</p>
         <ul>
           <li><strong>Bandwidth sets token speed, and memory space sets concurrency.</strong> Frozen model weights load once and stay shared across active requests, while every user&rsquo;s KV cache stays private and grows with both batch size and context length. Quantization and smaller models shrink the bytes moved per step while freeing VRAM for more concurrent users.</li>

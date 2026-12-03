@@ -65,5 +65,5 @@ Six standalone deep dives covering core questions companies test in AI system-de
   - **Answer in brief.** Cost follows how bytes move across the GPU memory hierarchy:
     - **Memory bandwidth is the bottleneck.** Compute happens in tiny on-chip memory, so moving weights out of HBM sets serving speed.
     - **Input is limited by compute; output by memory bandwidth.** Prefill reads the weights once for the whole prompt; decode rereads the weights and each user’s KV cache for every token.
-    - **Precision and batching unlock concurrency.** Smaller weights free GPU memory for more users’ KV cache.
+    - **Precision and batching cut GPU time per token.** Fewer bits per weight move fewer bytes per step, and batching shares each weight read across concurrent users.
     - **Prompt caching swaps recomputation for a memory read.** Reusing a saved prefix costs a small fraction of recomputing it.

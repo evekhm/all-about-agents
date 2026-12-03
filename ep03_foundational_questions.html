@@ -267,7 +267,7 @@
           <ul class="ep-points">
             <li><b>Memory bandwidth is the bottleneck.</b> Compute happens in tiny on-chip memory, so moving weights out of HBM sets serving speed.</li>
             <li><b>Input is limited by compute; output by memory bandwidth.</b> Prefill reads the weights once for the whole prompt; decode rereads the weights and each user’s KV cache for every token.</li>
-            <li><b>Precision and batching unlock concurrency.</b> Smaller weights free GPU memory for more users’ KV cache.</li>
+            <li><b>Precision and batching cut GPU time per token.</b> Fewer bits per weight move fewer bytes per step, and batching shares each weight read across concurrent users.</li>
             <li><b>Prompt caching swaps recomputation for a memory read.</b> Reusing a saved prefix costs a small fraction of recomputing it.</li>
           </ul>
           <div class="actions">
