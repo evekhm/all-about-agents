@@ -60,7 +60,7 @@ Six standalone deep dives covering core questions companies test in AI system-de
     - **Compile contracts offline.** Intact sections, cross-reference links, and a glossary of defined terms.
     - **Inject ground truth at runtime.** Defined terms and database facts go in before the model reasons, and every status requires a verbatim quote.
     - **Resolve precedence in code and escalate edge cases.** Hierarchy overrides run in code; equal-tier contradictions and unverified quotes go to a human.
-- **[Question 06 — Why Output Tokens Cost 4x–8x More Than Input Tokens](https://evekhm.github.io/all-about-agents/ep03_q6_llm_gpu_serving_mechanics.html)** ([PDF](ep03_q6_llm_gpu_serving_mechanics.pdf))
+- **[Question 06 — Paying for a GPU That Mostly Waits](https://evekhm.github.io/all-about-agents/ep03_q6_llm_gpu_serving_mechanics.html)** ([PDF](ep03_q6_llm_gpu_serving_mechanics.pdf))
   - *Why does generating an output token cost several times more than reading an input token when the math per token is the same, and why does prompt caching cut that cost so sharply?*
   - **Answer in brief.** Cost follows how bytes move across the GPU memory hierarchy:
     - **Memory bandwidth is the bottleneck.** Compute happens in tiny on-chip memory, so moving weights out of HBM sets serving speed.
