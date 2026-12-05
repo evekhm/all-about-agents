@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("aaa-theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PJLS85V2"></script>
   <script>
@@ -634,6 +644,38 @@
         color: #64748b;
       }
     }
+  /* Phone layout: one-line scrollable nav, tighter padding (matches Episode 03) */
+  @media screen and (max-width: 720px) {
+    .topbar {
+      position: sticky;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px 0 8px 14px;
+    }
+    .brand { font-size: 10.5px; padding-right: 14px; min-width: 0; }
+    .brand > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .navlinks {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      padding-right: 14px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+      mask-image: linear-gradient(to right, #000 85%, transparent);
+    }
+    .navlinks::-webkit-scrollbar { display: none; }
+    .navlinks a, .theme-btn { white-space: nowrap; flex-shrink: 0; padding: 6px 10px; }
+    .theme-btn .theme-label { display: none; }
+    html { scroll-padding-top: 84px; }
+
+    .app { padding: 16px 10px 48px; }
+    .sheet-b { padding: 18px 16px; }
+    .sheet-h { padding: 16px; }
+    .sheet-h h1 { font-size: 26px; line-height: 1.2; }
+    .sec-badge { white-space: normal; }
+  }
   </style>
 </head>
 <body>
@@ -662,7 +704,7 @@
     <a href="#part-14">Synthesis &amp; OWASP</a>
     <a href="#conclusion">Conclusion</a>
     <a href="#references">References</a>
-    <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-icon">◑</span><span class="theme-label"> Switch to Dark Mode</span></button>
   </div>
 </nav>
 
@@ -681,10 +723,10 @@
     <div class="sheet-b">
       <div class="post-prose">
         <p>
-          I started this series to bring the different pieces of agentic governance into one structured picture. I want to understand, at the top level, what kinds of threats are possible when an AI agent is connected to real systems, which guardrails prevent them, and how it all fits together. The series does not give a bulletproof, guaranteed-safe solution—it is meant as a foundation: the known problems, the controls that address them, and a way to see the whole picture at once. I could not find much material on this topic that was easy to follow, so I began compiling my own notes and sharing them here.
+          Once an AI agent is connected to real systems, three questions follow: what can go wrong, which guardrails prevent it, and how those guardrails fit together. I could not find an easy-to-follow answer in one place, so I started writing my own notes, and this series is the result. It brings the pieces of agentic governance into one structured picture. It is not a guaranteed-safe blueprint. It is a foundation: the known problems, the controls that address them, and a way to see the whole picture at once.
         </p>
         <p>
-          This episode takes one of the most common enterprise tasks, <strong>connecting an AI agent to an internal database</strong>, and works through what can go wrong and how each failure is prevented. It is written for those who want to understand the mechanics: how a request and its data move between the user, the agent, the tool server and the database, where each threat enters that flow, and which control stops it.
+          This episode takes one of the most common enterprise tasks, <strong>connecting an AI agent to an internal database</strong>, and works through what can go wrong and how each failure is prevented. It is written for readers who want to understand the mechanics: how a request and its data move between the user, the agent, the tool server and the database, where each threat enters that flow, and which control stops it.
         </p>
         <p>
           We start from a top-level view, name the threats (<code>T1</code>–<code>T8</code>) and defense layers (<code>L1</code>–<code>L9</code>), and then add one control at a time until the prototype becomes the <a href="#fig-hero">reference architecture</a>.
@@ -692,7 +734,7 @@
         <ul>
           <li><strong>For the architecture overview:</strong> read <a href="#part-01">the prototype</a>, <a href="#part-02">the threats and layers</a>, <a href="#part-02b">the reference architecture</a>, then <a href="#part-14">the synthesis</a> and <a href="#conclusion">the conclusion</a>.</li>
           <li><strong>To build it:</strong> follow the eleven stages in order, from <a href="#part-03">the tool boundary</a> to <a href="#part-13">audit and the kill switch</a>. Each stage links to a companion reference page with full configuration.</li>
-          <li><strong>To try it hands-on:</strong> follow the <a href="ep01_securing_agent_to_database-lab/guide/site/">companion lab</a>. You deploy the prototype on Google Cloud, run the eight attacks yourself, then build the governed side one step at a time (Steps 2–9, each verified live). <a href="#live-results">What happened when we ran it</a> summarises the results. The code is in the <a href="https://github.com/evekhm/all-about-agents/tree/main/ep01_securing_agent_to_database-lab" target="_blank" rel="noopener">lab repository</a>.</li>
+          <li><strong>To try it hands-on:</strong> follow the <a href="ep01_securing_agent_to_database-lab/guide/site/">companion lab</a>. You deploy the prototype on Google Cloud, run the eight attacks yourself, then build the governed side one step at a time (Steps 2–9, each verified live). <a href="#live-results">What happened when we ran it</a> summarizes the results. The code is in the <a href="https://github.com/evekhm/all-about-agents/tree/main/ep01_securing_agent_to_database-lab" target="_blank" rel="noopener">lab repository</a>.</li>
           <li><strong>Optional exercise (Envoy prerequisites, ~35 min):</strong> if you are new to Envoy Proxy, run the three local Docker Compose exercises in <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/docs/envoy_lessons/README.md" target="_blank" rel="noopener">Envoy Prerequisites for Episode 01</a> and read <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/docs/02_ENVOY_AND_AGENT_GATEWAY_MECHANICS.md" target="_blank" rel="noopener">Envoy &amp; Agent Gateway Mechanics</a> before diving into the sidecar and gateway stages.</li>
         </ul>
 
@@ -6362,8 +6404,16 @@ document.getElementById("theme-toggle").addEventListener("click", function() {
   const current = root.getAttribute("data-theme") || "light";
   const next = current === "light" ? "dark" : "light";
   root.setAttribute("data-theme", next);
-  this.textContent = next === "light" ? "◑ Switch to Dark Mode" : "◐ Switch to Light Mode";
+  try { localStorage.setItem("aaa-theme", next); } catch (e) {}
+  syncThemeButton(this, next);
 });
+function syncThemeButton(btn, theme) {
+  const toDark = theme === "light";
+  btn.querySelector(".theme-icon").textContent = toDark ? "◑" : "◐";
+  btn.querySelector(".theme-label").textContent = toDark ? " Switch to Dark Mode" : " Switch to Light Mode";
+  btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
+}
+syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
 </script>
 </body>
 </html>
