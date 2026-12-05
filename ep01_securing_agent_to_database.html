@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("aaa-theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PJLS85V2"></script>
   <script>
@@ -634,6 +644,38 @@
         color: #64748b;
       }
     }
+  /* Phone layout: one-line scrollable nav, tighter padding (matches Episode 03) */
+  @media screen and (max-width: 720px) {
+    .topbar {
+      position: sticky;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px 0 8px 14px;
+    }
+    .brand { font-size: 10.5px; padding-right: 14px; min-width: 0; }
+    .brand > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .navlinks {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      padding-right: 14px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+      mask-image: linear-gradient(to right, #000 85%, transparent);
+    }
+    .navlinks::-webkit-scrollbar { display: none; }
+    .navlinks a, .theme-btn { white-space: nowrap; flex-shrink: 0; padding: 6px 10px; }
+    .theme-btn .theme-label { display: none; }
+    html { scroll-padding-top: 84px; }
+
+    .app { padding: 16px 10px 48px; }
+    .sheet-b { padding: 18px 16px; }
+    .sheet-h { padding: 16px; }
+    .sheet-h h1 { font-size: 26px; line-height: 1.2; }
+    .sec-badge { white-space: normal; }
+  }
   </style>
 </head>
 <body>
@@ -662,7 +704,7 @@
     <a href="#part-14">Synthesis &amp; OWASP</a>
     <a href="#conclusion">Conclusion</a>
     <a href="#references">References</a>
-    <button class="theme-btn" id="theme-toggle" type="button">◑ Switch to Dark Mode</button>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-icon">◑</span><span class="theme-label"> Switch to Dark Mode</span></button>
   </div>
 </nav>
 
@@ -6362,8 +6404,16 @@ document.getElementById("theme-toggle").addEventListener("click", function() {
   const current = root.getAttribute("data-theme") || "light";
   const next = current === "light" ? "dark" : "light";
   root.setAttribute("data-theme", next);
-  this.textContent = next === "light" ? "◑ Switch to Dark Mode" : "◐ Switch to Light Mode";
+  try { localStorage.setItem("aaa-theme", next); } catch (e) {}
+  syncThemeButton(this, next);
 });
+function syncThemeButton(btn, theme) {
+  const toDark = theme === "light";
+  btn.querySelector(".theme-icon").textContent = toDark ? "◑" : "◐";
+  btn.querySelector(".theme-label").textContent = toDark ? " Switch to Dark Mode" : " Switch to Light Mode";
+  btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
+}
+syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
 </script>
 </body>
 </html>
