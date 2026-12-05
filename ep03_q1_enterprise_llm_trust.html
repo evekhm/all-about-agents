@@ -1094,228 +1094,155 @@
           <li><strong>The model reads only that last slot to pick the next word.</strong> The last vector is compared against the <em>output matrix</em>, a table of learned weights with one row per vocabulary token (about 128,000 rows in Llama 3, each a vector of the same length). Multiplying the vector by this matrix measures how closely it matches each row, which yields one score per token, and a <em>softmax</em> function turns the scores into probabilities that sum to 1.</li>
         </ol>
 <div class="diagram-frame" id="fig-q1-pass">
-  <svg viewBox="0 0 920 710" role="img" aria-label="Diagram of one forward pass. At the bottom, the text so far (… 3 weeks of ibuprofen) is split into tokens, shown as weeks, of, ibu, and profen, so the word ibuprofen spans two tokens, and each token becomes a vector of numbers. The vectors flow up through stacked layers, Layer 1, Layer 2, layers 3 to 79, and Layer 80; inside every layer, attention mixes in information from earlier tokens and a feed-forward network transforms each vector. The vectors between layers are the activations. After Layer 80, only the last token&#8217;s vector is multiplied by the output matrix, giving one score for each of about 128,000 vocabulary tokens, and a softmax turns the scores into probabilities, for example needs 62 percent, with 14 percent, failed 9 percent. One token, needs, is sampled.">
-    <defs><marker id="arr-q1p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--ink)"/></marker></defs>
-    <rect x="14" y="14" width="892" height="682" rx="14" style="fill:var(--panel-2);stroke:var(--violet);stroke-width:2"/>
-    <text class="zl" x="36" y="42" style="fill:var(--violet)">INSIDE ONE FORWARD PASS · ONE TRIP UP THROUGH THE LAYERS = ONE NEW TOKEN</text>
-    <text x="36" y="90" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">NEW TOKEN</text>
-    <text class="t-s" x="36" y="109">sampled</text>
-    <text x="36" y="152" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">PROBABILITIES</text>
-    <text class="t-s" x="36" y="171">softmax of scores</text>
-    <text x="36" y="250" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">OUTPUT MATRIX</text>
-    <text class="t-s" x="36" y="269">one score per token</text>
-    <text x="36" y="402" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--ink)">LAYERS</text>
-    <text class="t-s" x="36" y="421">hold the weights</text>
-    <text x="36" y="568" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">VECTORS</text>
-    <text class="t-s" x="36" y="587">one per token</text>
-    <text x="36" y="636" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">TOKENS</text>
-    <text class="t-s" x="36" y="655">text so far, split up</text>
+  <svg viewBox="0 0 920 860" role="img" aria-label="Diagram of one forward pass, read bottom to top. Start at the bottom where the text so far (… 3 weeks of ibuprofen) is split into tokens, shown as weeks, of, ibu, and profen, so the word ibuprofen spans two tokens, and each token becomes a vector of numbers. The vectors climb up through stacked layers, Layer 1, Layer 2, layers 3 to 79, and Layer 80; inside every layer, attention mixes in information from earlier tokens and a feed-forward network transforms each vector. The vectors between layers are the activations. After Layer 80, only the last token&#8217;s vector is multiplied by the output matrix, giving one score for each of about 128,000 vocabulary tokens, and a softmax turns the scores into probabilities, for example needs 62 percent, with 14 percent, failed 9 percent. One token, needs, is sampled at the top.">
+    <defs>
+      <marker id="arr-q1p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--ink)"/></marker>
+      <marker id="arr-q1p-cy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--cyan)"/></marker>
+    </defs>
+    <rect x="14" y="14" width="892" height="832" rx="14" style="fill:var(--panel-2);stroke:var(--violet);stroke-width:2"/>
+    <text class="zl" x="34" y="42" style="fill:var(--violet)">INSIDE ONE FORWARD PASS · ONE TRIP UP THROUGH THE LAYERS = ONE NEW TOKEN</text>
+
+    <!-- Bottom-to-top vertical reading guide rail -->
+    <line x1="30" y1="802" x2="30" y2="74" style="stroke:var(--cyan);stroke-width:1.8" marker-end="url(#arr-q1p-cy)"/>
+    <rect x="20" y="356" width="20" height="166" style="fill:var(--panel-2)"/>
+    <text x="30" y="439" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 30 439)" style="font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:0.08em;fill:var(--cyan)">READ BOTTOM TO TOP</text>
+    <rect x="50" y="814" width="98" height="22" rx="6" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
+    <text x="99" y="829" text-anchor="middle" style="font-family:var(--mono);font-size:10.5px;font-weight:700;fill:var(--cyan)">▲ START HERE</text>
+
+    <!-- Left stage labels -->
+    <text x="50" y="86" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">NEW TOKEN</text>
+    <text class="t-s" x="50" y="105">sampled at top</text>
+    <text x="50" y="172" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">PROBABILITIES</text>
+    <text class="t-s" x="50" y="191">softmax of scores</text>
+    <text x="50" y="282" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--muted)">OUTPUT MATRIX</text>
+    <text class="t-s" x="50" y="301">one score per token</text>
+    <text x="50" y="528" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--ink)">LAYERS</text>
+    <text class="t-s" x="50" y="547">hold the weights</text>
+    <text x="50" y="724" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">VECTORS</text>
+    <text class="t-s" x="50" y="743">one per token</text>
+    <text x="50" y="786" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">TOKENS</text>
+    <text class="t-s" x="50" y="805">text so far, split up</text>
+
+    <!-- Sampled token at top -->
     <rect class="node-cyan" x="340" y="64" width="120" height="40" rx="8"/>
     <text class="t-b" x="400" y="90" text-anchor="middle">needs</text>
-    <line x1="400" y1="122" x2="400" y2="108" class="flow" marker-end="url(#arr-q1p)"/>
-    <rect class="node-card" x="220" y="122" width="360" height="82" rx="9"/>
-    <text class="t-s" x="238" y="148">needs</text>
-    <rect x="300" y="137" width="198" height="13" rx="3" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
-    <text class="t-s" x="506" y="148">62%</text>
-    <text class="t-s" x="238" y="170">with</text>
-    <rect x="300" y="159" width="45" height="13" rx="3" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
-    <text class="t-s" x="353" y="170">14%</text>
-    <text class="t-s" x="238" y="192">failed</text>
-    <rect x="300" y="181" width="29" height="13" rx="3" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
-    <text class="t-s" x="337" y="192">9%</text>
-    <text class="t-s" x="566" y="194" text-anchor="end" style="font-size:12px">… ~128,000 tokens, sum = 100%</text>
-    <line x1="400" y1="232" x2="400" y2="210" class="flow" marker-end="url(#arr-q1p)"/>
-    <rect class="node-card" x="220" y="232" width="360" height="56" rx="9" style="stroke:var(--ink);stroke-width:1.6"/>
-    <text class="t-b" x="400" y="255" text-anchor="middle" style="font-size:14.5px">last vector × output matrix</text>
-    <text class="t-s" x="400" y="276" text-anchor="middle" style="font-size:12.5px">one score per vocabulary token, then softmax</text>
-    <rect class="node-card" x="220" y="340" width="360" height="36" rx="8" style="stroke:var(--ink);stroke-width:1.6"/>
-    <text class="t-b" x="236" y="363">Layer 80</text>
-    <rect x="338" y="347" width="96" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
-    <text class="t-s" x="386" y="362" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">attention</text>
-    <line x1="436" y1="358" x2="452" y2="358" class="flow" style="stroke-width:1.6" marker-end="url(#arr-q1p)"/>
-    <rect x="456" y="347" width="114" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
-    <text class="t-s" x="513" y="362" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">feed-forward</text>
-    <rect x="238" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.12"/>
-    <rect x="247" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.09"/>
-    <rect x="256" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.18"/>
-    <rect x="265" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.08"/>
-    <rect x="274" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.16"/>
-    <rect x="283" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.13"/>
-    <rect x="328" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.07"/>
-    <rect x="337" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.16"/>
-    <rect x="346" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.07"/>
-    <rect x="355" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.14"/>
-    <rect x="364" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.08"/>
-    <rect x="373" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.08"/>
-    <rect x="418" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.14"/>
-    <rect x="427" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.22"/>
-    <rect x="436" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.09"/>
-    <rect x="445" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.10"/>
-    <rect x="454" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.18"/>
-    <rect x="463" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.24"/>
-    <rect x="504" y="306" width="62" height="20" rx="4" style="fill:none;stroke:var(--cyan);stroke-width:2"/>
-    <rect x="508" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
-    <rect x="517" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.55"/>
-    <rect x="526" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.98"/>
-    <rect x="535" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.28"/>
-    <rect x="544" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.89"/>
-    <rect x="553" y="310" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
-    <line x1="535" y1="304" x2="535" y2="292" class="flow" marker-end="url(#arr-q1p)"/>
-    <text class="t-s" x="212" y="320" text-anchor="end" style="font-size:12.5px;fill:var(--cyan);font-weight:700">only the last vector →</text>
-    <rect x="238" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/>
-    <rect x="247" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/>
-    <rect x="256" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.48"/>
-    <rect x="265" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.86"/>
-    <rect x="274" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.39"/>
-    <rect x="283" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
-    <rect x="328" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.73"/>
-    <rect x="337" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
-    <rect x="346" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/>
-    <rect x="355" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.30"/>
-    <rect x="364" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.29"/>
-    <rect x="373" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.40"/>
-    <rect x="418" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.76"/>
-    <rect x="427" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.57"/>
-    <rect x="436" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.49"/>
-    <rect x="445" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
-    <rect x="454" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.59"/>
-    <rect x="463" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
-    <rect x="508" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/>
-    <rect x="517" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
-    <rect x="526" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/>
-    <rect x="535" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
-    <rect x="544" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.64"/>
-    <rect x="553" y="384" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
-    <text class="t-s" x="400" y="422" text-anchor="middle">⋮ layers 3–79, same structure, different weights ⋮</text>
-    <rect x="238" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.80"/>
-    <rect x="247" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
-    <rect x="256" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.99"/>
-    <rect x="265" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/>
-    <rect x="274" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/>
-    <rect x="283" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.82"/>
-    <rect x="328" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/>
-    <rect x="337" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.62"/>
-    <rect x="346" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.28"/>
-    <rect x="355" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/>
-    <rect x="364" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.82"/>
-    <rect x="373" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
-    <rect x="418" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
-    <rect x="427" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.49"/>
-    <rect x="436" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
-    <rect x="445" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.70"/>
-    <rect x="454" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/>
-    <rect x="463" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.59"/>
-    <rect x="508" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.88"/>
-    <rect x="517" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.96"/>
-    <rect x="526" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.61"/>
-    <rect x="535" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/>
-    <rect x="544" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.30"/>
-    <rect x="553" y="434" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.78"/>
-    <rect class="node-card" x="220" y="456" width="360" height="36" rx="8" style="stroke:var(--ink);stroke-width:1.6"/>
-    <text class="t-b" x="236" y="479">Layer 2</text>
-    <rect x="338" y="463" width="96" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
-    <text class="t-s" x="386" y="478" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">attention</text>
-    <line x1="436" y1="474" x2="452" y2="474" class="flow" style="stroke-width:1.6" marker-end="url(#arr-q1p)"/>
-    <rect x="456" y="463" width="114" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
-    <text class="t-s" x="513" y="478" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">feed-forward</text>
-    <rect x="238" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.74"/>
-    <rect x="247" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.99"/>
-    <rect x="256" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.87"/>
-    <rect x="265" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.46"/>
-    <rect x="274" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.54"/>
-    <rect x="283" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/>
-    <rect x="328" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.27"/>
-    <rect x="337" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.60"/>
-    <rect x="346" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/>
-    <rect x="355" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/>
-    <rect x="364" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.29"/>
-    <rect x="373" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.83"/>
-    <rect x="418" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.35"/>
-    <rect x="427" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.44"/>
-    <rect x="436" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.54"/>
-    <rect x="445" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/>
-    <rect x="454" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.31"/>
-    <rect x="463" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.59"/>
-    <rect x="508" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/>
-    <rect x="517" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
-    <rect x="526" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.86"/>
-    <rect x="535" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/>
-    <rect x="544" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.46"/>
-    <rect x="553" y="500" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/>
-    <rect class="node-card" x="220" y="520" width="360" height="36" rx="8" style="stroke:var(--ink);stroke-width:1.6"/>
-    <text class="t-b" x="236" y="543">Layer 1</text>
-    <rect x="338" y="527" width="96" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
-    <text class="t-s" x="386" y="542" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">attention</text>
-    <line x1="436" y1="538" x2="452" y2="538" class="flow" style="stroke-width:1.6" marker-end="url(#arr-q1p)"/>
-    <rect x="456" y="527" width="114" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
-    <text class="t-s" x="513" y="542" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">feed-forward</text>
-    <rect x="238" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.52"/>
-    <rect x="247" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
-    <rect x="256" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.97"/>
-    <rect x="265" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/>
-    <rect x="274" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/>
-    <rect x="283" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.42"/>
-    <rect x="328" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/>
-    <rect x="337" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.61"/>
-    <rect x="346" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/>
-    <rect x="355" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.45"/>
-    <rect x="364" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.25"/>
-    <rect x="373" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/>
-    <rect x="418" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/>
-    <rect x="427" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.67"/>
-    <rect x="436" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.96"/>
-    <rect x="445" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/>
-    <rect x="454" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.64"/>
-    <rect x="463" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.71"/>
-    <rect x="508" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.76"/>
-    <rect x="517" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.29"/>
-    <rect x="526" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.92"/>
-    <rect x="535" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.83"/>
-    <rect x="544" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
-    <rect x="553" y="568" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/>
-    <rect class="node-cyan" x="222" y="618" width="86" height="38" rx="8"/>
-    <text class="t-b" x="265" y="643" text-anchor="middle" style="font-size:15px">weeks</text>
-    <rect class="node-cyan" x="312" y="618" width="86" height="38" rx="8"/>
-    <text class="t-b" x="355" y="643" text-anchor="middle" style="font-size:15px">of</text>
-    <rect class="node-cyan" x="402" y="618" width="86" height="38" rx="8"/>
-    <text class="t-b" x="445" y="643" text-anchor="middle" style="font-size:15px">ibu</text>
-    <rect class="node-cyan" x="492" y="618" width="86" height="38" rx="8"/>
-    <text class="t-b" x="535" y="643" text-anchor="middle" style="font-size:15px">profen</text>
-    <line x1="265" y1="616" x2="265" y2="584" class="flow" marker-end="url(#arr-q1p)"/>
-    <line x1="355" y1="616" x2="355" y2="584" class="flow" marker-end="url(#arr-q1p)"/>
-    <line x1="445" y1="616" x2="445" y2="584" class="flow" marker-end="url(#arr-q1p)"/>
-    <line x1="535" y1="616" x2="535" y2="584" class="flow" marker-end="url(#arr-q1p)"/>
-    <text class="t-s" x="212" y="643" text-anchor="end">… 3</text>
-    <path d="M 404 662 L 404 668 L 576 668 L 576 662" style="fill:none;stroke:var(--cyan);stroke-width:1.5"/>
-    <text class="t-s" x="490" y="685" text-anchor="middle" style="font-size:12.5px;fill:var(--cyan)">one word, two tokens</text>
+    <line x1="400" y1="138" x2="400" y2="108" class="flow" marker-end="url(#arr-q1p)"/>
+
+    <!-- Probabilities -->
+    <rect class="node-card" x="220" y="140" width="360" height="82" rx="9"/>
+    <text class="t-s" x="238" y="166">needs</text>
+    <rect x="300" y="155" width="198" height="13" rx="3" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
+    <text class="t-s" x="506" y="166">62%</text>
+    <text class="t-s" x="238" y="188">with</text>
+    <rect x="300" y="177" width="45" height="13" rx="3" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
+    <text class="t-s" x="353" y="188">14%</text>
+    <text class="t-s" x="238" y="210">failed</text>
+    <rect x="300" y="199" width="29" height="13" rx="3" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
+    <text class="t-s" x="337" y="210">9%</text>
+    <text class="t-s" x="566" y="212" text-anchor="end" style="font-size:12px">… ~128,000 tokens, sum = 100%</text>
+    <line x1="400" y1="256" x2="400" y2="226" class="flow" marker-end="url(#arr-q1p)"/>
+
+    <!-- Output matrix -->
+    <rect class="node-card" x="220" y="258" width="360" height="56" rx="9" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b" x="400" y="281" text-anchor="middle" style="font-size:14.5px">last vector × output matrix</text>
+    <text class="t-s" x="400" y="302" text-anchor="middle" style="font-size:12.5px">one score per vocabulary token, then softmax</text>
+
+    <!-- Final vector row + full upward arrows -->
+    <line x1="535" y1="348" x2="535" y2="318" class="flow" marker-end="url(#arr-q1p)"/>
+    <rect x="504" y="350" width="62" height="20" rx="4" style="fill:none;stroke:var(--cyan);stroke-width:2"/>
+    <rect x="238" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.12"/><rect x="247" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.09"/><rect x="256" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.18"/><rect x="265" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.08"/><rect x="274" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.16"/><rect x="283" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.13"/><rect x="328" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.07"/><rect x="337" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.16"/><rect x="346" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.07"/><rect x="355" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.14"/><rect x="364" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.08"/><rect x="373" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.08"/><rect x="418" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.14"/><rect x="427" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.22"/><rect x="436" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.09"/><rect x="445" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.10"/><rect x="454" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.18"/><rect x="463" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.24"/><rect x="508" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/><rect x="517" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.55"/><rect x="526" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.98"/><rect x="535" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.28"/><rect x="544" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.89"/><rect x="553" y="354" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/>
+    <text class="t-s" x="212" y="364" text-anchor="end" style="font-size:12.5px;fill:var(--cyan);font-weight:700">only the last vector →</text>
+    <line x1="535" y1="394" x2="535" y2="372" class="flow" marker-end="url(#arr-q1p)"/>
+
+    <!-- Layer 80 -->
+    <rect class="node-card" x="220" y="396" width="360" height="38" rx="8" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b" x="236" y="420">Layer 80</text>
+    <rect x="338" y="404" width="96" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="386" y="419" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">attention</text>
+    <line x1="436" y1="415" x2="452" y2="415" class="flow" style="stroke-width:1.6" marker-end="url(#arr-q1p)"/>
+    <rect x="456" y="404" width="114" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="513" y="419" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">feed-forward</text>
+
+    <!-- Vectors & full arrows into Layer 80 -->
+    <line x1="265" y1="458" x2="265" y2="437" class="flow" marker-end="url(#arr-q1p)"/><line x1="355" y1="458" x2="355" y2="437" class="flow" marker-end="url(#arr-q1p)"/><line x1="445" y1="458" x2="445" y2="437" class="flow" marker-end="url(#arr-q1p)"/><line x1="535" y1="458" x2="535" y2="437" class="flow" marker-end="url(#arr-q1p)"/>
+    <rect x="238" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/><rect x="247" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/><rect x="256" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.48"/><rect x="265" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.86"/><rect x="274" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.39"/><rect x="283" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/><rect x="328" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.73"/><rect x="337" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/><rect x="346" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/><rect x="355" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.30"/><rect x="364" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.29"/><rect x="373" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.40"/><rect x="418" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.76"/><rect x="427" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.57"/><rect x="436" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.49"/><rect x="445" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/><rect x="454" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.59"/><rect x="463" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/><rect x="508" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/><rect x="517" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/><rect x="526" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/><rect x="535" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/><rect x="544" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.64"/><rect x="553" y="460" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/>
+    <text class="t-s" x="400" y="500" text-anchor="middle">↑ layers 3–79, same structure, different weights ↑</text>
+    <rect x="238" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.80"/><rect x="247" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.47"/><rect x="256" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.99"/><rect x="265" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/><rect x="274" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/><rect x="283" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.82"/><rect x="328" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/><rect x="337" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.62"/><rect x="346" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.28"/><rect x="355" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/><rect x="364" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.82"/><rect x="373" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/><rect x="418" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/><rect x="427" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.49"/><rect x="436" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/><rect x="445" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.70"/><rect x="454" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.68"/><rect x="463" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.59"/><rect x="508" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.88"/><rect x="517" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.96"/><rect x="526" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.61"/><rect x="535" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/><rect x="544" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.30"/><rect x="553" y="522" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.78"/>
+    <line x1="265" y1="560" x2="265" y2="537" class="flow" marker-end="url(#arr-q1p)"/><line x1="355" y1="560" x2="355" y2="537" class="flow" marker-end="url(#arr-q1p)"/><line x1="445" y1="560" x2="445" y2="537" class="flow" marker-end="url(#arr-q1p)"/><line x1="535" y1="560" x2="535" y2="537" class="flow" marker-end="url(#arr-q1p)"/>
+
+    <!-- Layer 2 -->
+    <rect class="node-card" x="220" y="562" width="360" height="38" rx="8" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b" x="236" y="586">Layer 2</text>
+    <rect x="338" y="570" width="96" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="386" y="585" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">attention</text>
+    <line x1="436" y1="581" x2="452" y2="581" class="flow" style="stroke-width:1.6" marker-end="url(#arr-q1p)"/>
+    <rect x="456" y="570" width="114" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="513" y="585" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">feed-forward</text>
+
+    <!-- Vectors & full arrows between Layer 1 and Layer 2 -->
+    <line x1="265" y1="622" x2="265" y2="603" class="flow" marker-end="url(#arr-q1p)"/><line x1="355" y1="622" x2="355" y2="603" class="flow" marker-end="url(#arr-q1p)"/><line x1="445" y1="622" x2="445" y2="603" class="flow" marker-end="url(#arr-q1p)"/><line x1="535" y1="622" x2="535" y2="603" class="flow" marker-end="url(#arr-q1p)"/>
+    <rect x="238" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.74"/><rect x="247" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.99"/><rect x="256" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.87"/><rect x="265" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.46"/><rect x="274" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.54"/><rect x="283" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.75"/><rect x="328" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.27"/><rect x="337" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.60"/><rect x="346" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/><rect x="355" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.34"/><rect x="364" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.29"/><rect x="373" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.83"/><rect x="418" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.35"/><rect x="427" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.44"/><rect x="436" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.54"/><rect x="445" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/><rect x="454" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.31"/><rect x="463" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.59"/><rect x="508" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.66"/><rect x="517" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/><rect x="526" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.86"/><rect x="535" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.90"/><rect x="544" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.46"/><rect x="553" y="624" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/>
+    <line x1="265" y1="660" x2="265" y2="639" class="flow" marker-end="url(#arr-q1p)"/><line x1="355" y1="660" x2="355" y2="639" class="flow" marker-end="url(#arr-q1p)"/><line x1="445" y1="660" x2="445" y2="639" class="flow" marker-end="url(#arr-q1p)"/><line x1="535" y1="660" x2="535" y2="639" class="flow" marker-end="url(#arr-q1p)"/>
+
+    <!-- Layer 1 -->
+    <rect class="node-card" x="220" y="662" width="360" height="38" rx="8" style="stroke:var(--ink);stroke-width:1.6"/>
+    <text class="t-b" x="236" y="686">Layer 1</text>
+    <rect x="338" y="670" width="96" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="386" y="685" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">attention</text>
+    <line x1="436" y1="681" x2="452" y2="681" class="flow" style="stroke-width:1.6" marker-end="url(#arr-q1p)"/>
+    <rect x="456" y="670" width="114" height="22" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+    <text class="t-s" x="513" y="685" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">feed-forward</text>
+
+    <!-- Vectors & full arrows from embedding into Layer 1 -->
+    <line x1="265" y1="722" x2="265" y2="703" class="flow" marker-end="url(#arr-q1p)"/><line x1="355" y1="722" x2="355" y2="703" class="flow" marker-end="url(#arr-q1p)"/><line x1="445" y1="722" x2="445" y2="703" class="flow" marker-end="url(#arr-q1p)"/><line x1="535" y1="722" x2="535" y2="703" class="flow" marker-end="url(#arr-q1p)"/>
+    <rect x="238" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.52"/><rect x="247" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/><rect x="256" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.97"/><rect x="265" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.36"/><rect x="274" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.38"/><rect x="283" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.42"/><rect x="328" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.43"/><rect x="337" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.61"/><rect x="346" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.69"/><rect x="355" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.45"/><rect x="364" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.25"/><rect x="373" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.56"/><rect x="418" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.53"/><rect x="427" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.67"/><rect x="436" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.96"/><rect x="445" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.77"/><rect x="454" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.64"/><rect x="463" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.71"/><rect x="508" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.76"/><rect x="517" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.29"/><rect x="526" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.92"/><rect x="535" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.83"/><rect x="544" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.91"/><rect x="553" y="724" width="8" height="12" rx="1.5" style="fill:var(--violet);fill-opacity:0.85"/>
+
+    <!-- Tokens at bottom + full upward arrows -->
+    <line x1="265" y1="770" x2="265" y2="739" class="flow" marker-end="url(#arr-q1p)"/><line x1="355" y1="770" x2="355" y2="739" class="flow" marker-end="url(#arr-q1p)"/><line x1="445" y1="770" x2="445" y2="739" class="flow" marker-end="url(#arr-q1p)"/><line x1="535" y1="770" x2="535" y2="739" class="flow" marker-end="url(#arr-q1p)"/>
+    <rect class="node-cyan" x="222" y="772" width="86" height="38" rx="8"/>
+    <text class="t-b" x="265" y="797" text-anchor="middle" style="font-size:15px">weeks</text>
+    <rect class="node-cyan" x="312" y="772" width="86" height="38" rx="8"/>
+    <text class="t-b" x="355" y="797" text-anchor="middle" style="font-size:15px">of</text>
+    <rect class="node-cyan" x="402" y="772" width="86" height="38" rx="8"/>
+    <text class="t-b" x="445" y="797" text-anchor="middle" style="font-size:15px">ibu</text>
+    <rect class="node-cyan" x="492" y="772" width="86" height="38" rx="8"/>
+    <text class="t-b" x="535" y="797" text-anchor="middle" style="font-size:15px">profen</text>
+    <text class="t-s" x="212" y="797" text-anchor="end">… 3</text>
+    <path d="M 404 816 L 404 822 L 576 822 L 576 816" style="fill:none;stroke:var(--cyan);stroke-width:1.5"/>
+    <text class="t-s" x="490" y="838" text-anchor="middle" style="font-size:12px;fill:var(--cyan)">one word, two tokens</text>
+
+    <!-- Right-side annotation cards -->
     <rect class="node-card" x="622" y="64" width="268" height="104" rx="9"/>
     <text x="640" y="88" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--cyan)">SAMPLED TOKEN</text>
     <text class="t-s" x="640" y="110">One token is picked and added</text>
     <text class="t-s" x="640" y="129">to the text. The next forward</text>
     <text class="t-s" x="640" y="148">pass reads the longer text.</text>
     <line x1="582" y1="84" x2="620" y2="84" class="flow-d"/>
-    <rect class="node-card" x="622" y="196" width="268" height="124" rx="9"/>
-    <text x="640" y="220" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">ATTENTION · FEED-FORWARD</text>
-    <text class="t-s" x="640" y="242">Attention blends in context</text>
-    <text class="t-s" x="640" y="261">from earlier tokens; the feed-</text>
-    <text class="t-s" x="640" y="280">forward network transforms</text>
-    <text class="t-s" x="640" y="299">each vector on its own.</text>
-    <line x1="582" y1="348" x2="620" y2="348" class="flow-d"/>
-    <rect class="node-card" x="622" y="438" width="268" height="104" rx="9"/>
-    <text x="640" y="462" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--ink)">WEIGHTS</text>
-    <text class="t-s" x="640" y="484">Fixed numbers inside each</text>
-    <text class="t-s" x="640" y="503">layer, learned in training,</text>
-    <text class="t-s" x="640" y="522">the same for every request.</text>
-    <line x1="582" y1="524" x2="620" y2="524" class="flow-d"/>
-    <rect class="node-card" x="622" y="564" width="268" height="104" rx="9"/>
-    <text x="640" y="588" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">ACTIVATIONS</text>
-    <text class="t-s" x="640" y="610">The vectors between layers:</text>
-    <text class="t-s" x="640" y="629">working state for this request,</text>
-    <text class="t-s" x="640" y="648">discarded after the pass.</text>
-    <line x1="582" y1="574" x2="620" y2="574" class="flow-d"/>
+
+    <rect class="node-card" x="622" y="352" width="268" height="124" rx="9"/>
+    <text x="640" y="376" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">ATTENTION · FEED-FORWARD</text>
+    <text class="t-s" x="640" y="398">Attention blends in context</text>
+    <text class="t-s" x="640" y="417">from earlier tokens; the feed-</text>
+    <text class="t-s" x="640" y="436">forward network transforms</text>
+    <text class="t-s" x="640" y="455">each vector on its own.</text>
+    <line x1="582" y1="415" x2="620" y2="415" class="flow-d"/>
+
+    <rect class="node-card" x="622" y="530" width="268" height="104" rx="9"/>
+    <text x="640" y="554" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--ink)">WEIGHTS</text>
+    <text class="t-s" x="640" y="576">Fixed numbers inside each</text>
+    <text class="t-s" x="640" y="595">layer, learned in training,</text>
+    <text class="t-s" x="640" y="614">the same for every request.</text>
+    <line x1="582" y1="581" x2="620" y2="581" class="flow-d"/>
+
+    <rect class="node-card" x="622" y="678" width="268" height="104" rx="9"/>
+    <text x="640" y="702" style="font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:0.06em;fill:var(--violet)">ACTIVATIONS</text>
+    <text class="t-s" x="640" y="724">The vectors between layers:</text>
+    <text class="t-s" x="640" y="743">working state for this request,</text>
+    <text class="t-s" x="640" y="762">discarded after the pass.</text>
+    <line x1="582" y1="730" x2="620" y2="730" class="flow-d"/>
   </svg>
   <div class="fig-caption">
-    <span>Figure 1a — One forward pass: tokens become vectors, every layer applies attention and a feed-forward network using its fixed weights, and the last token&#8217;s vector is turned into a probability for every possible next token. A token is a word or a piece of a word; the split of &#8220;ibuprofen&#8221; and the probabilities are illustrative.</span>
+    <span>Figure 1a — One forward pass: tokens become vectors, every layer applies attention and a feed-forward network using fixed weights, and the last token&#8217;s vector is turned into a probability for every possible next token. A token is a word or a piece of a word; the split of &#8220;ibuprofen&#8221; and the probabilities are illustrative.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Tokens (text in, token out)</span>
       <span><i class="swatch-dot" style="background:var(--violet-soft);border-color:var(--violet)"></i> Activations (computed, then discarded)</span>
