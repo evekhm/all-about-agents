@@ -13,7 +13,7 @@ flips: network half of T6
 !!! info "Why this step"
 
     Episode 01 explains the design: [Close the network path](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-10) and [draw a data perimeter](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-11). Full configuration: [PSC and VPC Service Controls](https://evekhm.github.io/all-about-agents/ref/psc-and-vpc-sc.html).
-Now the governed side begins, from the bottom up. You build a network with **no way out to the internet**: no Cloud NAT, and not even a default route. Google services are reached through one private address (`10.255.0.10`), and the database through another (`10.10.2.50`). Your laptop can't reach this database at all, and that's the point.
+Now the governed side begins, from the bottom up. You build a network with **no way out to the internet**: no Cloud NAT, no default `0.0.0.0/0` route, an egress firewall blocking raw UDP/TCP port 53, an authoritative empty Cloud DNS root zone (`.`) returning `NXDOMAIN` for non-allowlisted external hostnames to close **DNS tunneling (`T6`)**, and Cloud DNS query logging enabled on the VPC. Google services resolve to one private address (`10.255.0.10`), `metadata.google.internal` resolves explicitly to `169.254.169.254`, and the database resolves to `10.10.2.50`. Your laptop cannot reach this database directly, by design.
 
 ## 1. Provision the governed network and data tier
 
@@ -67,5 +67,6 @@ gcloud run jobs execute db-setup --project "$DATA_PROJECT" --region "$REGION" --
 - In the `db-setup` job logs:
   - `aiplatform.googleapis.com` and `probe.run.app` resolve to `10.255.0.10`;
   - the Cloud SQL instance DNS name resolves to `10.10.2.50`;
+  - `leak-check.attacker.example` fails DNS resolution (`NET_CHECK dns_tunnel ... -> BLOCKED`), closing DNS tunneling;
   - `https://example.com` fails with `Errno 101 Network is unreachable`;
   - `SQL_LOADED 01_schema_and_seed.sql`, `SQL_LOADED 02_views_and_roles.sql`, `ROLES_GRANTED`, and `SQL_VERIFY orders=5 agent_orders_v=5`.

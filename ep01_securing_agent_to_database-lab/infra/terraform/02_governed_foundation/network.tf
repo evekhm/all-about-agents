@@ -87,6 +87,80 @@ resource "google_compute_firewall" "allow_internal_and_hc" {
   source_ranges = ["10.10.0.0/16", "35.191.0.0/16", "130.211.0.0/22"]
 }
 
+# Close raw-socket UDP/TCP port 53 egress so workloads cannot bypass the VPC resolver to reach external DNS servers (T6).
+resource "google_compute_firewall" "deny_external_dns_egress" {
+  project            = local.project_ids["net_host"]
+  name               = "ep01-deny-external-dns-egress"
+  network            = google_compute_network.shared_vpc.id
+  direction          = "EGRESS"
+  priority           = 65000
+  destination_ranges = ["0.0.0.0/0"]
+
+  deny {
+    protocol = "udp"
+    ports    = ["53"]
+  }
+
+  deny {
+    protocol = "tcp"
+    ports    = ["53"]
+  }
+}
+
+# Close DNS tunneling through the VPC metadata resolver (169.254.169.254) (T6):
+# An empty authoritative private root zone (".") returns NXDOMAIN for every external hostname
+# outside the explicit private zones (googleapis.com, run.app, internal.corp, google.internal,
+# and the Cloud SQL PSC instance DNS name), preventing recursive lookups to attacker nameservers.
+resource "google_dns_managed_zone" "block_external_dns" {
+  project     = local.project_ids["net_host"]
+  name        = "ep01-block-external-dns-root"
+  dns_name    = "."
+  description = "Authoritative empty root zone returning NXDOMAIN for all non-allowlisted external DNS lookups (T6)"
+  visibility  = "private"
+
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.shared_vpc.id
+    }
+  }
+}
+
+# Preserve metadata.google.internal resolution alongside the root NXDOMAIN zone.
+resource "google_dns_managed_zone" "google_internal" {
+  project     = local.project_ids["net_host"]
+  name        = "ep01-google-internal"
+  dns_name    = "google.internal."
+  description = "Preserves metadata.google.internal resolution inside the governed Shared VPC"
+  visibility  = "private"
+
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.shared_vpc.id
+    }
+  }
+}
+
+resource "google_dns_record_set" "metadata_google_internal" {
+  project      = local.project_ids["net_host"]
+  managed_zone = google_dns_managed_zone.google_internal.name
+  name         = "metadata.google.internal."
+  type         = "A"
+  ttl          = 300
+  rrdatas      = ["169.254.169.254"]
+}
+
+# Log VPC DNS queries (including blocked NXDOMAIN tunneling probes) to Cloud Logging.
+resource "google_dns_policy" "vpc_dns_logging" {
+  project        = local.project_ids["net_host"]
+  name           = "ep01-vpc-dns-logging"
+  description    = "Enables Cloud DNS query logging on ep01-shared-vpc to surface T6 DNS tunneling attempts"
+  enable_logging = true
+
+  networks {
+    network_url = google_compute_network.shared_vpc.id
+  }
+}
+
 # Door 2 (Episode 01, Figure 20): PSC endpoint for Google APIs and Cloud Run (vpc-sc bundle)
 resource "google_compute_global_address" "google_apis_psc" {
   project      = local.project_ids["net_host"]

@@ -1,0 +1,154 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: governed-app
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/iap-enabled: "true"
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "1"
+        run.googleapis.com/network-interfaces: '[{"network":"projects/${NET_PROJECT}/global/networks/ep01-shared-vpc","subnetwork":"projects/${NET_PROJECT}/regions/${REGION}/subnetworks/ep01-services-subnet"}]'
+        run.googleapis.com/vpc-access-egress: all-traffic
+        run.googleapis.com/container-dependencies: '{"envoy-agent-ingress":["governed-app"],"governed-app":["envoy-agent-egress"],"envoy-agent-egress":["tokenx-sidecar"]}'
+    spec:
+      serviceAccountName: ${ORDERS_AGENT_SA}
+      containers:
+        - name: envoy-agent-ingress
+          image: ${AGENT_REPO}/envoy-agent-ingress:v1
+          args:
+            - "-c"
+            - "/etc/envoy/envoy.yaml"
+            - "--base-id"
+            - "1"
+            - "--log-level"
+            - "info"
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi
+        - name: governed-app
+          image: ${AGENT_REPO}/governed-app:step8
+          env:
+            - name: PORT
+              value: "8081"
+            - name: TOKENX_SIDECAR_ENABLED
+              value: "true"
+            - name: IAP_JWT_AUDIENCE
+              value: "${IAP_JWT_AUDIENCE}"
+            - name: MCP_READ_URL
+              value: http://127.0.0.1:15001/mcp
+            - name: MCP_READ_HOST_HEADER
+              value: orders-read-mcp.internal
+            - name: MCP_READ_AUDIENCE
+              value: orders-read-mcp
+            - name: MCP_WRITE_URL
+              value: http://127.0.0.1:15001/mcp
+            - name: MCP_WRITE_HOST_HEADER
+              value: orders-write-mcp.internal
+            - name: MCP_WRITE_AUDIENCE
+              value: orders-write-mcp
+            - name: MODEL_ARMOR_TEMPLATE
+              value: ${MODEL_ARMOR_TEMPLATE}
+            - name: MODEL_ARMOR_CA_CERT_PEM
+              valueFrom:
+                secretKeyRef:
+                  name: ${MODEL_ARMOR_CA_SECRET}
+                  key: latest
+            - name: BQ_TELEMETRY_PROJECT
+              value: ${GOV_PROJECT}
+            - name: BQ_TELEMETRY_DATASET
+              value: security_telemetry
+            - name: BQ_TELEMETRY_TABLE
+              value: agent_events
+            - name: MODEL
+              value: ${MODEL}
+            - name: GOOGLE_GENAI_USE_VERTEXAI
+              value: "true"
+            - name: GOOGLE_CLOUD_PROJECT
+              value: ${AGENT_PROJECT}
+            - name: GOOGLE_CLOUD_LOCATION
+              value: global
+          startupProbe:
+            tcpSocket:
+              port: 8081
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 20
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+        - name: envoy-agent-egress
+          image: ${AGENT_REPO}/envoy-agent-egress:v1
+          env:
+            - name: MCP_READ_HOST
+              value: ${MCP_READ_HOST}
+            - name: MCP_WRITE_HOST
+              value: ${MCP_WRITE_HOST}
+          startupProbe:
+            tcpSocket:
+              port: 15001
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 15
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi
+        - name: tokenx-sidecar
+          image: ${AGENT_REPO}/tokenx-sidecar:v1
+          env:
+            - name: PORT
+              value: "8082"
+            - name: EXT_PROC_MODE
+              value: tokenx
+            - name: KEYCLOAK_URL
+              value: ${KEYCLOAK_URL}
+            - name: KEYCLOAK_REALM
+              value: ep01
+            - name: MCP_READ_AUDIENCE
+              value: orders-read-mcp
+            - name: MCP_WRITE_AUDIENCE
+              value: orders-write-mcp
+            - name: MCP_READ_INVOKER_URL
+              value: ${MCP_READ_URL}
+            - name: MCP_WRITE_INVOKER_URL
+              value: ${MCP_WRITE_URL}
+            - name: KC_UI_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ep01-kc-orders-ui
+                  key: latest
+            - name: KC_AGENT_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ep01-kc-orders-agent
+                  key: latest
+            - name: KC_USER_PASSWORD_ALICE
+              valueFrom:
+                secretKeyRef:
+                  name: ep01-kc-alice
+                  key: latest
+            - name: KC_USER_PASSWORD_BOB
+              valueFrom:
+                secretKeyRef:
+                  name: ep01-kc-bob
+                  key: latest
+          startupProbe:
+            tcpSocket:
+              port: 8082
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 15
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi

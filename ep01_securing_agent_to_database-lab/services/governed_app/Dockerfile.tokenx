@@ -1,0 +1,8 @@
+FROM python:3.13-slim
+WORKDIR /app
+COPY services/governed_app/requirements.tokenx.txt /tmp/requirements.tokenx.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.tokenx.txt
+COPY services/envoy_sidecar services/envoy_sidecar
+ENV PORT=8082
+ENV EXT_PROC_MODE=tokenx
+CMD ["python", "-m", "services.envoy_sidecar.ext_proc_server"]

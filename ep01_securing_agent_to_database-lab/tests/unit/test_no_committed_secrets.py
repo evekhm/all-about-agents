@@ -72,6 +72,25 @@ def test_retired_literals_are_gone() -> None:
 
 
 def test_governed_app_has_no_secret_defaults() -> None:
-    source: str = (LAB_ROOT / "services" / "governed_app" / "main.py").read_text(encoding="utf-8")
-    assert not re.search(r"os\.environ\.get\(\s*\"[A-Z_]*(SECRET|PASSWORD)[A-Z_]*\"\s*,\s*\"[^\"]+\"", source), \
-        "a secret or password env var has a hardcoded fallback value"
+    for rel in ("services/governed_app/main.py", "services/envoy_sidecar/ext_proc_server.py"):
+        source: str = (LAB_ROOT / rel).read_text(encoding="utf-8")
+        assert not re.search(r"os\.environ\.get\(\s*\"[A-Z_]*(SECRET|PASSWORD)[A-Z_]*\"\s*,\s*\"[^\"]+\"", source), \
+            f"{rel}: a secret or password env var has a hardcoded fallback value"
+
+
+def test_step6_plus_governed_app_holds_zero_keycloak_secrets() -> None:
+    """In Steps 6–9, Keycloak secrets live strictly inside tokenx-sidecar, isolated from governed-app."""
+    import yaml
+
+    for step in ("step6", "step7", "step8", "step9"):
+        tmpl_path: Path = LAB_ROOT / "services" / "governed_app" / f"service.{step}.yaml.tmpl"
+        doc: dict[str, Any] = yaml.safe_load(tmpl_path.read_text(encoding="utf-8"))
+        containers: dict[str, dict[str, Any]] = {
+            c["name"]: c for c in doc["spec"]["template"]["spec"]["containers"]
+        }
+        assert "tokenx-sidecar" in containers, f"{tmpl_path.name} must include tokenx-sidecar"
+        app_env_names: set[str] = {e["name"] for e in containers["governed-app"].get("env", [])}
+        leaked: list[str] = [n for n in app_env_names if n.startswith("KC_")]
+        assert not leaked, f"{tmpl_path.name}: governed-app must not mount Keycloak secrets ({leaked})"
+        sidecar_env_names: set[str] = {e["name"] for e in containers["tokenx-sidecar"].get("env", [])}
+        assert "KC_AGENT_CLIENT_SECRET" in sidecar_env_names

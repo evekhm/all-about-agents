@@ -27,7 +27,7 @@ Create one folder to isolate all Episode 01 projects and billing alerts:
 
 ```bash
 gcloud resource-manager folders create \
-  --display-name="ep01-agentic-governance" \
+  --display-name="ep01-all-about-agents" \
   --organization="${ORG_ID}"
 ```
 

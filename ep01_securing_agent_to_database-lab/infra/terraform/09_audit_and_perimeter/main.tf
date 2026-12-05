@@ -52,3 +52,13 @@ resource "google_bigquery_dataset_iam_member" "agent_sink_writer" {
   role       = "roles/bigquery.dataEditor"
   member     = google_logging_project_sink.agent_audit_to_bq.writer_identity
 }
+
+# Allow governed-app's ADK BigQueryAgentAnalyticsPlugin to stream structured agent_events
+# (including W3C trace_id) directly into gov-hub.security_telemetry.agent_events for
+# db/bigquery/03_chain_of_custody.sql joins (T8).
+resource "google_bigquery_dataset_iam_member" "agent_analytics_writer" {
+  project    = local.gov_project
+  dataset_id = "security_telemetry"
+  role       = "roles/bigquery.dataEditor"
+  member     = "serviceAccount:${local.orders_agent_sa}"
+}

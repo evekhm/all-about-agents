@@ -2,10 +2,10 @@
 time: 20 min
 diagram: 9
 lab_status: done
-flips: T8 (partly closed)
+flips: T8
 ---
 
-# Step 9: Enable 400-day audit sinks, emergency kill switch, and VPC-SC perimeter
+# Step 9: Enable 400-day audit sinks, BigQuery Agent Analytics, kill switch, and VPC-SC perimeter
 
 ![Step 9 adds a VPC Service Controls perimeter, a 400-day audit sink, and a kill switch.](img/step-9.png)
 
@@ -13,11 +13,12 @@ flips: T8 (partly closed)
 !!! info "Why this step"
 
     Episode 01 explains the design: [See every call and be able to stop it](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-13) and [the data perimeter](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html#part-11). Full configuration: [audit and the kill switch](https://evekhm.github.io/all-about-agents/ref/audit-and-containment.html).
-In Step 1, `naive-app` left raw `execute_sql:` log lines with **0** Cloud SQL Data Access audit entries and no way to sever database access during an incident (**T8**). Here you turn on Cloud SQL Data Access audit logging (`ADMIN_READ`, `DATA_READ`, `DATA_WRITE`), route both database statements and `governed-app` audit events into a **400-day** BigQuery dataset (`security_telemetry`), and add a reversible emergency kill switch (`scripts/kill_switch.sh`).
 
-> **Honest status of T8 (partly closed):** Cloud SQL `pgAudit` logs the shared IAM database user (`toolbox_read_sa` / `toolbox_write_sa`), not the end user, and MCP Toolbox `1.18.0` starts its own sqlcommenter `traceparent` span unless full OpenTelemetry propagation is enabled on Toolbox. In this lab, agent turns (`user=alice@example.com`, `trace_id`) and Cloud SQL statements (`tool.name`, `executed_sql`) are correlated in BigQuery by **timestamp window + tool name** rather than a single shared `trace_id`.
+In Step 1, `naive-app` left raw `execute_sql:` log lines with **0** Cloud SQL Data Access audit entries and no way to sever database access during an incident (**T8**). Here you turn on Cloud SQL Data Access audit logging (`ADMIN_READ`, `DATA_READ`, `DATA_WRITE`), route database statements and agent logs into the **400-day** BigQuery dataset (`security_telemetry`), enable ADK's `BigQueryAgentAnalyticsPlugin` on `governed-app` to stream structured `agent_events` (with W3C `trace_id`), and test a reversible emergency kill switch (`scripts/kill_switch.sh`).
 
-## 1. Apply the audit config and 400-day BigQuery sinks
+> **How chain-of-custody correlation works:** Cloud SQL `pgAudit` logs the shared IAM database user (`toolbox_read_sa` / `toolbox_write_sa`), while MCP Toolbox (`--sql-commenter --telemetry-gcp`) tags every executed SQL statement with `tool.name` and W3C `traceparent`. Enabling `BigQueryAgentAnalyticsPlugin` (`service.step9.yaml.tmpl`) writes `security_telemetry.agent_events` keyed by `trace_id` so `db/bigquery/03_chain_of_custody.sql` can join agent turns directly to database SQL. A fallback timestamp-window query over `run_googleapis_com_stderr` is also included below when comparing Cloud Run GFE trace boundaries.
+
+## 1. Apply the audit config, BigQuery sinks, and redeploy `governed-app` with Agent Analytics
 
 ```bash
 source scripts/env.sh
@@ -30,6 +31,10 @@ EOT
 terraform init && terraform apply
 cd ../../..
 source scripts/env.sh
+
+envsubst < services/governed_app/service.step9.yaml.tmpl > /tmp/governed-step9.yaml
+gcloud run services replace /tmp/governed-step9.yaml \
+  --project "$AGENT_PROJECT" --region "$REGION"
 ```
 
 *(Optional — org-level VPC-SC dry-run perimeter)* If you have `accesscontextmanager.googleapis.com` enabled and an org Access Policy ID (`ACCESS_POLICY_ID`):
@@ -40,13 +45,18 @@ terraform -chdir=infra/terraform/09_audit_and_perimeter apply \
   -var="access_policy_id=$ACCESS_POLICY_ID"
 ```
 
-## 2. Generate traffic and run the BigQuery correlation query
+## 2. Generate traffic and run the BigQuery chain-of-custody query
 
 Wait ~60 seconds for the new BigQuery sink writer IAM bindings to propagate, send one read (`What is the status of my order ORD-104?`) in `$GOVERNED_URL`, and query `security_telemetry`:
 
 ```bash
 bq --project_id="$GOV_PROJECT" ls security_telemetry
 
+# Primary join (BigQueryAgentAnalyticsPlugin agent_events <-> Cloud SQL pgAudit on trace_id):
+GOV_PROJECT_ID="$GOV_PROJECT" envsubst '$GOV_PROJECT_ID' < db/bigquery/03_chain_of_custody.sql \
+  | bq --project_id="$GOV_PROJECT" --quiet query --use_legacy_sql=false --format=pretty
+
+# Fallback timestamp-window correlation (Cloud Run stderr <-> Cloud SQL pgAudit):
 bq --project_id="$GOV_PROJECT" --quiet query --use_legacy_sql=false --format=pretty "
 WITH agent_turns AS (
   SELECT
@@ -85,7 +95,7 @@ LIMIT 5
 ./scripts/kill_switch.sh apply
 ```
 
-Wait 1–2 minutes for IAM revocation to propagate, then send `What is the status of my order ORD-104?` in `$GOVERNED_URL` (or run `./scripts/verify_step.sh step9`): the agent's call to `mcp-orders-read` fails with **HTTP 403** (`roles/run.invoker` revoked on `data-mcp`). Restore normal operation with:
+Wait 1–2 minutes for IAM revocation to propagate, then send `What is the status of my order ORD-104?` in `$GOVERNED_URL` (or run `./scripts/verify_step.sh step9`): the agent call to `mcp-orders-read` fails with **HTTP 403** (`roles/run.invoker` revoked on `data-mcp`). Restore normal operation with:
 
 ```bash
 ./scripts/kill_switch.sh revert
@@ -95,8 +105,10 @@ Wait 1–2 minutes for IAM revocation to propagate, then send `What is the statu
 
 ## You should see
 
-- **400-day BigQuery tables:** `cloudaudit_googleapis_com_data_access` and `run_googleapis_com_stderr` with `DAY (field: timestamp, expirationMs: 34560000000)`.
-- **Correlated audit rows:** the BigQuery query joins `verified_human_caller` (`alice@example.com`) to `db_tool` (`get_order`, `list_my_orders`, `refund_order`) within a few seconds (`delta_sec <= 10`).
+- **400-day BigQuery tables:** `cloudaudit_googleapis_com_data_access`, `run_googleapis_com_stderr`, and `agent_events` with `DAY (field: timestamp, expirationMs: 34560000000)`.
+- **Correlated audit rows:** `verified_human_caller` (`alice@example.com`) joins to `db_tool` (`get_order`, `list_my_orders`, `refund_order`) via `trace_id` (or within `delta_sec <= 10` in the stderr fallback query).
 - **Kill switch verified:** `apply` cuts off agent-to-MCP calls (`HTTP 403`) after IAM propagation; `revert` restores access.
 
-See [Appendix: Cloud implementation notes](engineering-notes.md#cloud-sql-data-access-audit-logs-and-kill-switch-step-9) for BigQuery sink IAM propagation and OpenTelemetry traceparent notes.
+Want to explore the BigQuery Workforce Identity Federation path or managed **Track B** (`AgentRuntime` + `AgentGateway`)? Continue to [Optional extensions](optional-extensions.md), or proceed directly to [Clean up](clean-up.md).
+
+See [Appendix: Cloud implementation notes](engineering-notes.md#cloud-sql-data-access-audit-logs-otel-propagation-and-kill-switch-step-9) for BigQuery sink IAM propagation and OpenTelemetry `traceparent` notes.

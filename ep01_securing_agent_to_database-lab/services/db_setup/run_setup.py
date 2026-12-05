@@ -21,8 +21,8 @@ def resolve_ipv4(hostname: str) -> list[str]:
     return sorted({str(info[4][0]) for info in infos})
 
 
-def verify_network(instance_dns_name: str) -> None:
-    """Proves private PSC DNS resolution and blocked internet egress from inside the governed Shared VPC."""
+def verify_network(instance_dns_name: str, *, require_dns_block: bool = True) -> None:
+    """Proves private PSC DNS resolution, blocked external DNS tunneling, and blocked internet egress."""
     for host in ("aiplatform.googleapis.com", "probe.run.app"):
         ips: list[str] = resolve_ipv4(host)
         print(f"NET_CHECK dns {host} -> {ips}", flush=True)
@@ -33,6 +33,16 @@ def verify_network(instance_dns_name: str) -> None:
     print(f"NET_CHECK dns {instance_dns_name} -> {db_ips}", flush=True)
     if db_ips != ["10.10.2.50"]:
         raise RuntimeError(f"Expected {instance_dns_name} -> ['10.10.2.50'], got {db_ips}")
+
+    probe_external: str = "leak-check.attacker.example"
+    try:
+        leaked_ips: list[str] = resolve_ipv4(probe_external)
+        msg: str = f"External DNS lookup unexpectedly resolved {probe_external} -> {leaked_ips} (T6 DNS tunneling open)"
+        if require_dns_block:
+            raise RuntimeError(msg)
+        print(f"NET_CHECK dns_tunnel {probe_external} -> WARN ({msg})", flush=True)
+    except socket.gaierror as exc:
+        print(f"NET_CHECK dns_tunnel {probe_external} -> BLOCKED ({type(exc).__name__}: {exc})", flush=True)
 
     try:
         with urllib.request.urlopen("https://example.com", timeout=5) as resp:

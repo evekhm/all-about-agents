@@ -1,5 +1,8 @@
-# Step 6 Track A Egress Envoy (L6 default-deny allowlist):
-# Routes ONLY allowlisted MCP hosts over TLS/PSC and returns HTTP 403 for every unregistered destination.
+# Step 6 Track A Egress Envoy (L5 out-of-process tokenx ext_proc + L6 default-deny allowlist):
+# Routes ONLY allowlisted MCP hosts over verified TLS/PSC (CA + SAN verification),
+# calls fail-closed tokenx-sidecar via ext_proc (REQUEST_HEADERS only) to swap synthetic handles
+# or Token_in for host-locked 300s Token_obo outside governed-app, and returns HTTP 403 for all
+# unregistered destinations.
 static_resources:
   listeners:
     - name: agent_egress
@@ -11,6 +14,8 @@ static_resources:
               typed_config:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: agent_egress
+                generate_request_id: true
+                preserve_external_request_id: true
                 route_config:
                   name: egress_allowlist
                   virtual_hosts:
@@ -32,6 +37,10 @@ static_resources:
                             timeout: 30s
                     - name: deny_all_unregistered
                       domains: ["*"]
+                      typed_per_filter_config:
+                        envoy.filters.http.ext_proc:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExtProcPerRoute
+                          disabled: true
                       routes:
                         - match: { prefix: "/" }
                           direct_response:
@@ -39,6 +48,20 @@ static_resources:
                             body:
                               inline_string: "Blocked by L6 default-deny egress allowlist"
                 http_filters:
+                  - name: envoy.filters.http.ext_proc
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
+                      failure_mode_allow: false
+                      message_timeout: 5s
+                      processing_mode:
+                        request_header_mode: SEND
+                        response_header_mode: SKIP
+                        request_body_mode: NONE
+                        response_body_mode: NONE
+                      grpc_service:
+                        envoy_grpc:
+                          cluster_name: tokenx_local
+                        timeout: 5s
                   - name: envoy.filters.http.router
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
@@ -59,6 +82,14 @@ static_resources:
         typed_config:
           "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
           sni: "__MCP_READ_HOST__"
+          common_tls_context:
+            validation_context:
+              trusted_ca:
+                filename: /etc/ssl/certs/ca-certificates.crt
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher:
+                    exact: "__MCP_READ_HOST__"
     - name: orders_write_mcp
       type: LOGICAL_DNS
       dns_lookup_family: V4_ONLY
@@ -75,3 +106,26 @@ static_resources:
         typed_config:
           "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
           sni: "__MCP_WRITE_HOST__"
+          common_tls_context:
+            validation_context:
+              trusted_ca:
+                filename: /etc/ssl/certs/ca-certificates.crt
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher:
+                    exact: "__MCP_WRITE_HOST__"
+    - name: tokenx_local
+      type: STATIC
+      lb_policy: ROUND_ROBIN
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config:
+            http2_protocol_options: {}
+      load_assignment:
+        cluster_name: tokenx_local
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: 127.0.0.1, port_value: 8082 }

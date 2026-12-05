@@ -62,14 +62,19 @@ def make_mcp_obo_header_provider(
     auth_service_name: str = DEFAULT_AUTH_SERVICE_NAME,
     invoker_token_fn: Callable[[], str] | None = None,
     host_header: str | None = None,
+    sidecar_mode: bool = False,
 ) -> Callable[[ReadonlyContext], dict[str, str]]:
     """Builds an out-of-band header_provider reading auth:subject_token from SessionService.
 
-    Refuses to run when no exchange_fn is configured (blocks T5 token passthrough by default).
-    Sends the exchanged Token_obo in MCP Toolbox's `<auth_service_name>_token` header,
-    leaving `Authorization` available for Cloud Run IAM invocation when `invoker_token_fn` is set.
+    In Step 3–5 (`sidecar_mode=False`), refuses to run when no exchange_fn is configured
+    (blocks T5 token passthrough by default) and sends the exchanged Token_obo in MCP Toolbox's
+    `<auth_service_name>_token` header, leaving `Authorization` for Cloud Run IAM invocation.
+
+    In Step 6+ (`sidecar_mode=True`), emits only the synthetic handle or subject token in
+    `x-subject-token` plus the virtual `Host` header so `envoy-agent-egress` + `tokenx-sidecar`
+    perform RFC 8693 token exchange and Cloud Run IAM injection out-of-process.
     """
-    if exchange_fn is None:
+    if not sidecar_mode and exchange_fn is None:
         raise PermissionError(
             "Refusing token passthrough: an OBO exchange_fn must be configured"
         )
@@ -78,10 +83,15 @@ def make_mcp_obo_header_provider(
         subject_token: str | None = readonly_context.state.get("auth:subject_token")
         if not subject_token:
             raise PermissionError("Missing verified subject_token in server-side SessionService")
-        token_obo: str = exchange_fn(subject_token, target_audience, scope)
-        headers: dict[str, str] = {f"{auth_service_name}_token": token_obo}
-        if invoker_token_fn is not None:
-            headers["Authorization"] = f"Bearer {invoker_token_fn()}"
+        headers: dict[str, str] = {}
+        if sidecar_mode:
+            headers["x-subject-token"] = subject_token
+        else:
+            assert exchange_fn is not None
+            token_obo: str = exchange_fn(subject_token, target_audience, scope)
+            headers[f"{auth_service_name}_token"] = token_obo
+            if invoker_token_fn is not None:
+                headers["Authorization"] = f"Bearer {invoker_token_fn()}"
         if host_header:
             headers["Host"] = host_header
         traceparent: str | None = readonly_context.state.get("trace:traceparent")
@@ -103,6 +113,7 @@ def build_orders_read_toolset(
     auth_service_name: str = DEFAULT_AUTH_SERVICE_NAME,
     invoker_token_fn: Callable[[], str] | None = None,
     host_header: str | None = None,
+    sidecar_mode: bool = False,
 ) -> McpToolset:
     mcp_url: str = url or os.environ.get("MCP_READ_URL", "https://orders-read-mcp.internal/mcp")
     audience: str = os.environ.get("MCP_READ_AUDIENCE", "https://orders-read-mcp.internal")
@@ -115,6 +126,7 @@ def build_orders_read_toolset(
             auth_service_name=auth_service_name,
             invoker_token_fn=invoker_token_fn,
             host_header=host_header,
+            sidecar_mode=sidecar_mode,
         ),
     )
 
@@ -126,6 +138,7 @@ def build_orders_write_toolset(
     auth_service_name: str = DEFAULT_AUTH_SERVICE_NAME,
     invoker_token_fn: Callable[[], str] | None = None,
     host_header: str | None = None,
+    sidecar_mode: bool = False,
 ) -> McpToolset:
     mcp_url: str = url or os.environ.get("MCP_WRITE_URL", "https://orders-write-mcp.internal/mcp")
     audience: str = os.environ.get("MCP_WRITE_AUDIENCE", "https://orders-write-mcp.internal")
@@ -138,6 +151,7 @@ def build_orders_write_toolset(
             auth_service_name=auth_service_name,
             invoker_token_fn=invoker_token_fn,
             host_header=host_header,
+            sidecar_mode=sidecar_mode,
         ),
     )
 

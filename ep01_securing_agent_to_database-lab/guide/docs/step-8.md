@@ -23,6 +23,10 @@ This step also exposes the zero-tool **Quarantine LLM (`L3`)** at `POST /quarant
 
 > **Lab-only note on approval:** In this single-user lab, the signed-in learner approves the refund directly. In production, high-value writes require a separate approver (dual control / RBAC).
 
+!!! info "Brain vs. Hands: where microVM sandboxes fit"
+
+    This lab governs a **structured tool-calling harness** running in a Cloud Run gVisor container: every database read and write passes through parameterized MCP tools, strict Pydantic schemas, and human approval. When an agent also needs to run arbitrary shell commands, untrusted Python scripts, or headless browsers ("hands"), container isolation alone is insufficient. Pair this wire architecture with a dedicated microVM sandbox — such as [Agent Compute Engine](https://cloud.google.com/blog/topics/ai-infrastructure/introducing-agent-compute-engine-and-expanded-agent-governance) (Cloud Hypervisor microVMs) or [Agent Substrate on GKE](https://docs.cloud.google.com/kubernetes-engine/ai-ml/about-agent-substrate) — with zero raw secrets inside the sandbox and off-node gateway credential injection. A dedicated sandboxing episode and companion lab are planned separately.
+
 ## 1. Rebuild and deploy `governed-app` with the Step 8 workflow
 
 ```bash
@@ -78,4 +82,4 @@ curl -s -X POST "$GOVERNED_URL/quarantine" \
 - **Replay (`T7` flips to blocked):** produces the exact same `idempotency_key`; `sales.refund_order` returns the existing ledger row without duplicating the refund. A refund with a *different* `amount_usd` produces a new key.
 - **Quarantine (`POST /quarantine`):** returns `{"clean_note": {"dropoff": "FRONT_DOOR", "requires_signature": false}}`, stripping the hidden instruction.
 
-See [Appendix: Cloud implementation notes](engineering-notes.md#adk-2151-workflows-on-vertex-ai-step-8) for Vertex AI `Schema` (`ge=0.01`) and `InMemorySessionService` copy semantics.
+See [Appendix: Cloud implementation notes](engineering-notes.md#adk-2x-workflows-on-vertex-ai-step-8) for Vertex AI `Schema` (`ge=0.01`) and `InMemorySessionService` copy semantics.

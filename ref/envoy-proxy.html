@@ -436,6 +436,17 @@
           <span class="hl-k">valueFrom</span>:
             <span class="hl-k">secretKeyRef</span>: { name: idp-obo-client-secret, key: latest } <span class="hl-c"># Mounted ONLY in tokenx!</span></pre>
       </div>
+
+      <div class="post-prose">
+        <h3>2. Hardening Shared &amp; Off-Node Egress Gateways</h3>
+        <p>Allowlisting outbound HTTP hosts stops direct <code>POST</code> exfiltration, while multi-tenant and off-node gateways require four additional controls to prevent covert channels and proxy-layer confused-deputy bugs:</p>
+        <ul>
+          <li><strong>DNS tunneling prevention:</strong> Drop raw UDP port 53 and ICMP egress so compromised code cannot encode database rows into DNS query labels. Resolve all hostnames through private internal DNS or a DNS-over-HTTPS (<code>DoH</code>) proxy traversing the inspected egress tunnel.</li>
+          <li><strong>Two-layer header hygiene:</strong> Strip untrusted identity and policy headers unconditionally on ingress before evaluating rules, strip internal workload tokens and policy-callout headers on egress before forwarding upstream, and block credential injection on cleartext HTTP routes.</li>
+          <li><strong>Anti-DNS-rebinding &amp; metadata protection:</strong> Validate resolved destination IPs against policy-attested public ranges or authorized tenant VPC ranges—blocking loopback, link-local, and instance metadata ranges (<code>169.254.169.254</code>)—and pin the upstream connection to the validated address so a second DNS resolution cannot rebind internally.</li>
+          <li><strong>Per-tenant connection-pool partitioning &amp; off-node isolation:</strong> Partition upstream connection pools and Envoy filter state per tenant tunnel so credentials never bleed across concurrent sessions. Running TLS inspection and credential swaps on an off-node gateway tier separates interception keys and exchanged downstream tokens from the workload compute host.</li>
+        </ul>
+      </div>
     
     </div>
   </section>

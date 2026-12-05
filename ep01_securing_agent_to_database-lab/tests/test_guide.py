@@ -73,9 +73,11 @@ def test_commands_match_the_deployed_code() -> None:
         "services/mcp_toolbox/service.read.step5.yaml.tmpl",
         "services/governed_app/service.step6.yaml.tmpl",
         "services/governed_app/cloudbuild.egress.yaml",
+        "services/governed_app/cloudbuild.tokenx.yaml",
         "cd infra/terraform/07_screening",
         "services/governed_app/service.step7.yaml.tmpl",
         "services/governed_app/service.step8.yaml.tmpl",
+        "services/governed_app/service.step9.yaml.tmpl",
         "POST /approve",
         "cd infra/terraform/09_audit_and_perimeter",
         "./scripts/kill_switch.sh apply",
@@ -88,11 +90,13 @@ def test_commands_match_the_deployed_code() -> None:
                  "infra/terraform/05_identity_exchange", "infra/terraform/07_screening",
                  "infra/terraform/09_audit_and_perimeter", "scripts/kill_switch.sh",
                  "scripts/env.sh", "scripts/cleanup.sh", "scripts/verify_step.sh",
+                 "services/vpc_verify/run_verify.py", "services/vpc_verify/cloudbuild.yaml",
                  "services/keycloak/cloudbuild.yaml",
                  "services/mcp_toolbox/service.read.yaml.tmpl", "services/mcp_toolbox/service.read.step5.yaml.tmpl",
                  "services/governed_app/cloudbuild.yaml", "services/governed_app/cloudbuild.egress.yaml",
+                 "services/governed_app/cloudbuild.tokenx.yaml", "services/governed_app/Dockerfile.tokenx",
                  "services/governed_app/service.step6.yaml.tmpl", "services/governed_app/service.step7.yaml.tmpl",
-                 "services/governed_app/service.step8.yaml.tmpl"):
+                 "services/governed_app/service.step8.yaml.tmpl", "services/governed_app/service.step9.yaml.tmpl"):
         assert (LAB_ROOT / path).exists(), path
 
 

@@ -30,6 +30,7 @@ nav = [
   { "Step 7 · Model Armor & SDP" = "step-7.md" },
   { "Step 8 · HITL workflow & quarantine" = "step-8.md" },
   { "Step 9 · Audit, perimeter & kill switch" = "step-9.md" },
+  { "Optional · BigQuery & Track B" = "optional-extensions.md" },
   { "Clean up" = "clean-up.md" },
   { "Appendix · Cloud notes" = "engineering-notes.md" },
   { "Glossary" = "glossary.md" },

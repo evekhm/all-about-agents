@@ -386,8 +386,8 @@
     <div class="sheet-h">
       <div>
         <span class="sec-badge">Reference · Chapters 4 & 6</span>
-        <h1>Workload Identity (SPIFFE), mTLS, DPoP & OAuth 2.0 OBO Token Exchange</h1>
-        <p>How every hop between the User, Agent, Egress Gateway, and MCP Tool Server proves both workload identity and delegated human authority.</p>
+        <h1>Workload Identity (SPIFFE), mTLS, DPoP, OAuth 2.0 OBO Token Exchange &amp; Post-Quantum Crypto-Agility</h1>
+        <p>How every hop between the User, Agent, Egress Gateway, and MCP Tool Server proves both workload identity and delegated human authority—and stays crypto-agile for NIST post-quantum algorithms.</p>
       </div>
     </div>
     <div class="sheet-b">
@@ -443,6 +443,69 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
     <span class="hl-k">if</span> actor <span class="hl-k">not</span> <span class="hl-k">in</span> ALLOWED_AGENT_ACTORS:
         <span class="hl-k">raise</span> PermissionError(f<span class="hl-s">"Unauthorized acting agent: {actor}"</span>)
     <span class="hl-k">return</span> {<span class="hl-s">"user_sub"</span>: claims[<span class="hl-s">"sub"</span>], <span class="hl-s">"user_email"</span>: claims[<span class="hl-s">"email"</span>], <span class="hl-s">"actor"</span>: actor}</pre>
+      </div>
+
+      <div class="post-prose">
+        <h3>2. Two-Legged Cross-App Access (ID-JAG), Hardware Key Isolation &amp; Synthetic Credentials</h3>
+        <p>A single-hop <code>RFC 8693</code> exchange still couples token issuance to the calling runtime and assumes every target service accepts tokens directly from the corporate IdP. Three complementary mechanisms close those remaining gaps across enterprise deployments:</p>
+        <ul>
+          <li><strong>Two-legged IETF Cross-App Access (<a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/" target="_blank" rel="noopener"><code>ID-JAG</code></a> + <a href="https://datatracker.ietf.org/doc/html/rfc7523" target="_blank" rel="noopener"><code>RFC 7523</code></a>):</strong> Leg 1 uses <code>RFC 8693</code> to mint a short-lived, admin-governed Identity Assertion JWT Authorization Grant (<code>typ: oauth-id-jag+jwt</code>) that carries zero direct API authority on its own. Policy decision points and content screening evaluate the destination, tool name, and payload between legs. Leg 2 redeems the <code>ID-JAG</code> via an <code>RFC 7523</code> JWT-bearer grant at the target authorization server strictly after policy passes.</li>
+          <li><strong>Hardware-isolated signing keys for <code>RFC 8705</code> cert-bound tokens:</strong> Keeping mTLS private keys inside a host hypervisor signing oracle, hardware security module (HSM), or offload processor such as Google Titanium prevents an attacker who compromises the workload from exporting the private key and replaying the certificate-bound access token off-host.</li>
+          <li><strong>Off-node gateway injection &amp; synthetic credentials:</strong> Architectures such as <a href="https://cloud.google.com/blog/topics/ai-infrastructure/introducing-agent-compute-engine-and-expanded-agent-governance" target="_blank" rel="noopener">Agent Compute Engine</a> paired with Agent Gateway keep real credentials completely outside the workload and compute host, swapping them in flight at an off-node gateway. For legacy third-party APIs or regulated endpoints without OAuth token exchange, the workload holds an unprivileged sentinel placeholder string and the gateway substitutes the vaulted real credential strictly over TLS to the allowlisted host.</li>
+        </ul>
+      </div>
+
+      <div class="post-prose" id="pqc-crypto-agility">
+        <h3>3. Crypto-Agility and Post-Quantum Cryptography (PQC) on the Agent Wire</h3>
+        <p>Every authentication boundary in this reference relies on asymmetric (public-key) cryptography—both for TLS/mTLS key exchange and for digital signatures on SPIFFE X.509 certificates, OIDC <code>Token_in</code>, exchanged <code>Token_obo</code>, Cloud KMS context JWTs, and <code>ID-JAG</code> assertions. Long-lived customer payloads traveling over classical TLS key exchange face passive <strong>"store now, decrypt later" (SNDL)</strong> traffic harvesting, while certificate authorities and token issuers face long-term pressure from advances in human and agentic cryptanalysis alongside future cryptographically relevant quantum computers (CRQCs). Symmetric ciphers such as AES-256 retain strong security margins with standard key lengths; asymmetric key exchange and digital signatures carry the primary migration priority.</p>
+        <p>Isolating TLS termination, mTLS validation, and JWT verification inside managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> provides <strong>cryptographic agility</strong>: upgrading algorithms happens through configuration, proxy image rollouts, and JWKS or KMS key rotation while keeping agent application code unchanged. Under <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's shared-responsibility PQC model</a>, Google Cloud targets PQC migration across in-scope infrastructure and services by 2029, while customers own application clients, IdPs, Envoy configurations, and third-party tool connectors.</p>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Wire Surface</th>
+              <th>Current Primitive &amp; Primary Risk</th>
+              <th>PQC / Crypto-Agile Target</th>
+              <th>Available Today on Google Cloud</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Data in transit (TLS 1.3 / mTLS key exchange)</strong></td>
+              <td><code>ECDHE</code> / classical RSA key exchange; exposed to passive <strong>Store Now, Decrypt Later (SNDL)</strong> harvesting of sensitive customer payloads.</td>
+              <td><strong>TLS 1.3</strong> with hybrid key exchange (<code>X25519MLKEM768</code>) pairing classical ECDHE with NIST <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener"><code>ML-KEM</code></a> (FIPS 203).</td>
+              <td>Hybrid PQ TLS 1.3 active on Google Cloud API endpoints (<code>*.googleapis.com</code>), Cloud Load Balancers, and Chrome; enforce TLS 1.3 via Organization Policy.</td>
+            </tr>
+            <tr>
+              <td><strong>Digital signatures (JWTs, <code>Token_obo</code>, KMS Context JWT, <code>ID-JAG</code>)</strong></td>
+              <td><code>RS256</code> / <code>ES256</code> signatures; sensitive to long-term key compromise, cryptanalytic breakthroughs, and rigid hardcoded algorithm checks.</td>
+              <td>Key-versioned JWKS / <code>ALLOWED_KIDS</code> rotation and migration to NIST <code>ML-DSA</code> (FIPS 204) or stateless hash-based <code>SLH-DSA</code> (FIPS 205) as IdP and OAuth/JWT specs adopt them.</td>
+              <td><code>ML-DSA</code> (44/65/87) and <code>SLH-DSA</code> generally available in <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener">Cloud KMS</a>, BoringSSL, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a>.</td>
+            </tr>
+            <tr>
+              <td><strong>Workload PKI &amp; SPIFFE X.509 SVIDs</strong></td>
+              <td>Short-lived leaf SVIDs backed by longer-lived intermediate and root CAs; PKI chains require the longest lead time to rotate.</td>
+              <td>Automated short-TTL certificate issuance, trust-anchor agility across Envoy and SPIRE/CA Service, and phased PQC certificate adoption.</td>
+              <td>Cloud KMS quantum-safe key import (HPKE) for long-lived key material; automated CA rotation and BoringSSL PQC primitives.</td>
+            </tr>
+            <tr>
+              <td><strong>Symmetric encryption (DB storage &amp; AEAD)</strong></td>
+              <td><code>AES-256-GCM</code> / symmetric record encryption.</td>
+              <td>Retain strong symmetric key lengths (AES-256) and standard automated key rotation schedules.</td>
+              <td>Default across Google Cloud storage, Cloud SQL, BigQuery, and Cloud KMS symmetric keys.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="post-prose">
+        <p><strong>Four enterprise steps for crypto-agile agent deployments:</strong></p>
+        <ol>
+          <li><strong>Map a Cryptographic Bill of Materials (CBOM):</strong> Inventory every asymmetric key, certificate, TLS client, IdP issuer, and tool connector across agent and data projects using Cloud Asset Inventory and the Cloud KMS asymmetric PQC insights dashboard.</li>
+          <li><strong>Lock down data in transit:</strong> Standardize on TLS 1.3 with hybrid key exchange (<code>X25519MLKEM768</code>) across application clients, Envoy egress/ingress proxies, and Google Cloud load balancers, backed by Organization Policies restricting older TLS versions.</li>
+          <li><strong>Operationalize cryptographic agility:</strong> Keep Google Cloud SDKs, Terraform providers, BoringSSL-backed Envoy images, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> libraries updated so signing upgrades run as routine JWKS and key rotations, and protect imported keys with Cloud KMS quantum-safe key import (HPKE).</li>
+          <li><strong>Validate early across the full wire:</strong> Test agent runtimes, sidecars, and third-party MCP servers against quantum-safe Google Cloud API endpoints and load balancers ahead of production rollouts, and include PQC readiness in vendor risk reviews (see the <a href="https://cloud.google.com/security/resources/post-quantum-cryptography" target="_blank" rel="noopener">Google Cloud PQC Hub</a>).</li>
+        </ol>
       </div>
     
     </div>

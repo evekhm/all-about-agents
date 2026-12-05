@@ -71,6 +71,15 @@ resource "google_project_iam_member" "orders_agent_invokes_mcp" {
   member  = "serviceAccount:${local.orders_agent_sa}"
 }
 
+# Allow MCP Toolbox services to export OpenTelemetry spans (--telemetry-gcp) so incoming
+# W3C traceparent headers propagate into Cloud SQL pgAudit sqlcommenter tags (T8).
+resource "google_project_iam_member" "toolbox_cloudtrace_agent" {
+  for_each = toset([local.toolbox_read_sa, local.toolbox_write_sa])
+  project  = local.data_project
+  role     = "roles/cloudtrace.agent"
+  member   = "serviceAccount:${each.value}"
+}
+
 # IAP in front of governed-app in agent-rt.
 resource "google_project_service_identity" "agent_rt_iap" {
   provider   = google-beta
@@ -106,8 +115,8 @@ resource "tls_private_key" "step3_oidc" {
 }
 
 resource "google_secret_manager_secret" "step3_oidc_privkey" {
-  project    = local.agent_project
-  secret_id  = "ep01-step3-oidc-privkey"
+  project   = local.agent_project
+  secret_id = "ep01-step3-oidc-privkey"
   replication {
     auto {}
   }

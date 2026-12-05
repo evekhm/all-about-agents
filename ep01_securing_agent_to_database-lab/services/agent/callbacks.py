@@ -8,7 +8,7 @@ import unicodedata
 from typing import Any
 
 ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\U000e0000-\U000e007f]")
-B64_RUN_RE = re.compile(r"(?:^|\s)([A-Za-z0-9+/]{24,}={0,2})(?=\s|$)")
+B64_RUN_RE = re.compile(r"(?:^|\s)([A-Za-z0-9+/]{20,}={0,2})(?=\s|$)")
 MARKDOWN_IMAGE_RE = re.compile(r"!\[([^\]]*)\]\((https?://[^)\s]+)\)")
 
 

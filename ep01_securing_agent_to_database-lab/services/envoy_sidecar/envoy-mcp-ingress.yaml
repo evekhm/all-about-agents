@@ -11,11 +11,17 @@ static_resources:
               typed_config:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: mcp_ingress
+                generate_request_id: true
+                preserve_external_request_id: true
                 route_config:
                   name: local_mcp
                   virtual_hosts:
                     - name: mcp_toolbox
                       domains: ["*"]
+                      request_headers_to_remove:
+                        - x-subject-token
+                        - x-user-token
+                        - x-forwarded-user
                       routes:
                         - match: { prefix: "/" }
                           route: { cluster: mcp_toolbox_local }

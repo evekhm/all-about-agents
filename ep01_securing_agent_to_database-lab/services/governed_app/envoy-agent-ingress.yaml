@@ -1,5 +1,6 @@
-# Step 6 Track A Ingress Envoy (L1 + L6 browser headers):
-# Listens on 0.0.0.0:8080, forwards to governed-app on 127.0.0.1:8081, and stamps CSP + ingress proof headers.
+# Step 6 Track A Ingress Envoy (L1 + L6 browser headers + two-layer header hygiene):
+# Listens on 0.0.0.0:8080, strips spoofable internal headers, forwards to governed-app
+# on 127.0.0.1:8081, and stamps CSP + security + ingress proof headers on every response.
 static_resources:
   listeners:
     - name: agent_ingress
@@ -11,15 +12,39 @@ static_resources:
               typed_config:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: agent_ingress
+                generate_request_id: true
+                preserve_external_request_id: true
                 route_config:
                   name: local_agent
                   virtual_hosts:
                     - name: governed_agent
                       domains: ["*"]
+                      # Two-layer header hygiene: strip spoofable internal/token headers
+                      # before requests enter governed-app (Cloud Run IAP already strips
+                      # and re-injects X-Goog-IAP-JWT-Assertion at Google's edge).
+                      request_headers_to_remove:
+                        - x-user-token
+                        - x-subject-token
+                        - x-forwarded-user
+                        - orders_obo_jwt_token
+                        - x-tokenx-injected
+                        - x-ext-proc-user-token-seen
                       response_headers_to_add:
                         - header:
                             key: X-Envoy-Agent-Ingress
                             value: "active"
+                          append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - header:
+                            key: Content-Security-Policy
+                            value: "default-src 'self'; img-src 'none'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"
+                          append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - header:
+                            key: X-Content-Type-Options
+                            value: "nosniff"
+                          append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - header:
+                            key: Referrer-Policy
+                            value: "no-referrer"
                           append_action: OVERWRITE_IF_EXISTS_OR_ADD
                       routes:
                         - match: { prefix: "/" }

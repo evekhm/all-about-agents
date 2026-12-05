@@ -31,7 +31,7 @@ Load what you've filled in so far, then create the folder. If you can't create f
 
 ```bash
 set -a && source .env && set +a
-gcloud resource-manager folders create --display-name="ep01-agentic-governance" --organization="$ORG_ID"
+gcloud resource-manager folders create --display-name="ep01-all-about-agents" --organization="$ORG_ID"
 gcloud resource-manager folders list --organization="$ORG_ID"
 ```
 

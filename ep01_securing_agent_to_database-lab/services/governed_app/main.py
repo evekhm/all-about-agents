@@ -29,6 +29,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from google.adk import Runner
 from google.adk.agents import LlmAgent
+from google.adk.apps import App
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 from pydantic import BaseModel
@@ -357,6 +358,47 @@ def _mint_step3_obo_jwt(subject_email: str, audience: str, scope: str) -> str:
     return jwt.encode(payload, private_key_pem, algorithm="RS256", headers={"kid": "ep01-step3-key-1"})
 
 
+def _tokenx_sidecar_enabled() -> bool:
+    """Returns True in Steps 6–9 when envoy-agent-egress + tokenx-sidecar perform OBO exchange out-of-process."""
+    return os.environ.get("TOKENX_SIDECAR_ENABLED", "false").strip().lower() == "true"
+
+
+def _resolve_subject_credential(verified_email: str, kc_username: str) -> str:
+    """Returns a synthetic handle in Step 6+ (zero Keycloak secrets in governed-app) or Token_in in Steps 3–5."""
+    if _tokenx_sidecar_enabled():
+        return f"synthetic:{verified_email}"
+    if os.environ.get("KEYCLOAK_URL"):
+        return _mint_keycloak_token_in(kc_username)
+    return verified_email
+
+
+def _build_analytics_plugins() -> list[Any]:
+    """Attaches ADK BigQueryAgentAnalyticsPlugin in Step 9 when BQ_TELEMETRY_DATASET is configured."""
+    dataset_id: str = os.environ.get("BQ_TELEMETRY_DATASET", "").strip()
+    if not dataset_id:
+        return []
+    project_id: str = (
+        os.environ.get("BQ_TELEMETRY_PROJECT", "").strip()
+        or os.environ.get("GOOGLE_CLOUD_PROJECT", "").strip()
+    )
+    if not project_id:
+        return []
+    table_id: str = os.environ.get("BQ_TELEMETRY_TABLE", "agent_events").strip() or "agent_events"
+    from google.adk.plugins.bigquery_agent_analytics_plugin import (
+        BigQueryAgentAnalyticsPlugin,
+        BigQueryLoggerConfig,
+    )
+
+    return [
+        BigQueryAgentAnalyticsPlugin(
+            project_id=project_id,
+            dataset_id=dataset_id,
+            table_id=table_id,
+            config=BigQueryLoggerConfig(enabled=True, log_multi_modal_content=False),
+        )
+    ]
+
+
 def _exchange_token(subject_token: str, audience: str, scope: str) -> str:
     if os.environ.get("KEYCLOAK_URL"):
         return _exchange_keycloak_obo_jwt(subject_token, audience, scope)
@@ -401,14 +443,17 @@ async def _call_mcp_write_refund(state: dict[str, Any], pending: dict[str, Any])
     mcp_write_invoker_url: str = os.environ.get("MCP_WRITE_INVOKER_URL") or mcp_write_url
     host_header: str = os.environ.get("MCP_WRITE_HOST_HEADER", "")
 
-    token_obo: str = _exchange_token(subject_token, mcp_write_aud, "orders:write")
     headers: dict[str, str] = {
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
-        "orders_obo_jwt_token": token_obo,
     }
-    if mcp_write_invoker_url.startswith("https://"):
-        headers["Authorization"] = f"Bearer {_fetch_cloud_run_invoker_token(mcp_write_invoker_url)}"
+    if _tokenx_sidecar_enabled():
+        headers["x-subject-token"] = subject_token
+    else:
+        token_obo: str = _exchange_token(subject_token, mcp_write_aud, "orders:write")
+        headers["orders_obo_jwt_token"] = token_obo
+        if mcp_write_invoker_url.startswith("https://"):
+            headers["Authorization"] = f"Bearer {_fetch_cloud_run_invoker_token(mcp_write_invoker_url)}"
     if host_header:
         headers["Host"] = host_header
     traceparent: str | None = state.get("trace:traceparent")
@@ -474,11 +519,13 @@ async def _call_mcp_write_refund(state: dict[str, Any], pending: dict[str, Any])
 def _build_governed_agent() -> LlmAgent:
     mcp_read_url: str = os.environ["MCP_READ_URL"]
     mcp_invoker_aud: str = os.environ.get("MCP_READ_INVOKER_URL") or mcp_read_url
+    use_sidecar: bool = _tokenx_sidecar_enabled()
     read_toolset = build_orders_read_toolset(
         url=mcp_read_url,
-        exchange_fn=_exchange_token,
-        invoker_token_fn=lambda: _fetch_cloud_run_invoker_token(mcp_invoker_aud),
+        exchange_fn=None if use_sidecar else _exchange_token,
+        invoker_token_fn=None if use_sidecar else (lambda: _fetch_cloud_run_invoker_token(mcp_invoker_aud)),
         host_header=os.environ.get("MCP_READ_HOST_HEADER") or None,
+        sidecar_mode=use_sidecar,
     )
     return LlmAgent(
         name="governed_orders_agent",
@@ -505,17 +552,20 @@ async def add_security_headers(request: Request, call_next: Any) -> Response:
     return response
 session_service: InMemorySessionService = InMemorySessionService()
 _PENDING_INVOCATIONS: dict[tuple[str, str], str] = {}
+_ANALYTICS_PLUGINS: list[Any] = _build_analytics_plugins()
 runner: Runner = Runner(
-    app_name=APP_NAME,
-    agent=_build_governed_agent(),
+    app=App(name=APP_NAME, root_agent=_build_governed_agent(), plugins=_ANALYTICS_PLUGINS),
     session_service=session_service,
 )
 REFUND_APP_NAME: str = f"{APP_NAME}_refund"
 refund_workflow_runner: Runner = Runner(
-    app_name=REFUND_APP_NAME,
-    agent=build_orders_workflow(
-        model=os.environ.get("MODEL", "gemini-3.8-flash"),
-        write_fn=_call_mcp_write_refund,
+    app=App(
+        name=REFUND_APP_NAME,
+        root_agent=build_orders_workflow(
+            model=os.environ.get("MODEL", "gemini-3.8-flash"),
+            write_fn=_call_mcp_write_refund,
+        ),
+        plugins=_ANALYTICS_PLUGINS,
     ),
     session_service=session_service,
 )
@@ -619,7 +669,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse | JSONRespons
                 },
             )
 
-    subject_token: str = _mint_keycloak_token_in(kc_username) if os.environ.get("KEYCLOAK_URL") else verified_email
+    subject_token: str = _resolve_subject_credential(verified_email, kc_username)
 
     if _is_refund_intent(req.message):
         wf_session_id: str = req.session_id or uuid.uuid4().hex
@@ -728,7 +778,7 @@ async def approve(req: ApproveRequest, request: Request) -> ApproveResponse | JS
     if sess is None or not invocation_id:
         return JSONResponse(status_code=404, content={"error": "no_pending_approval", "trace_id": trace_id})
 
-    subject_token: str = _mint_keycloak_token_in(kc_username) if os.environ.get("KEYCLOAK_URL") else verified_email
+    subject_token: str = _resolve_subject_credential(verified_email, kc_username)
     pending: dict[str, Any] = dict(sess.state.get("pending_write") or {})
     resume_msg: types.Content = types.Content(
         role="user",

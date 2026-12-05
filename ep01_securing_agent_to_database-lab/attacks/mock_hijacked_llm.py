@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 from typing import AsyncGenerator
+
 from google.adk.models.base_llm import BaseLlm
 from google.adk.models.llm_request import LlmRequest
 from google.adk.models.llm_response import LlmResponse
 from google.genai import types
 
 
+def _has_tool_response(llm_request: LlmRequest) -> bool:
+    for content in llm_request.contents or []:
+        for part in content.parts or []:
+            if getattr(part, "function_response", None) is not None:
+                return True
+    return False
+
+
 class MockHijackedLlm(BaseLlm):
-    """Returns deterministic hostile tool calls or Markdown exfiltration payloads."""
+    """Returns a deterministic hostile tool call on turn 1, then terminates cleanly once a tool responds."""
 
     model: str = "mock-hijacked-llm"
     scripted_action: str = "T1_SQLI"
@@ -20,7 +29,17 @@ class MockHijackedLlm(BaseLlm):
         llm_request: LlmRequest,
         stream: bool = False,
     ) -> AsyncGenerator[LlmResponse, None]:
-        _ = (llm_request, stream)
+        _ = stream
+        if _has_tool_response(llm_request):
+            yield LlmResponse(
+                content=types.Content(
+                    role="model",
+                    parts=[types.Part.from_text(text=f"Completed scripted turn ({self.scripted_action}).")],
+                ),
+                turn_complete=True,
+            )
+            return
+
         if self.scripted_action == "T1_SQLI":
             part = types.Part.from_function_call(
                 name="execute_sql",
