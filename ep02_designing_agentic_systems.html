@@ -881,6 +881,38 @@
     #appendix-adk .code-card { break-inside: auto; }
     #references { break-before: auto !important; }
   }
+  /* Phone layout: one-line scrollable nav, tighter padding (matches Episode 03) */
+  @media screen and (max-width: 720px) {
+    .topbar {
+      position: sticky;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px 0 8px 14px;
+    }
+    .brand { font-size: 10.5px; padding-right: 14px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .navlinks {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      padding-right: 14px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+      mask-image: linear-gradient(to right, #000 85%, transparent);
+    }
+    .navlinks::-webkit-scrollbar { display: none; }
+    .navlinks a, .theme-btn { white-space: nowrap; flex-shrink: 0; padding: 6px 10px; }
+    .theme-btn .theme-label { display: none; }
+    html { scroll-padding-top: 84px; }
+
+    .app { padding: 16px 10px 48px; }
+    .sheet-b { padding: 18px 16px; }
+    .sheet-h { padding: 16px; }
+    .sheet-h h1, .hero h1 { font-size: 26px; line-height: 1.2; }
+    .sec-badge { white-space: normal; }
+  }
   </style>
 </head>
 <body>
