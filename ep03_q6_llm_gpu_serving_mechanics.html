@@ -1138,52 +1138,88 @@
   .scope-note p { margin: 0 0 8px; font-size: 15px; line-height: 1.6; } .scope-note p:last-child { margin: 0; }
   /* ---- Interactive walkthrough ---- */
   .walk { background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 12px; padding: 14px 16px 12px; margin: 16px 0 20px; }
-  .walk-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .walk-badge { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); }
-  .walk-count { font-family: var(--mono); font-size: 12px; color: var(--muted); }
-  .walk-svg { width: 100%; max-width: 620px; height: auto; display: block; margin: 0 auto; }
+  .walk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .walk-badge { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); }
+  .walk-count { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); }
+  .walk-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .walk-tab { font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 6px; border: 1.2px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; transition: all .18s; }
+  .walk-tab:hover { border-color: var(--cyan); color: var(--ink); }
+  .walk-tab.on { border-color: var(--cyan); background: var(--cyan-soft); color: var(--cyan); font-weight: 700; }
+  .walk-stage { background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; padding: 8px; overflow-x: auto; }
+  .walk-svg { width: 100%; max-width: 920px; height: auto; display: block; margin: 0 auto; }
   .walk-svg text { font-family: var(--sans); fill: var(--muted); }
-  .walk-svg .wk-l { font-size: 13px; font-weight: 700; fill: var(--ink); }
-  .walk-svg .wk-s { font-size: 11.5px; font-family: var(--mono); }
-  .walk-svg .wk-s2 { font-size: 11.5px; font-weight: 600; fill: var(--ink); }
-  .wk-pkg { fill: none; stroke: var(--line); stroke-width: 1.4; stroke-dasharray: 5 4; }
-  .wk-c rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.4; transition: fill .25s, stroke .25s, opacity .25s; }
-  .wk-c { opacity: .55; transition: opacity .25s; } .wk-c.on { opacity: 1; }
+  .walk-svg .wk-l { font-size: 11.5px; font-weight: 700; fill: var(--ink); }
+  .walk-svg .wk-s { font-size: 9.5px; font-family: var(--mono); }
+  .walk-svg .wk-s2 { font-size: 9.8px; font-weight: 600; fill: var(--ink); }
+  .walk-svg .wk-sub { font-size: 8.8px; fill: var(--muted); }
+  .walk-svg .wk-dyn { font-size: 8.8px; font-family: var(--mono); font-weight: 700; fill: var(--muted); }
+  .wk-pkg { fill: var(--panel-2); stroke: var(--line); stroke-width: 1.3; stroke-dasharray: 5 4; }
+  .wk-c rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.3; transition: stroke .16s, stroke-width .16s; }
+  .wk-c { opacity: .56; transition: opacity .16s; } .wk-c.on { opacity: 1; }
   #wk-hbm, #wk-sm { opacity: 1; }
-  .wk-hbm.on rect { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 2; }
-  #wk-cpu.on rect { fill: var(--panel-3); stroke: var(--ink); stroke-width: 2; }
-  .wk-l2c.on rect { fill: var(--cyan-soft); stroke: var(--cyan); stroke-width: 2; }
-  .wk-smc.on rect { fill: var(--good-soft); stroke: var(--good); stroke-width: 2; }
-  .wk-tcc.on rect { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 2; }
-  .wk-path { fill: none; stroke: var(--line); stroke-width: 2; }
-  .wk-path.on { stroke: var(--warn); stroke-width: 3; }
-  .wk-dash { stroke-dasharray: 5 4; } #wkp-kv.on, #wkp-out.on { stroke: var(--violet); }
-  .wk-dot { fill: var(--warn); } .wk-dot.kv { fill: var(--violet); }
-  #wkp-out.on ~ g .wk-dot { fill: var(--violet); }
-  .walk.pulse .wk-c rect { stroke: var(--warn); }
-  .walk-text { min-height: 170px; margin-top: 8px; }
-  .walk-tokens { display: flex; flex-wrap: wrap; gap: 6px; min-height: 38px; align-items: center; margin-bottom: 6px; }
+  .wk-hostc.on rect { fill: color-mix(in srgb, var(--cyan) 12%, var(--panel)); stroke: var(--cyan); stroke-width: 1.8; }
+  .wk-hostc.on .wk-dyn { fill: var(--cyan); }
+  .wk-diskc.on rect { fill: color-mix(in srgb, var(--amber) 12%, var(--panel)); stroke: var(--amber); stroke-width: 1.8; }
+  .wk-hbm.on rect { fill: color-mix(in srgb, var(--warn) 12%, var(--panel)); stroke: var(--warn); stroke-width: 1.8; }
+  .wk-l2c.on rect { fill: color-mix(in srgb, var(--cyan) 12%, var(--panel)); stroke: var(--cyan); stroke-width: 1.8; }
+  .wk-l2c.on .wk-dyn { fill: var(--cyan); }
+  .wk-smc.on rect { fill: color-mix(in srgb, var(--good) 12%, var(--panel)); stroke: var(--good); stroke-width: 1.8; }
+  .wk-smc.on .wk-dyn { fill: var(--good); }
+  .wk-tcc.on > rect { fill: color-mix(in srgb, var(--amber) 12%, var(--panel)); stroke: var(--amber); stroke-width: 1.8; }
+  .wk-tcc.on .wk-tcchip { fill: var(--panel); stroke: var(--amber); stroke-width: 1.4; }
+  .wk-tcc.on .wk-dyn { fill: var(--amber); }
+  .wk-regc.on rect { fill: color-mix(in srgb, var(--violet) 12%, var(--panel)); stroke: var(--violet); stroke-width: 1.8; }
+  .wk-regc.on .wk-dyn { fill: var(--violet); }
+  .wk-path { fill: none; stroke: var(--line); stroke-width: 1.6; opacity: .45; transition: stroke .2s, stroke-width .2s, opacity .2s; }
+  .wk-path.on { opacity: 1; stroke-width: 2.6; }
+  #wkp-startup.on { stroke: var(--amber); }
+  #wkp-host.on, #wkp-in.on { stroke: var(--cyan); }
+  #wkp-up.on { stroke: var(--warn); }
+  #wkp-wb.on { stroke: var(--good); }
+  #wkp-out.on { stroke: var(--violet); }
+  .wk-dash { stroke-dasharray: 5 3; }
+  .wk-dot { fill: var(--warn); }
+  .wk-dot.c-in { fill: var(--cyan); }
+  .wk-dot.c-st { fill: var(--amber); }
+  .wk-dot.c-wb { fill: var(--good); }
+  .wk-dot.c-out { fill: var(--violet); }
+  .walk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .walk-card { background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 10px; }
+  .walk-card small { display: block; font-family: var(--mono); font-size: 9.8px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); margin-bottom: 2px; }
+  .walk-card b { display: block; font-family: var(--mono); font-size: 11.8px; line-height: 1.38; color: var(--ink); }
+  .walk-card.wc-mv b { color: var(--warn); }
+  .walk-card.wc-rt b { color: var(--cyan); }
+  .walk-card.wc-st b { color: var(--violet); }
+  .walk-card.wc-ph b { color: var(--good); }
+  .walk-text { min-height: 155px; margin-top: 10px; }
+  .walk-tokens { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; align-items: center; margin-bottom: 6px; }
   .wk-tk { display: inline-flex; flex-direction: column; align-items: center; border: 1.3px solid var(--line); background: var(--panel); border-radius: 6px; padding: 2px 8px; font-family: var(--mono); font-size: 13px; }
   .wk-tk small { font-size: 10.5px; color: var(--dim); }
   .wk-tk.new { border-color: var(--violet); background: var(--violet-soft); }
   .wk-txt { font-size: 16px; font-weight: 600; }
-  .wk-layer { font-family: var(--mono); font-size: 15px; } .wk-layer b { color: var(--warn); display: inline-block; min-width: 2ch; text-align: right; }
+  .wk-layer { font-family: var(--mono); font-size: 14px; } .wk-layer b { color: var(--warn); display: inline-block; min-width: 2ch; text-align: right; }
   .walk-text h4 { margin: 4px 0 4px; font-size: 16.5px; }
   .walk-text p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.6; }
   .walk-meta div { font-size: 12.5px; margin-top: 4px; }
   .wk-k { font-family: var(--mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-right: 8px; }
-  .walk-loop button, .walk-nav button { font-family: var(--mono); font-size: 13px; padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .walk-loop button, .walk-nav button { font-family: var(--mono); font-size: 12.5px; padding: 7px 13px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
   .walk-nav button.primary, .walk-loop button { border-color: var(--cyan); background: var(--cyan-soft); color: var(--cyan); font-weight: 700; }
+  .walk-nav button.play-btn { border-color: var(--good); background: var(--good-soft); color: var(--good); font-weight: 700; }
   .walk-nav button:disabled { opacity: .4; cursor: default; }
   .walk-bars { margin-top: 10px; display: grid; gap: 6px; }
   .walk-bars div { display: grid; grid-template-columns: 130px 70px 1fr; align-items: center; gap: 8px; font-size: 12.5px; }
   .walk-bars b { font-family: var(--mono); text-align: right; }
   .walk-bars i { display: block; height: 12px; background: var(--panel-3); border-radius: 4px; overflow: hidden; }
   .walk-bars em { display: block; height: 100%; background: var(--warn); transition: width .3s; } .walk-bars em.c { background: var(--good); }
-  .walk-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; border-top: 1px solid var(--line-2); padding-top: 10px; }
+  .walk-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; border-top: 1px solid var(--line-2); padding-top: 10px; }
+  .walk-nav-left { display: flex; gap: 6px; align-items: center; }
   .walk-dots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
-  .walk-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); } .walk-dots span.on { background: var(--cyan); }
-  @media screen and (max-width: 720px) { .walk { padding: 12px 10px; } .walk-bars div { grid-template-columns: 1fr 64px; } .walk-bars i { grid-column: 1 / -1; } .walk-text { min-height: 230px; } }
+  .walk-dots button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: var(--line); cursor: pointer; }
+  .walk-dots button.on { background: var(--cyan); transform: scale(1.25); }
+  .walk-jump { margin: 14px 0 4px; padding: 10px 14px; border-radius: 9px; border: 1.4px solid var(--cyan); background: var(--cyan-soft); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+  .walk-jump a { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--cyan); text-decoration: none; padding: 5px 11px; border-radius: 7px; border: 1.3px solid var(--cyan); background: var(--panel); }
+  @media screen and (max-width: 820px) { .walk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media screen and (max-width: 720px) { .walk { padding: 12px 10px; } .walk-grid { grid-template-columns: 1fr; } .walk-bars div { grid-template-columns: 1fr 64px; } .walk-bars i { grid-column: 1 / -1; } .walk-text { min-height: 220px; } }
   @media print { .walk, .screen-only { display: none; } .skip-tbl, .cache-fig, .pv { break-inside: avoid; } }
   .print-only { display: none; }
   @media print { .print-only { display: block; } }
@@ -1413,7 +1449,7 @@
 
   /* ---- Refresher: HBM cross-section ---- */
   .hx { margin: 16px 0 6px; } .hx svg { width: 100%; max-width: 640px; height: auto; display: block; margin: 0 auto; }
-  @media print { .hx { margin: 4px 0 4px; } .hx svg { max-width: 440px; } .vg .vg-panel svg { max-height: 155px; width: auto; } #fig-flop-matmul svg, #fig-token-embed svg, #fig-70b-anatomy svg, #fig-inside-layer svg, .vg-split svg { max-height: none; width: 100%; } #mem-hierarchy { break-before: page; } .mem-ladder { margin: 4px 0 3px; } .mem-tier { padding: 3.5px 9px; font-size: 10.8px; line-height: 1.25; } .mem-tier .mt-name small { font-size: 9.8px; } .mem-link { padding: 1px 0; font-size: 10px; } .mem-cap { margin: 4px 0 8px; break-before: avoid; } }
+  @media print { .hx { margin: 4px 0 4px; } .hx svg { max-width: 440px; } .vg .vg-panel svg { max-height: 155px; width: auto; } #fig-flop-matmul svg, #fig-token-embed svg, #fig-70b-anatomy svg, #fig-inside-layer svg, #fig-tile-assembly svg, #fig-flash-combine svg, .vg-split svg { max-height: none; width: 100%; } #fig-l1-tiling { margin: 4px 0 4px; } #fig-l1-tiling svg { max-height: 285px; width: auto; margin: 0 auto; } #fig-l1-tiling .mem-cap { margin: 3px 0 6px; font-size: 11px; line-height: 1.35; } #fig-tile-assembly { margin: 6px 0 2px !important; padding: 7px 10px; } #fig-tile-assembly .vg-title { margin-bottom: 5px; font-size: 10.5px; } #fig-tile-assembly svg { margin-bottom: 5px !important; } #fig-tile-assembly .fl-steps { gap: 4px; margin-top: 4px; } #fig-tile-assembly .fl-steps li { padding: 4px 8px; font-size: 10.3px; line-height: 1.32; } #fig-tile-assembly .fl-scale { margin-top: 5px; } #fig-tile-assembly .fl-scale div { padding: 3.5px 7px; font-size: 10.2px; } #fig-tile-assembly .fl-scale b { font-size: 9.8px; white-space: nowrap; } #fig-flash-combine { margin: 8px 0 6px !important; padding: 8px 10px; break-inside: avoid; } #fig-flash-combine .vg-title { margin-bottom: 5px; font-size: 10.5px; } #fig-flash-combine svg { margin-bottom: 5px !important; } #fig-flash-combine .fl-steps { gap: 4px; margin-top: 4px; } #fig-flash-combine .fl-steps li { padding: 4px 8px; font-size: 10.2px; line-height: 1.32; } #mem-hierarchy { break-before: page; } .mem-ladder { margin: 4px 0 3px; } .mem-tier { padding: 3.5px 9px; font-size: 10.8px; line-height: 1.25; } .mem-tier .mt-name small { font-size: 9.8px; } .mem-link { padding: 1px 0; font-size: 10px; } .mem-cap { margin: 4px 0 8px; break-before: avoid; } }
   .hx svg text { font-family: var(--sans); fill: var(--ink); }
   .hx .hx-lab { font-size: 14px; font-weight: 700; } .hx .hx-sub { font-size: 12px; fill: var(--muted); } .hx .hx-in { font-size: 11.5px; font-weight: 600; fill: var(--ink); }
   .hx-dram { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.3; }
@@ -1653,10 +1689,10 @@
               <strong>HBM (High Bandwidth Memory · 80 GB) = storage only.</strong> The GPU&rsquo;s main stacked DRAM memory (often called &ldquo;VRAM&rdquo; or &ldquo;GPU memory&rdquo;); it holds the frozen model weights (<code>70 GB</code> in FP8 for a 70B model), the embedding table, and every active user&rsquo;s KV cache. HBM performs zero math.<br/>
               <strong>GPU die (132 SMs, ~115 MB SRAM) = compute only.</strong> Its <code>528</code> Tensor Cores (<code>132</code> SMs &times; <code>4</code> Tensor Cores per SM) run every matrix multiplication using tiny on-chip SRAM. Every weight and KV entry in HBM must cross the <code>3.35 TB/s</code> bus into the die before a single calculation can happen.
             </div>
-            <div class="gpu-anat" role="group" aria-label="Anatomy of an NVIDIA H100 GPU">
-              <svg viewBox="0 0 976 404" role="img" aria-labelledby="ga1t ga1d">
-                <title id="ga1t">Anatomy of an NVIDIA H100 package and zoom-in on one Streaming Multiprocessor (SM)</title>
-                <desc id="ga1d">Left: H100 package seen from above, with a central GPU die containing 132 Streaming Multiprocessors (SMs) and a 50 MB L2 SRAM cache, surrounded by six HBM3 sites (five active 16 GB stacks for 80 GB total and one factory-disabled 6th site). Dotted zoom lines expand one highlighted SM square from the die into Drawing 2 on the right, showing its four Tensor Cores, 256 KB Registers (SRAM), and 256 KB L1 cache / shared memory (SRAM).</desc>
+            <div class="gpu-anat" id="fig-gpu-anatomy" role="group" aria-label="Anatomy of an NVIDIA H100 GPU">
+              <svg viewBox="0 0 976 512" role="img" aria-labelledby="ga1t ga1d">
+                <title id="ga1t">Anatomy of an NVIDIA H100 package, zoom-in on one Streaming Multiprocessor (SM), and the three data buses around the GPU</title>
+                <desc id="ga1d">Top left: H100 package seen from above, with a central GPU die containing 132 Streaming Multiprocessors (SMs) and a 50 MB L2 SRAM cache, surrounded by six HBM3 sites (five active 16 GB stacks for 80 GB total and one factory-disabled 6th site). Top right: zoom-in on one SM showing four Tensor Cores, 256 KB Registers (SRAM), and 256 KB L1 cache / shared memory (SRAM). Bottom band: comparison of the three physical data buses with proportional bandwidth bars and traffic payloads — HBM3 to GPU die at 3.35 TB/s (70 GB weights, live KV cache, active tiles), GPU to GPUs over NVLink at 900 GB/s (tensor-parallel AllReduce and peer KV transfers), and Host CPU to GPU over PCIe Gen5 at ~64 GB/s (token IDs, one-time startup weight load from disk, and offloaded KV cache).</desc>
 
                 <!-- Left panel: Drawing 1 -->
                 <text class="ga-h" x="230" y="18" text-anchor="middle">1 · The H100 package, seen from above</text>
@@ -1696,11 +1732,6 @@
                 <text x="486" y="156" text-anchor="middle" class="ga-zoom-lbl">1 SM</text>
                 <text x="486" y="171" text-anchor="middle" class="ga-zoom-lbl">zoom</text>
 
-                <!-- Drawing 1 links below package -->
-                <text x="230" y="355" text-anchor="middle" class="ga-sub">HBM ⇄ die: <tspan class="ga-m ga-w">3.35 TB/s</tspan> · on-package bottleneck</text>
-                <text x="230" y="376" text-anchor="middle" class="ga-sub">Host CPU ⇄ GPU: <tspan class="ga-m">PCIe Gen5 (~64 GB/s)</tspan></text>
-                <text x="230" y="395" text-anchor="middle" class="ga-sub">GPU ⇄ other GPUs: <tspan class="ga-m">NVLink (900 GB/s)</tspan></text>
-
                 <!-- Right panel: Drawing 2 (shifted to x=522, y=46..298 so zoom cone aligns cleanly) -->
                 <g transform="translate(512, 16)">
                   <text class="ga-h" x="230" y="18" text-anchor="middle">2 · Inside one Streaming Multiprocessor (SM)</text>
@@ -1715,9 +1746,46 @@
                   <text x="44" y="223" class="ga-lab">L1 cache / shared memory (SRAM) · 256 KB</text>
                   <text x="44" y="244" class="ga-sub">shared inside this SM · staged weight &amp; token tiles</text>
                 </g>
+
+                <!-- Bottom band: 3 · Data Buses Around the H100 -->
+                <rect x="10" y="348" width="956" height="156" rx="12" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.4"/>
+                <text x="24" y="368" style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:0.04em;fill:var(--cyan)">3 &middot; DATA BUSES AROUND THE H100: SPEEDS (TO SCALE) &amp; WHAT STREAMS OVER EACH</text>
+
+                <!-- Bus 1: HBM3 <-> GPU Die -->
+                <rect x="24" y="378" width="300" height="114" rx="8" style="fill:var(--panel);stroke:var(--warn);stroke-width:1.4"/>
+                <text x="36" y="397" style="font-family:var(--mono);font-size:10.8px;font-weight:700;fill:var(--warn)">HBM3 &#8644; GPU DIE</text>
+                <text x="312" y="397" text-anchor="end" style="font-family:var(--mono);font-size:12.5px;font-weight:700;fill:var(--warn)">3.35 TB/s</text>
+                <text x="36" y="412" style="font-size:10.2px;fill:var(--muted)">On-package interposer &middot; 5,120-bit bus</text>
+                <rect x="36" y="420" width="276" height="7" rx="3.5" style="fill:var(--panel-3)"/>
+                <rect x="36" y="420" width="276" height="7" rx="3.5" style="fill:var(--warn)"/>
+                <text x="36" y="444" style="font-size:10.8px;fill:var(--ink)">&bull; 70 GB frozen weights (every decode step)</text>
+                <text x="36" y="461" style="font-size:10.8px;fill:var(--ink)">&bull; Live per-user KV cache (read &amp; append)</text>
+                <text x="36" y="478" style="font-size:10.8px;fill:var(--ink)">&bull; Active matrix tiles &rarr; L2 / L1 SRAM</text>
+
+                <!-- Bus 2: GPU <-> GPUs (NVLink) -->
+                <rect x="338" y="378" width="300" height="114" rx="8" style="fill:var(--panel);stroke:var(--violet);stroke-width:1.4"/>
+                <text x="350" y="397" style="font-family:var(--mono);font-size:10.8px;font-weight:700;fill:var(--violet)">GPU &#8644; GPUs &middot; NVLINK</text>
+                <text x="626" y="397" text-anchor="end" style="font-family:var(--mono);font-size:12.5px;font-weight:700;fill:var(--violet)">900 GB/s</text>
+                <text x="350" y="412" style="font-size:10.2px;fill:var(--muted)">Dedicated multi-GPU fabric (3.7&times; slower)</text>
+                <rect x="350" y="420" width="276" height="7" rx="3.5" style="fill:var(--panel-3)"/>
+                <rect x="350" y="420" width="74" height="7" rx="3.5" style="fill:var(--violet)"/>
+                <text x="350" y="444" style="font-size:10.8px;fill:var(--ink)">&bull; Partial layer outputs (AllReduce sync)</text>
+                <text x="350" y="461" style="font-size:10.8px;fill:var(--ink)">&bull; Sharded models spanning 4 or 8 GPUs</text>
+                <text x="350" y="478" style="font-size:10.8px;fill:var(--ink)">&bull; Peer-to-peer KV cache transfers</text>
+
+                <!-- Bus 3: Host CPU <-> GPU (PCIe Gen5) -->
+                <rect x="652" y="378" width="300" height="114" rx="8" style="fill:var(--panel);stroke:var(--cyan);stroke-width:1.4"/>
+                <text x="664" y="397" style="font-family:var(--mono);font-size:10.8px;font-weight:700;fill:var(--cyan)">HOST CPU &#8644; GPU &middot; PCIe 5</text>
+                <text x="940" y="397" text-anchor="end" style="font-family:var(--mono);font-size:12.5px;font-weight:700;fill:var(--cyan)">~64 GB/s</text>
+                <text x="664" y="412" style="font-size:10.2px;fill:var(--muted)">Motherboard bus (~52&times; slower than HBM)</text>
+                <rect x="664" y="420" width="276" height="7" rx="3.5" style="fill:var(--panel-3)"/>
+                <rect x="664" y="420" width="6" height="7" rx="3" style="fill:var(--cyan)"/>
+                <text x="664" y="444" style="font-size:10.8px;fill:var(--ink)">&bull; Prompt token IDs in &middot; output IDs out</text>
+                <text x="664" y="461" style="font-size:10.8px;fill:var(--ink)">&bull; Startup model weights from disk (once)</text>
+                <text x="664" y="478" style="font-size:10.8px;fill:var(--ink)">&bull; Offloaded KV cache from host RAM / SSD</text>
               </svg>
             </div>
-            <div class="diagram-cap mem-cap"><span class="badge">Drawings 1–2</span><span>Anatomy of an NVIDIA H100 SXM5. The package has six physical HBM3 sites: five carry active <code>16 GB</code> stacks (<code>80 GB</code> total), while the sixth site is factory-disabled (a non-functional dummy silicon spacer for thermal and mechanical flatness, unavailable to workloads; later H200 GPUs enable all six sites). Registers, L1, and L2 are all <strong>SRAM</strong> built directly into the processor die, while HBM is <strong>DRAM</strong> on separate stacked chips beside it. The die holds 132 Streaming Multiprocessors (SMs); data moves from HBM across the <code>3.35 TB/s</code> on-package link through L2 into an SM&rsquo;s L1 / shared memory (<a href="#l1-tiling">Drawing 4</a> below shows how <code>256 KB</code> of L1 SRAM works). Outside the package, <strong>PCIe Gen5</strong> (<code>~64 GB/s</code>) is the motherboard bus connecting the GPU to the host CPU (carrying prompt token IDs in, output tokens out, startup weights from disk, and offloaded KV cache from host RAM), while <strong>NVLink</strong> (<code>900 GB/s</code>) is the dedicated high-speed interconnect linking multiple GPUs together when a large model spans 4 or 8 chips.</span></div>
+            <div class="diagram-cap mem-cap"><span class="badge">Drawings 1–3</span><span>Anatomy of an NVIDIA H100 SXM5 and its three data buses. The package has six physical HBM3 sites: five carry active <code>16 GB</code> stacks (<code>80 GB</code> total), while the sixth site is factory-disabled (a non-functional dummy silicon spacer for thermal and mechanical flatness, unavailable to workloads; later H200 GPUs enable all six sites). Registers, L1, and L2 are all <strong>SRAM</strong> built directly into the processor die, while HBM is <strong>DRAM</strong> on separate stacked chips beside it. Outside the package, <strong>PCIe Gen5</strong> (<code>~64 GB/s</code>) connects the GPU to the host CPU and <strong>NVLink</strong> (<code>900 GB/s</code>) connects GPUs together; Drawing 3 shows each link&rsquo;s bandwidth and traffic.</span></div>
 
 
             <div class="hx" id="fig-hbm-stack">
@@ -1742,7 +1810,7 @@
                 <text x="230" y="277" text-anchor="middle" class="hx-in">server board · power · PCIe to the CPU · NVLink to other GPUs</text>
                 <text x="310" y="104" text-anchor="middle" class="hx-sub">the cooler sits on top of both</text>
               </svg>
-              <div class="diagram-cap mem-cap"><span class="badge">Drawing 3</span><span>The H100 package from the side, with one of its five active HBM stacks. HBM is DRAM built as a tower: eight memory dies stacked on a base logic die and connected straight through by thousands of vertical wires called through-silicon vias (TSVs). The tower sits millimeters from the GPU on a silicon interposer, which carries <code>1,024</code> wires per stack; five stacks give the <code>5,120</code>-bit bus behind <code>3.35 TB/s</code>. Ordinary GDDR memory, as on the smaller NVIDIA L4 GPU, uses separate chips spread across the board, each connected by only 32 wires.</span></div>
+              <div class="diagram-cap mem-cap"><span class="badge">Drawing 4</span><span>The H100 package from the side, with one of its five active HBM stacks. HBM is DRAM built as a tower: eight memory dies stacked on a base logic die and connected straight through by thousands of vertical wires called through-silicon vias (TSVs). The tower sits millimeters from the GPU on a silicon interposer, which carries <code>1,024</code> wires per stack; five stacks give the <code>5,120</code>-bit bus behind <code>3.35 TB/s</code>. Ordinary GDDR memory, as on the smaller NVIDIA L4 GPU, uses separate chips spread across the board, each connected by only 32 wires.</span></div>
             </div>
             <h4 class="cache-h" style="margin:18px 0 8px;">Visual Glossary</h4>
             <div class="vg" id="visual-glossary">
@@ -1808,7 +1876,7 @@
 <text x="320" y="154" text-anchor="middle" class="vg-s">reused many times,</text><text x="320" y="170" text-anchor="middle" class="vg-s">then the next tile</text>
 <text x="320" y="200" text-anchor="middle" class="vg-s">All 132 SMs do this</text><text x="320" y="216" text-anchor="middle" class="vg-s">at the same time</text>
 </svg>
-                <p>A <b>tile</b> is a small rectangular block cut out of a large matrix, sized to fit in one SM&rsquo;s shared memory, typically something like <code>64 &times; 64</code> or <code>128 &times; 128</code> numbers. A weight matrix of <code>8,192 &times; 8,192</code> is far too large for SRAM, so the GPU splits the work into tiles: each SM copies a tile of the weights and a tile of the inputs from HBM into its SRAM, the Tensor Cores use every number in it many times, and only then is the next tile loaded. <b>SRAM tiling</b> means organizing a calculation this way so that each byte is fetched from HBM as few times as possible. <b>FlashAttention</b> applies it to attention: it processes the Queries, Keys, and Values tile by tile and never writes the huge table of attention scores back to HBM.</p>
+                <p>A <b>tile</b> is a small rectangular block cut out of a large matrix, sized to fit in one SM&rsquo;s shared memory, typically something like <code>64 &times; 64</code> or <code>128 &times; 128</code> numbers. A weight matrix of <code>8,192 &times; 8,192</code> is far too large for SRAM, so the GPU splits the work into tiles: each SM copies a tile of the weights and a tile of the inputs from HBM into its SRAM, the Tensor Cores use every number in it many times, and only then is the next tile loaded (<a href="#fig-tile-assembly">Drawing 6</a> below traces how all <code>132</code> SMs accumulate and assemble the finished tiles back into HBM). <b>SRAM tiling</b> means organizing a calculation this way so that each byte is fetched from HBM as few times as possible. <b>FlashAttention</b> applies this same tiling to attention (<a href="#fig-flash-combine">Figure 4b</a>): each SM computes the temporary attention scores (<code>Q &middot; K<sup>T</sup></code> and online softmax) tile by tile inside SRAM, blends them with the Value tile into a running output in Registers, and discards those intermediate scores right inside SRAM. Only that layer&rsquo;s compact attention output vector (<code>8,192</code> numbers per token) is written back to HBM for the next step of the layer; the final predicted word appears only after all <code>80</code> layers finish.</p>
               </div>
               <div class="vg-panel vg-wide" id="fig-token-embed">
                 <div class="vg-title">How a Token Becomes a Vector: Host CPU Dictionary &rarr; PCIe &rarr; GPU HBM Embedding Table</div>
@@ -1906,7 +1974,7 @@
                   <!-- Foreground row-pointer arrow piercing into Row 3,966 -->
                   <line x1="444" y1="130" x2="475" y2="130" style="stroke:var(--amber);stroke-width:1.9" marker-end="url(#arr-te-a)"/>
                 </svg>
-                <p>The <b>host CPU</b> (a separate server processor on the motherboard connected to the GPU via the <code>PCIe Gen5</code> link in <em>Drawing 3</em>) runs the serving engine&rsquo;s tokenizer. At startup, the serving engine loads the model&rsquo;s fixed <b>vocabulary dictionary</b> (<code>tokenizer.json</code>, ~<code>10 MB</code> on disk) into <b>host CPU RAM</b>. In Llama 3, this vocabulary contains <code>128,256</code> entries (<code>128,000</code> subword tokens plus <code>256</code> special control tokens such as start/end markers; Gemma 4 uses <code>262,144</code>), each assigned a fixed integer ID (<code>0</code>&ndash;<code>128,255</code>). When <code>&ldquo;needs&rdquo;</code> arrives, the CPU looks up its integer ID (illustrative <code>ID 3,966</code>) and transfers that <code>4</code>-byte integer over PCIe to the GPU. A pre-trained <b>embedding table</b> is stored in <b>GPU HBM3</b> with shape <code>vocab_size &times; hidden_size</code>: one row per vocabulary entry (<code>128,256</code> rows) and one column per vector dimension (<code>8,192</code> columns), totaling ~<code>1.05B</code> parameters (~<code>2.1 GB</code> in BF16). The GPU uses <code>3,966</code> as a direct row index and copies Row <code>3,966</code> (<code>8,192</code> learned decimals) out as token vector <code>x</code> using <code>0</code> FLOPs (<a href="#fig-token-pipeline"><em>Figure 2</em></a>).</p>
+                <p>The <b>host CPU</b> (a separate server processor on the motherboard connected to the GPU via the <code>PCIe Gen5</code> link in <a href="#fig-gpu-anatomy"><em>Drawing 3</em></a>) runs the serving engine&rsquo;s tokenizer. At startup, the serving engine loads the model&rsquo;s fixed <b>vocabulary dictionary</b> (<code>tokenizer.json</code>, ~<code>10 MB</code> on disk) into <b>host CPU RAM</b>. In Llama 3, this vocabulary contains <code>128,256</code> entries (<code>128,000</code> subword tokens plus <code>256</code> special control tokens such as start/end markers; Gemma 4 uses <code>262,144</code>), each assigned a fixed integer ID (<code>0</code>&ndash;<code>128,255</code>). When <code>&ldquo;needs&rdquo;</code> arrives, the CPU looks up its integer ID (illustrative <code>ID 3,966</code>) and transfers that <code>4</code>-byte integer over PCIe to the GPU. A pre-trained <b>embedding table</b> is stored in <b>GPU HBM3</b> with shape <code>vocab_size &times; hidden_size</code>: one row per vocabulary entry (<code>128,256</code> rows) and one column per vector dimension (<code>8,192</code> columns), totaling ~<code>1.05B</code> parameters (~<code>2.1 GB</code> in BF16). The GPU uses <code>3,966</code> as a direct row index and copies Row <code>3,966</code> (<code>8,192</code> learned decimals) out as token vector <code>x</code> using <code>0</code> FLOPs (<a href="#fig-token-pipeline"><em>Figure 2</em></a>).</p>
               </div>
               <div class="vg-panel vg-wide" id="fig-flop-matmul">
                 <div class="vg-title">What is a FLOP? From One Token Vector to 140 Billion FLOPs</div>
@@ -2526,7 +2594,166 @@
                 <text x="26" y="421" class="l1-t-g" font-size="12" font-weight="700">✓ Tile math: 256 KB easily feeds 4 Tensor Cores per SM</text>
                 <text x="458" y="421" class="l1-t-w" font-size="12" font-weight="700">✗ Model &amp; KV storage: reloads from HBM every decode step</text>
               </svg>
-              <div class="diagram-cap mem-cap"><span class="badge">Drawing 4</span><span>How a <code>256 KB</code> L1 / shared memory cache handles billion-parameter matrices. Kernels stream <code>16 KB</code> tiles through L1 while prefetching the next slice so Tensor Cores stay saturated during prefill; across the whole chip, however, total SRAM (<code>~115 MB</code>) is over <code>600&times;</code> smaller than <code>70 GB</code> of FP8 weights and over <code>1,400&times;</code> smaller than a 100-user KV cache.</span></div>
+              <div class="diagram-cap mem-cap"><span class="badge">Drawing 5</span><span>How a <code>256 KB</code> L1 / shared memory cache handles billion-parameter matrices. Kernels stream <code>16 KB</code> tiles through L1 while prefetching the next slice so Tensor Cores stay saturated during prefill; across the whole chip, however, total SRAM (<code>~115 MB</code>) is over <code>600&times;</code> smaller than <code>70 GB</code> of FP8 weights and over <code>1,400&times;</code> smaller than a 100-user KV cache.</span></div>
+            </div>
+            <div class="vg-panel vg-wide" id="fig-tile-assembly" style="margin:14px 0 4px;">
+              <div class="vg-title">Drawing 6 &middot; How Tile Results Assemble Into the Full Output Matrix (C = W &times; X)</div>
+              <svg viewBox="0 0 920 318" style="width:100%;height:auto;display:block;margin-bottom:8px;" role="img" aria-labelledby="ta5t ta5d">
+                <title id="ta5t">How 132 Streaming Multiprocessors partition an 8,192 by 8,192 output matrix into 4,096 non-overlapping 128 by 128 tiles, accumulate 64 partial tile products in Registers, and stitch the final matrix in HBM3</title>
+                <desc id="ta5d">Band 1 shows output partitioning: Row 0 of 64 tiles from W (8,192 by 8,192) multiplies Column 0 of 64 tiles from X (8,192 by 8,192) inside SM 0 to produce output tile C[0,0] in 268.4M FLOPs with one final HBM write, while all 132 SMs fill 4,096 non-overlapping output tiles across ~31 parallel waves (1.10 TFLOPs total, zero cross-SM locks). Band 2 zooms into SM 0's K-loop: Registers start with acc = 0, then iterations k=0, k=1 through k=63 each multiply a 128 by 128 tile pair (4.19M FLOPs) and accumulate into Registers before casting FP32 to FP8 for a single 16 KB write back to HBM3 via L2.</desc>
+                <defs>
+                  <marker id="arr-ta-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--ink)"/></marker>
+                  <marker id="arr-ta-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--good)"/></marker>
+                  <marker id="arr-ta-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--amber)"/></marker>
+                </defs>
+
+                <!-- ==================== BAND 1: SPATIAL PARTITIONING & STITCHING ==================== -->
+                <rect x="8" y="8" width="904" height="166" rx="12" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.3"/>
+                <text x="22" y="26" style="font-family:var(--mono);font-size:10.6px;font-weight:700;letter-spacing:0.04em;fill:var(--cyan)">1 &middot; OUTPUT PARTITIONING: EACH OF THE 132 SMs OWNS SEPARATE OUTPUT TILES (ZERO LOCKS)</text>
+
+                <!-- Matrix W (4x4 tile grid, Row 0 highlighted violet) -->
+                <g transform="translate(24, 40)">
+                  <rect x="0" y="0" width="24" height="19" rx="2.5" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.4"/><text x="12" y="13" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;font-weight:700;fill:var(--violet)">W0</text>
+                  <rect x="26" y="0" width="24" height="19" rx="2.5" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.4"/><text x="38" y="13" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;font-weight:700;fill:var(--violet)">W1</text>
+                  <rect x="52" y="0" width="24" height="19" rx="2.5" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.2;stroke-dasharray:2.5 2"/><text x="64" y="13" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;font-weight:700;fill:var(--violet)">&hellip;</text>
+                  <rect x="78" y="0" width="24" height="19" rx="2.5" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.4"/><text x="90" y="13" text-anchor="middle" style="font-family:var(--mono);font-size:7.6px;font-weight:700;fill:var(--violet)">W63</text>
+                  <rect x="0" y="21" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="26" y="21" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="52" y="21" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="78" y="21" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/>
+                  <rect x="0" y="42" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="26" y="42" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="52" y="42" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="78" y="42" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/>
+                  <rect x="0" y="63" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="26" y="63" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="52" y="63" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="78" y="63" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/>
+                </g>
+                <text x="75" y="139" text-anchor="middle" style="font-size:9.8px;font-weight:700;fill:var(--violet)">W in HBM (8,192&sup2;)</text>
+                <text x="75" y="153" text-anchor="middle" style="font-size:8.8px;fill:var(--muted)">Row 0 = 64 tiles (16 KB)</text>
+
+                <text x="145" y="88" text-anchor="middle" style="font-family:var(--mono);font-size:16px;font-weight:700;fill:var(--amber)">&times;</text>
+
+                <!-- Matrix X (4x4 tile grid, Col 0 highlighted cyan) -->
+                <g transform="translate(164, 40)">
+                  <rect x="0" y="0" width="24" height="19" rx="2.5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.4"/><text x="12" y="13" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;font-weight:700;fill:var(--cyan)">X0</text>
+                  <rect x="0" y="21" width="24" height="19" rx="2.5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.4"/><text x="12" y="34" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;font-weight:700;fill:var(--cyan)">X1</text>
+                  <rect x="0" y="42" width="24" height="19" rx="2.5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2;stroke-dasharray:2.5 2"/><text x="12" y="55" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;font-weight:700;fill:var(--cyan)">&hellip;</text>
+                  <rect x="0" y="63" width="24" height="19" rx="2.5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.4"/><text x="12" y="76" text-anchor="middle" style="font-family:var(--mono);font-size:7.6px;font-weight:700;fill:var(--cyan)">X63</text>
+                  <rect x="26" y="0" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="52" y="0" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="78" y="0" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/>
+                  <rect x="26" y="21" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="52" y="21" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="78" y="21" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/>
+                  <rect x="26" y="42" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="52" y="42" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="78" y="42" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/>
+                  <rect x="26" y="63" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="52" y="63" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/><rect x="78" y="63" width="24" height="19" rx="2.5" style="fill:var(--panel);stroke:var(--line);stroke-width:0.9"/>
+                </g>
+                <text x="215" y="139" text-anchor="middle" style="font-size:9.8px;font-weight:700;fill:var(--cyan)">X in HBM (8,192&sup2;)</text>
+                <text x="215" y="153" text-anchor="middle" style="font-size:8.8px;fill:var(--muted)">Col 0 = 64 tiles (16 KB)</text>
+
+                <!-- Arrow Inputs -> SM 0 -->
+                <text x="292" y="72" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--muted)">64 pairs</text>
+                <line x1="270" y1="81" x2="313" y2="81" style="stroke:var(--ink);stroke-width:1.6" marker-end="url(#arr-ta-ink)"/>
+                <text x="292" y="95" text-anchor="middle" style="font-size:8.4px;fill:var(--muted)">via L2/L1</text>
+
+                <!-- Center Card: SM 0 owns C[0,0] -->
+                <rect x="318" y="38" width="246" height="122" rx="8" style="fill:var(--panel);stroke:var(--good);stroke-width:1.4"/>
+                <text x="441" y="55" text-anchor="middle" style="font-family:var(--mono);font-size:9.6px;font-weight:700;fill:var(--good)">SM 0 &middot; OWNS OUTPUT TILE C[0,0]</text>
+                <rect x="330" y="63" width="222" height="22" rx="4.5" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1"/>
+                <text x="441" y="77.5" text-anchor="middle" style="font-family:var(--mono);font-size:9.3px;font-weight:700;fill:var(--ink)">for k = 0..63: acc += W_k &times; X_k</text>
+                <rect x="330" y="90" width="222" height="22" rx="4.5" style="fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.1"/>
+                <text x="441" y="104.5" text-anchor="middle" style="font-family:var(--mono);font-size:9.3px;font-weight:700;fill:var(--amber)">64 &times; 4.19M = 268.4M FLOPs / tile</text>
+                <text x="441" y="130" text-anchor="middle" style="font-size:9.2px;font-weight:700;fill:var(--ink)">Accumulator stays in 256 KB Registers</text>
+                <text x="441" y="144" text-anchor="middle" style="font-size:8.8px;fill:var(--muted)">Zero partial sums leave the SM during the loop</text>
+
+                <!-- Arrow SM 0 -> Output Matrix C -->
+                <text x="593" y="72" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--good)">write 1&times;</text>
+                <line x1="566" y1="81" x2="619" y2="81" style="stroke:var(--good);stroke-width:1.8" marker-end="url(#arr-ta-g)"/>
+                <text x="593" y="95" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;fill:var(--muted)">16 KB</text>
+
+                <!-- Output Matrix C (stitched across 132 SMs) -->
+                <rect x="624" y="38" width="276" height="122" rx="8" style="fill:var(--panel);stroke:var(--line);stroke-width:1.2"/>
+                <text x="762" y="54" text-anchor="middle" style="font-family:var(--mono);font-size:9.3px;font-weight:700;fill:var(--ink)">ASSEMBLED OUTPUT C IN HBM (4,096 TILES)</text>
+                <!-- Row 1 of C -->
+                <rect x="634" y="61" width="61" height="22" rx="3.5" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+                <text x="664.5" y="75" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--good)">C0,0 SM0</text>
+                <rect x="699" y="61" width="61" height="22" rx="3.5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1"/>
+                <text x="729.5" y="75" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--cyan)">C0,1 SM1</text>
+                <rect x="764" y="61" width="61" height="22" rx="3.5" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1"/>
+                <text x="794.5" y="75" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--violet)">C0,2 SM2</text>
+                <rect x="829" y="61" width="61" height="22" rx="3.5" style="fill:var(--amber-soft);stroke:var(--amber);stroke-width:1"/>
+                <text x="859.5" y="75" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--amber)">C0,3 SM3</text>
+                <!-- Row 2 of C -->
+                <rect x="634" y="87" width="61" height="20" rx="3.5" style="fill:var(--panel-2);stroke:var(--line);stroke-width:0.9"/>
+                <text x="664.5" y="100" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;fill:var(--muted)">C1,0 SM4</text>
+                <rect x="699" y="87" width="61" height="20" rx="3.5" style="fill:var(--panel-2);stroke:var(--line);stroke-width:0.9"/>
+                <text x="729.5" y="100" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;fill:var(--muted)">C1,1 SM5</text>
+                <rect x="764" y="87" width="61" height="20" rx="3.5" style="fill:var(--panel-2);stroke:var(--line);stroke-width:0.9"/>
+                <text x="794.5" y="100" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;fill:var(--muted)">C1,2 SM6</text>
+                <rect x="829" y="87" width="61" height="20" rx="3.5" style="fill:var(--panel-2);stroke:var(--line);stroke-width:0.9"/>
+                <text x="859.5" y="100" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;fill:var(--muted)">C1,3 SM7</text>
+                <!-- Row 3 summary -->
+                <rect x="634" y="111" width="256" height="20" rx="3.5" style="fill:var(--panel-2);stroke:var(--line);stroke-width:0.9;stroke-dasharray:3 2"/>
+                <text x="762" y="124" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;fill:var(--muted)">&hellip; 132 SMs fill 4,096 tiles (~31 waves) &hellip;</text>
+                <text x="762" y="148" text-anchor="middle" style="font-size:9px;font-weight:700;fill:var(--good)">Full 8,192&times;8,192 matrix &middot; 1.10 TFLOPs total</text>
+
+                <!-- ==================== BAND 2: K-LOOP ACCUMULATION TIMELINE ==================== -->
+                <rect x="8" y="184" width="904" height="126" rx="12" style="fill:var(--panel-2);stroke:var(--violet);stroke-width:1.3"/>
+                <text x="22" y="202" style="font-family:var(--mono);font-size:10.6px;font-weight:700;letter-spacing:0.04em;fill:var(--violet)">2 &middot; INSIDE SM 0: HOW 64 PARTIAL TILE PRODUCTS COMBINE IN REGISTERS BEFORE 1 FINAL WRITE</text>
+
+                <!-- Init Registers -->
+                <rect x="20" y="214" width="90" height="68" rx="7" style="fill:var(--panel);stroke:var(--line);stroke-width:1.2"/>
+                <text x="65" y="233" text-anchor="middle" style="font-family:var(--mono);font-size:9.3px;font-weight:700;fill:var(--ink)">Registers</text>
+                <text x="65" y="250" text-anchor="middle" style="font-family:var(--mono);font-size:11px;font-weight:700;fill:var(--cyan)">acc = 0</text>
+                <text x="65" y="266" text-anchor="middle" style="font-size:8.4px;fill:var(--muted)">128&times;128 FP32</text>
+
+                <line x1="111" y1="248" x2="127" y2="248" style="stroke:var(--ink);stroke-width:1.4" marker-end="url(#arr-ta-ink)"/>
+
+                <!-- Iter k=0 -->
+                <rect x="130" y="212" width="128" height="72" rx="7" style="fill:var(--panel);stroke:var(--violet);stroke-width:1.2"/>
+                <text x="194" y="228" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--violet)">ITER k = 0</text>
+                <text x="194" y="245" text-anchor="middle" style="font-family:var(--mono);font-size:9.6px;font-weight:700;fill:var(--ink)">acc += W0 &times; X0</text>
+                <text x="194" y="261" text-anchor="middle" style="font-family:var(--mono);font-size:8.8px;font-weight:700;fill:var(--amber)">4.19M FLOPs</text>
+                <text x="194" y="275" text-anchor="middle" style="font-size:8.2px;fill:var(--muted)">L1 reused next step</text>
+
+                <text x="269" y="241" text-anchor="middle" style="font-family:var(--mono);font-size:11px;font-weight:700;fill:var(--amber)">+</text>
+                <line x1="259" y1="248" x2="277" y2="248" style="stroke:var(--amber);stroke-width:1.4" marker-end="url(#arr-ta-a)"/>
+
+                <!-- Iter k=1 -->
+                <rect x="280" y="212" width="128" height="72" rx="7" style="fill:var(--panel);stroke:var(--violet);stroke-width:1.2"/>
+                <text x="344" y="228" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--violet)">ITER k = 1</text>
+                <text x="344" y="245" text-anchor="middle" style="font-family:var(--mono);font-size:9.6px;font-weight:700;fill:var(--ink)">acc += W1 &times; X1</text>
+                <text x="344" y="261" text-anchor="middle" style="font-family:var(--mono);font-size:8.8px;font-weight:700;fill:var(--amber)">4.19M FLOPs</text>
+                <text x="344" y="275" text-anchor="middle" style="font-size:8.2px;fill:var(--muted)">prefetched in flight</text>
+
+                <text x="458" y="245" text-anchor="middle" style="font-family:var(--mono);font-size:9.4px;font-weight:700;fill:var(--muted)">+ &hellip; 61 tiles &hellip; +</text>
+                <text x="458" y="261" text-anchor="middle" style="font-size:8.4px;fill:var(--dim)">all in Registers</text>
+
+                <!-- Iter k=63 -->
+                <rect x="508" y="212" width="128" height="72" rx="7" style="fill:var(--panel);stroke:var(--violet);stroke-width:1.2"/>
+                <text x="572" y="228" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--violet)">ITER k = 63</text>
+                <text x="572" y="245" text-anchor="middle" style="font-family:var(--mono);font-size:9.3px;font-weight:700;fill:var(--ink)">acc += W63 &times; X63</text>
+                <text x="572" y="261" text-anchor="middle" style="font-family:var(--mono);font-size:8.8px;font-weight:700;fill:var(--amber)">4.19M FLOPs</text>
+                <text x="572" y="275" text-anchor="middle" style="font-size:8.2px;fill:var(--muted)">8,192 dims complete</text>
+
+                <!-- Arrow -> Final Write -->
+                <text x="668" y="239" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--good)">write once</text>
+                <line x1="638" y1="248" x2="696" y2="248" style="stroke:var(--good);stroke-width:1.8" marker-end="url(#arr-ta-g)"/>
+                <text x="668" y="261" text-anchor="middle" style="font-size:8.2px;fill:var(--muted)">L2 &rarr; HBM</text>
+
+                <!-- Final Write Card -->
+                <rect x="700" y="212" width="200" height="72" rx="7" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+                <text x="800" y="229" text-anchor="middle" style="font-family:var(--mono);font-size:9.3px;font-weight:700;fill:var(--good)">FINAL TILE C[0,0]</text>
+                <text x="800" y="246" text-anchor="middle" style="font-family:var(--mono);font-size:10px;font-weight:700;fill:var(--ink)">268.4M FLOPs &rarr; 1 write</text>
+                <text x="800" y="262" text-anchor="middle" style="font-size:8.8px;fill:var(--muted)">Cast FP32 &rarr; FP8 (16 KB)</text>
+                <text x="800" y="275" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--good)">stored directly at HBM[0,0]</text>
+
+                <text x="460" y="301" text-anchor="middle" style="font-size:9.2px;fill:var(--muted)">Every partial sum stays inside SM 0&rsquo;s Registers across all 64 iterations&mdash;zero intermediate sums cross the HBM bus.</text>
+              </svg>
+              <ol class="fl-steps">
+                <li><span class="fl-badge">Step 1</span><strong>Output Partitioning Across 132 SMs:</strong> The <code>8,192 &times; 8,192</code> output matrix <code>C</code> splits into a <code>64 &times; 64</code> grid of <code>4,096</code> non-overlapping <code>128 &times; 128</code> tiles. Each SM owns separate output tiles (SM 0 owns <code>C[0,0]</code>, SM 1 owns <code>C[0,1]</code>, &hellip;), allowing all <code>132</code> SMs to execute in parallel with zero cross-SM locking or synchronization.</li>
+                <li class="fl-s2"><span class="fl-badge">Step 2</span><strong>In-Register Accumulation Along K (<code>64</code> Tile Pairs):</strong> To fill <code>C[0,0]</code>, SM 0 zeroes a <code>128 &times; 128</code> FP32 accumulator (<code>64 KB</code>) inside its <code>256 KB</code> Registers and loops across <code>k = 0..63</code> (<code>64 &times; 128 = 8,192</code>). Each iteration loads one <code>16 KB</code> tile of <code>W</code> and one <code>16 KB</code> tile of <code>X</code> into L1, multiplies them (<code>2 &times; 128<sup>3</sup> = 4.19M</code> FLOPs), adds the partial product straight into Registers (<code>acc += W_k &times; X_k</code>), and overwrites L1 with the next prefetched pair.</li>
+                <li class="fl-s3"><span class="fl-badge">Step 3</span><strong>Single Write-Back &amp; Final Assembly (<code>1.10 TFLOPs</code> Total):</strong> Only after iteration <code>k = 63</code> completes does SM 0 cast <code>acc</code> from FP32 to FP8 and write its finished <code>16 KB</code> tile once (Registers &rarr; L2 &rarr; its exact coordinate slot in HBM3). Across ~<code>31</code> waves (<code>4,096 &divide; 132</code>), all <code>132</code> SMs stitch together the complete <code>8,192 &times; 8,192</code> output matrix (<code>4,096 &times; 268.4M = 1.10 TFLOPs</code>) with zero intermediate HBM writes.</li>
+              </ol>
+              <div class="fl-scale">
+                <div><span>1 tile pair (W_k &times; X_k)</span><b>4.19M FLOPs (2 &times; 128&sup3;)</b></div>
+                <div><span>1 output tile (64 pairs)</span><b>268.4M FLOPs &rarr; 1 write</b></div>
+                <div><span>Full 8,192 &times; 8,192 matrix</span><b>4,096 tiles &asymp; 1.10 TFLOPs</b></div>
+                <div><span>H100 parallelism</span><b>132 SMs &times; ~31 waves</b></div>
+              </div>
+            </div>
+            <div class="screen-only walk-jump">
+              <span><strong>Bring it all together:</strong> step through vocabulary lookup, PCIe IDs, <code>16 KB</code> tiles, FlashAttention online softmax, and KV caching live on one H100 diagram.</span>
+              <a href="#walk">Open Interactive Walkthrough &rarr;</a>
             </div>
           </div>
         </div>
@@ -3456,36 +3683,154 @@
               </div>
 
         <p class="print-only">Figure 2 shows how text enters the hardware, Figures 2a&ndash;2b trace prefill and decode up the 80 layers, and Figure 2c zooms inside a single layer. Figure 2d puts every step together on the H100: which part does the work, what moves, and whether each step runs once in prefill or on every decode step.</p>
-        <p class="screen-only">Figure 2 shows how text enters the hardware, Figures 2a&ndash;2b trace prefill and decode up the 80 layers, and Figure 2c zooms inside a single layer. The walkthrough below follows one request from prompt to finished answer, one step at a time. Press <b>Next</b> to see which part of the H100 does the work, what moves, and how the KV cache fills up; the last steps show a follow-up call that reuses that cache. Figure 2d then summarizes every step on one screen.</p>
-        <div class="walk" id="walk" aria-roledescription="step-by-step walkthrough">
-          <div class="walk-top"><span class="walk-badge">Walkthrough</span><span class="walk-count" id="wkCount">1 / 17</span></div>
-          <svg class="walk-svg" viewBox="0 0 460 272" role="img" aria-labelledby="wkT wkD">
-            <title id="wkT">One request moving through an H100</title>
-            <desc id="wkD">Schematic of the host CPU and the H100 package: HBM with weights, embeddings and KV cache, the L2 cache, and a Streaming Multiprocessor with SRAM and Tensor Cores. The parts used by the current step are highlighted.</desc>
-            <path id="wkp-in" class="wk-path" d="M56 62 L56 132"/>
-            <path id="wkp-up" class="wk-path" d="M142 187 L172 187 M242 187 L272 187"/>
-            <path id="wkp-kv" class="wk-path wk-dash" d="M355 252 L355 262 L82 262 L82 244"/>
-            <path id="wkp-out" class="wk-path" d="M355 122 L355 38 L102 38"/>
-            <path id="wkm-in" d="M56 62 L56 132" fill="none" stroke="none"/>
-            <path id="wkm-up" d="M142 187 L172 187 M242 187 L272 187" fill="none" stroke="none"/>
-            <path id="wkm-kv" d="M355 252 L355 262 L82 262 L82 244" fill="none" stroke="none"/>
-            <path id="wkm-out" d="M355 122 L355 38 L102 38" fill="none" stroke="none"/>
-            <g id="wk-cpu" class="wk-c"><rect x="10" y="14" width="92" height="48" rx="8"/><text x="56" y="35" text-anchor="middle" class="wk-l">Host CPU</text><text x="56" y="52" text-anchor="middle" class="wk-s">tokenizer</text></g>
-            <text x="64" y="92" class="wk-s">PCIe</text>
-            <rect x="10" y="102" width="440" height="166" rx="12" class="wk-pkg"/>
-            <text x="22" y="117" class="wk-s">H100 package</text>
-            <g id="wk-hbm" class="wk-c wk-hbm"><rect x="22" y="122" width="120" height="132" rx="8"/><text x="82" y="139" text-anchor="middle" class="wk-l">HBM3 · 80 GB</text></g>
-            <g id="wk-w" class="wk-c wk-hbm"><rect x="30" y="146" width="104" height="40" rx="5"/><text x="82" y="163" text-anchor="middle" class="wk-s2">weights</text><text x="82" y="178" text-anchor="middle" class="wk-s2">70 GB</text></g>
-            <g id="wk-e" class="wk-c wk-hbm"><rect x="30" y="192" width="104" height="22" rx="5"/><text x="82" y="207" text-anchor="middle" class="wk-s2">embeddings</text></g>
-            <g id="wk-kv" class="wk-c wk-hbm"><rect x="30" y="220" width="104" height="24" rx="5"/><text x="82" y="236" text-anchor="middle" class="wk-s2">KV cache</text></g>
-            <text x="157" y="178" text-anchor="middle" class="wk-s">bus</text>
-            <g id="wk-l2" class="wk-c wk-l2c"><rect x="172" y="146" width="70" height="82" rx="8"/><text x="207" y="182" text-anchor="middle" class="wk-l">L2</text><text x="207" y="199" text-anchor="middle" class="wk-s2">50 MB</text></g>
-            <g id="wk-sm" class="wk-c wk-smc"><rect x="272" y="122" width="166" height="130" rx="8"/><text x="355" y="139" text-anchor="middle" class="wk-l">SM (1 of 132)</text></g>
-            <g id="wk-sram" class="wk-c wk-smc"><rect x="282" y="146" width="146" height="36" rx="5"/><text x="355" y="168" text-anchor="middle" class="wk-s2">L1 / shared memory</text></g>
-            <g id="wk-tc" class="wk-c wk-tcc"><rect x="282" y="192" width="33" height="48" rx="4"/><rect x="319" y="192" width="33" height="48" rx="4"/><rect x="356" y="192" width="33" height="48" rx="4"/><rect x="393" y="192" width="33" height="48" rx="4"/><text x="298.5" y="220" text-anchor="middle" class="wk-s2">TC</text><text x="335.5" y="220" text-anchor="middle" class="wk-s2">TC</text><text x="372.5" y="220" text-anchor="middle" class="wk-s2">TC</text><text x="409.5" y="220" text-anchor="middle" class="wk-s2">TC</text></g>
-            <text x="230" y="30" text-anchor="middle" class="wk-s" id="wk-outlab">to the user</text>
-            <g id="wk-dots"></g>
-          </svg>
+        <p class="screen-only">Figure 2 shows how text enters the hardware, Figures 2a&ndash;2b trace prefill and decode up the 80 layers, and Figure 2c zooms inside a single layer. The interactive walkthrough below brings every hardware component together in one live map: from <code>tokenizer.json</code> in Host RAM and <code>int32</code> token IDs over PCIe Gen5, to HBM3 row lookups, <code>16 KB</code> tiles streaming through L2 and L1 SRAM, Tensor Core FLOPs, Register accumulation, FlashAttention online softmax, KV-cache reuse, and token streaming back to the CPU. Step through with <b>Next</b>, press <b>Play</b>, or click any stage pill to jump straight there. Figure 2d then summarizes every step on one screen.</p>
+        <div class="walk" id="walk" aria-roledescription="step-by-step interactive hardware walkthrough">
+          <div class="walk-top">
+            <span class="walk-badge">Interactive End-to-End Hardware Walkthrough &middot; Bringing It All Together</span>
+            <span class="walk-count" id="wkCount">Step 1 / 14</span>
+          </div>
+          <div class="walk-tabs" id="wkTabs" role="tablist" aria-label="Jump to walkthrough stage"></div>
+          <div class="walk-stage">
+            <svg class="walk-svg" viewBox="0 0 920 360" role="img" aria-labelledby="wkT wkD">
+              <title id="wkT">End-to-end interactive data movement across Host Server, PCIe Gen5, GPU HBM3, L2 cache, and one Streaming Multiprocessor on an NVIDIA H100</title>
+              <desc id="wkD">Interactive hardware schematic showing four zones: Host Server (CPU, Host RAM holding tokenizer.json, Local SSD holding the 70 GB checkpoint), PCIe Gen5 bus (~64 GB/s), GPU HBM3 (80 GB holding 70 GB weights, 2.1 GB embedding table, KV cache, and output head/activations), 3.35 TB/s HBM bus, 50 MB shared L2 cache, and one Streaming Multiprocessor (256 KB L1 SRAM for 16 KB tiles, 4 Tensor Cores, and 256 KB Registers for FP32 accumulation and online softmax).</desc>
+              <defs>
+                <marker id="wk-arr-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--cyan)"/></marker>
+                <marker id="wk-arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--amber)"/></marker>
+                <marker id="wk-arr-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--warn)"/></marker>
+                <marker id="wk-arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--good)"/></marker>
+                <marker id="wk-arr-v" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--violet)"/></marker>
+              </defs>
+
+              <!-- Top Live Data-in-Flight Banner -->
+              <rect x="10" y="4" width="900" height="28" rx="7" style="fill:var(--panel-2);stroke:var(--cyan);stroke-width:1.3"/>
+              <text x="22" y="22" id="wkSvgFlow" style="font-family:var(--mono);font-size:10px;font-weight:700;fill:var(--cyan)">DATA IN FLIGHT: Loading 70 GB checkpoint from disk into HBM3 (startup)</text>
+              <text x="898" y="22" text-anchor="end" id="wkSvgStat" style="font-family:var(--mono);font-size:9.8px;font-weight:700;fill:var(--amber)">Startup (once)</text>
+
+              <!-- Outer Zone Containers -->
+              <rect x="10" y="52" width="166" height="302" rx="11" class="wk-pkg"/>
+              <text x="20" y="67" class="wk-s" style="font-weight:700;">HOST SERVER</text>
+              <rect x="244" y="52" width="666" height="302" rx="11" class="wk-pkg"/>
+              <text x="256" y="67" class="wk-s" style="font-weight:700;">NVIDIA H100 SXM5 PACKAGE</text>
+
+              <!-- Background Flow Paths (layered behind cards for clean junctions) -->
+              <path id="wkp-startup" class="wk-path wk-dash" d="M 166 296 L 192 296 L 192 128 L 260 128"/>
+              <path id="wkp-host" class="wk-path" d="M 166 198 L 173 198 L 173 116 L 166 116"/>
+              <path id="wkp-in" class="wk-path" d="M 166 108 L 222 108 L 222 186 L 260 186"/>
+              <path id="wkp-up" class="wk-path" d="M 452 190 L 642 190 L 642 136 L 664 136"/>
+              <path id="wkp-wb" class="wk-path wk-dash" d="M 776 328 L 776 344 L 496 344 L 496 246 L 452 246"/>
+              <path id="wkp-out" class="wk-path" d="M 776 76 L 776 42 L 93 42 L 93 74"/>
+
+              <!-- Motion Paths for Animated Packets -->
+              <path id="wkm-startup" d="M 166 296 L 192 296 L 192 128 L 260 128" fill="none" stroke="none"/>
+              <path id="wkm-host" d="M 166 198 L 173 198 L 173 116 L 166 116" fill="none" stroke="none"/>
+              <path id="wkm-in" d="M 166 108 L 222 108 L 222 186 L 260 186" fill="none" stroke="none"/>
+              <path id="wkm-up" d="M 452 190 L 642 190 L 642 136 L 664 136" fill="none" stroke="none"/>
+              <path id="wkm-wb" d="M 776 328 L 776 344 L 496 344 L 496 246 L 452 246" fill="none" stroke="none"/>
+              <path id="wkm-out" d="M 776 76 L 776 42 L 93 42 L 93 74" fill="none" stroke="none"/>
+
+              <!-- Bus Labels (opaque pill behind PCIe label so vertical wires never cross text) -->
+              <rect x="179" y="138" width="58" height="33" rx="5" style="fill:var(--panel);stroke:var(--line-2);stroke-width:1"/>
+              <text x="208" y="152" text-anchor="middle" class="wk-s" style="font-weight:700;fill:var(--cyan);">PCIe 5</text>
+              <text x="208" y="165" text-anchor="middle" class="wk-sub">~64 GB/s</text>
+              <text x="486" y="168" text-anchor="middle" class="wk-s" style="font-weight:700;fill:var(--warn);">HBM Bus</text>
+              <text x="486" y="181" text-anchor="middle" class="wk-s" style="fill:var(--warn);">3.35 TB/s</text>
+
+              <!-- ZONE 1: HOST SERVER BOXES -->
+              <g id="wk-cpu" class="wk-c wk-hostc">
+                <rect x="20" y="76" width="146" height="72" rx="8"/>
+                <text x="93" y="96" text-anchor="middle" class="wk-l">Host CPU</text>
+                <text x="93" y="112" text-anchor="middle" class="wk-sub">Tokenizer &amp; Detokenizer</text>
+                <text x="93" y="133" text-anchor="middle" class="wk-dyn" id="wkCpuSub">serving engine ready</text>
+              </g>
+              <g id="wk-ram" class="wk-c wk-hostc">
+                <rect x="20" y="158" width="146" height="82" rx="8"/>
+                <text x="93" y="178" text-anchor="middle" class="wk-l">Host CPU RAM</text>
+                <text x="93" y="195" text-anchor="middle" class="wk-sub">tokenizer.json (~10 MB)</text>
+                <text x="93" y="210" text-anchor="middle" class="wk-sub">128,256 vocab entries</text>
+                <text x="93" y="229" text-anchor="middle" class="wk-dyn" id="wkRamSub">word &harr; int32 ID map</text>
+              </g>
+              <g id="wk-disk" class="wk-c wk-diskc">
+                <rect x="20" y="250" width="146" height="88" rx="8"/>
+                <text x="93" y="271" text-anchor="middle" class="wk-l">Local SSD / Disk</text>
+                <text x="93" y="288" text-anchor="middle" class="wk-sub">70 GB FP8 checkpoint</text>
+                <text x="93" y="303" text-anchor="middle" class="wk-sub">loaded once at startup</text>
+                <text x="93" y="322" text-anchor="middle" class="wk-dyn" id="wkDiskSub">cold weight store</text>
+              </g>
+
+              <!-- ZONE 2: GPU HBM3 (80 GB) -->
+              <g id="wk-hbm" class="wk-c wk-hbm">
+                <rect x="252" y="76" width="200" height="260" rx="9"/>
+                <text x="352" y="94" text-anchor="middle" class="wk-l">HBM3 (VRAM) &middot; 80 GB</text>
+              </g>
+              <g id="wk-w" class="wk-c wk-hbm">
+                <rect x="262" y="102" width="180" height="52" rx="6"/>
+                <text x="352" y="121" text-anchor="middle" class="wk-s2">Model Weights &middot; 70 GB</text>
+                <text x="352" y="138" text-anchor="middle" class="wk-sub">80 layers &times; 7 matrices (FP8)</text>
+              </g>
+              <g id="wk-e" class="wk-c wk-hbm">
+                <rect x="262" y="160" width="180" height="50" rx="6"/>
+                <text x="352" y="180" text-anchor="middle" class="wk-s2">Embedding Table &middot; 2.1 GB</text>
+                <text x="352" y="197" text-anchor="middle" class="wk-sub">128,256 &times; 8,192 (0 FLOPs)</text>
+              </g>
+              <g id="wk-kv" class="wk-c wk-hbm">
+                <rect x="262" y="216" width="180" height="54" rx="6"/>
+                <text x="352" y="236" text-anchor="middle" class="wk-s2">KV Cache &middot; per-user</text>
+                <text x="352" y="253" text-anchor="middle" class="wk-sub">stored K, V rows (80 layers)</text>
+              </g>
+              <g id="wk-outbuf" class="wk-c wk-hbm">
+                <rect x="262" y="276" width="180" height="50" rx="6"/>
+                <text x="352" y="296" text-anchor="middle" class="wk-s2">Activations &amp; Output Head</text>
+                <text x="352" y="313" text-anchor="middle" class="wk-sub">O vectors &middot; 128,256 logits</text>
+              </g>
+
+              <!-- ZONE 3: SHARED L2 CACHE -->
+              <g id="wk-l2" class="wk-c wk-l2c">
+                <rect x="520" y="116" width="114" height="148" rx="9"/>
+                <text x="577" y="145" text-anchor="middle" class="wk-l">L2 Cache</text>
+                <text x="577" y="165" text-anchor="middle" class="wk-s" style="font-weight:700;fill:var(--cyan);">50 MB SRAM</text>
+                <text x="577" y="186" text-anchor="middle" class="wk-sub">shared by</text>
+                <text x="577" y="200" text-anchor="middle" class="wk-sub">all 132 SMs</text>
+                <text x="577" y="224" text-anchor="middle" class="wk-dyn" id="wkL2Sub1">stages tiles</text>
+                <text x="577" y="239" text-anchor="middle" class="wk-sub" id="wkL2Sub2">reused on-chip</text>
+              </g>
+
+              <!-- ZONE 4: INSIDE 1 OF 132 SMs -->
+              <g id="wk-sm" class="wk-c wk-smc">
+                <rect x="652" y="76" width="246" height="260" rx="9"/>
+                <text x="775" y="94" text-anchor="middle" class="wk-l">SM (1 of 132) &middot; On-Chip Compute</text>
+              </g>
+              <g id="wk-sram" class="wk-c wk-smc">
+                <rect x="664" y="102" width="222" height="68" rx="6"/>
+                <text x="775" y="120" text-anchor="middle" class="wk-s2">L1 / Shared Memory &middot; 256 KB SRAM</text>
+                <text x="775" y="139" text-anchor="middle" class="wk-dyn" id="wkL1Sub1">16 KB active tiles + prefetch</text>
+                <text x="775" y="156" text-anchor="middle" class="wk-sub" id="wkL1Sub2">overwritten every K-loop step</text>
+              </g>
+              <g id="wk-tc" class="wk-c wk-tcc">
+                <rect x="664" y="178" width="222" height="68" rx="6"/>
+                <rect x="674" y="186" width="47" height="22" rx="4" class="wk-tcchip"/><text x="697.5" y="200.5" text-anchor="middle" class="wk-s2">TC 1</text>
+                <rect x="726" y="186" width="47" height="22" rx="4" class="wk-tcchip"/><text x="749.5" y="200.5" text-anchor="middle" class="wk-s2">TC 2</text>
+                <rect x="778" y="186" width="47" height="22" rx="4" class="wk-tcchip"/><text x="801.5" y="200.5" text-anchor="middle" class="wk-s2">TC 3</text>
+                <rect x="830" y="186" width="47" height="22" rx="4" class="wk-tcchip"/><text x="853.5" y="200.5" text-anchor="middle" class="wk-s2">TC 4</text>
+                <text x="775" y="226" text-anchor="middle" class="wk-dyn" id="wkTcSub1">4 Tensor Cores (528 total)</text>
+                <text x="775" y="239" text-anchor="middle" class="wk-sub" id="wkTcSub2">matrix multiply only, store nothing</text>
+              </g>
+              <g id="wk-reg" class="wk-c wk-regc">
+                <rect x="664" y="254" width="222" height="72" rx="6"/>
+                <text x="775" y="273" text-anchor="middle" class="wk-s2">Registers &middot; 256 KB SRAM</text>
+                <text x="775" y="292" text-anchor="middle" class="wk-dyn" id="wkRegSub1">FP32 acc += W_k &times; X_k (64 KB)</text>
+                <text x="775" y="310" text-anchor="middle" class="wk-sub" id="wkRegSub2">holds running sums until 1 final write</text>
+              </g>
+
+              <g id="wk-dots"></g>
+            </svg>
+          </div>
+          <div class="walk-grid" aria-label="Step data transfer summary">
+            <div class="walk-card wc-mv"><small>Data Moving</small><b id="wkMove">&mdash;</b></div>
+            <div class="walk-card wc-rt"><small>Route (From &rarr; Bus &rarr; To)</small><b id="wkRoute">&mdash;</b></div>
+            <div class="walk-card wc-st"><small>Compute / SRAM State</small><b id="wkState">&mdash;</b></div>
+            <div class="walk-card wc-ph"><small>Phase &amp; Bottleneck</small><b id="wkPhaseTag">&mdash;</b></div>
+          </div>
           <div class="walk-layer" id="wkLayer" hidden></div>
           <div class="walk-kv" id="wkKV" hidden>
             <div class="kv-head"><b>KV cache in HBM</b><span id="wkKVnote"></span></div>
@@ -3498,15 +3843,18 @@
             <p id="wkBody"></p>
             <div class="walk-meta" id="wkMeta"></div>
             <div class="walk-loop" id="wkLoop" hidden>
-              <button type="button" id="wkGen">Generate token 3 ↻</button>
+              <button type="button" id="wkGen">Generate token 3 &orarr;</button>
               <p class="wk-phase" id="wkPhase" aria-live="polite"></p>
               <div class="walk-bars"><p class="wk-k" id="wkBarsLab" style="margin:0"></p><div><span>Waiting on HBM</span><b id="wkMem">0 ms</b><i><em id="wkMemBar"></em></i></div><div><span>Tensor Core math</span><b id="wkCmp">0 ms</b><i><em id="wkCmpBar" class="c"></em></i></div></div>
             </div>
           </div>
           <div class="walk-nav">
-            <button type="button" id="wkPrev" aria-label="Previous step">← Back</button>
-            <div class="walk-dots" id="wkDots" aria-hidden="true"></div>
-            <button type="button" id="wkNext" class="primary" aria-label="Next step">Next →</button>
+            <div class="walk-nav-left">
+              <button type="button" id="wkPrev" aria-label="Previous step">&larr; Back</button>
+              <button type="button" id="wkPlay" class="play-btn" aria-label="Play walkthrough">Play &#9654;</button>
+            </div>
+            <div class="walk-dots" id="wkDots" aria-label="Jump to step"></div>
+            <button type="button" id="wkNext" class="primary" aria-label="Next step">Next &rarr;</button>
           </div>
         </div>
 
@@ -3852,7 +4200,7 @@
             <pre><code>KV_Cache_Bytes = 2 × n_layers × n_kv_heads × d_head × bytes_per_elem × seq_len × batch_size</code></pre>
             On a modern 8B–12B model with <a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener">Grouped-Query Attention (GQA)</a> at 16-bit (<code>~130–250 KB/token</code>), <strong><code>1 GB</code> of VRAM holds roughly <code>4,000–7,500</code> active tokens</strong>. On a 70B GQA model (80 layers, 8 KV heads, 128 head dim → <code>~320 KB/token</code> in FP16 or <code>~160 KB/token</code> in FP8), <code>1 GB</code> holds roughly <code>3,000</code> tokens in FP16 (or <code>6,000</code> in FP8).
           </li>
-          <li><strong>Activation Buffers &amp; FlashAttention:</strong> Intermediate tensors produced between layers. Naive self-attention materializes an <code>O(N²)</code> attention score matrix in slow HBM—blowing up memory on long contexts. <a href="https://arxiv.org/abs/2205.14135" target="_blank" rel="noopener"><strong>FlashAttention</strong> (Dao et al., NeurIPS 2022)</a> tiles <code>Q</code>, <code>K</code>, and <code>V</code> into small blocks inside fast on-chip SRAM and uses online softmax to fuse <code>Matmul → Softmax → Matmul</code> into a single kernel, computing exact attention with minimal HBM round-trips.</li>
+          <li><strong>Activation Buffers &amp; FlashAttention:</strong> Intermediate tensors produced between layers. Naive self-attention writes the full <code>N &times; N</code> intermediate score and softmax tables to slow HBM (<code>8 GB</code> per layer for <code>8,192</code> tokens across <code>64</code> heads in BF16) before reading them back to multiply by <code>V</code>. <a href="https://arxiv.org/abs/2205.14135" target="_blank" rel="noopener"><strong>FlashAttention</strong> (Dao et al., NeurIPS 2022)</a> tiles <code>Q</code>, <code>K</code>, and <code>V</code> into small blocks inside fast on-chip SRAM and uses online softmax to fuse <code>Matmul &rarr; Softmax &rarr; Matmul</code> into a single kernel: temporary score tiles stay in SRAM and are discarded as soon as each tile completes, so only that layer&rsquo;s compact attention output vector (<code>O</code>, <code>128 MB</code> for all <code>8,192</code> tokens in BF16) is written back to HBM alongside the new <code>K</code> and <code>V</code> cache entries (<a href="#fig-flash-combine"><em>Figure 4b</em></a> traces how discarded tile scores still combine into the exact final vector).</li>
           <li><strong>CUDA Context &amp; Runtime Overhead:</strong> Reserve <code>10%–20%</code> of VRAM for CUDA graphs, NCCL communication buffers, and engine scratchpads. <a href="https://docs.vllm.ai/en/latest/configuration/engine_args.html" target="_blank" rel="noopener"><code>vLLM</code></a> enforces this explicitly via <code>gpu_memory_utilization = 0.90</code> alongside <code>max_model_len</code> and <code>max_num_seqs</code> caps; <a href="https://docs.sglang.ai/advanced_features/server_arguments.html" target="_blank" rel="noopener"><code>SGLang</code></a> uses <code>--mem-fraction-static</code> for the same purpose.</li>
         </ol>
 
@@ -3907,6 +4255,131 @@
     <span class="badge">Figure 4</span>
     <span>The four memory pools competing inside GPU HBM3, per-GB KV token capacity, and how FlashAttention eliminates O(N²) HBM round-trips.</span>
   </div>
+</div>
+
+<div class="vg-panel vg-wide" id="fig-flash-combine" style="margin:14px 0 18px;">
+  <div class="vg-title">Figure 4b &middot; How FlashAttention Combines Tiled Scores Into the Final Vector (Online Softmax)</div>
+  <svg viewBox="0 0 920 356" style="width:100%;height:auto;display:block;margin-bottom:8px;" role="img" aria-labelledby="fa4bt fa4bd">
+    <title id="fa4bt">How FlashAttention combines tiled attention calculations using online softmax rescaling inside each SM and independent head ownership across SMs</title>
+    <desc id="fa4bd">Band 1 shows online softmax inside SM 0: Query q (128 dims) stays pinned in L1 SRAM while Key/Value tiles stream past. Tile 0 computes scores S0, max m = 2.0, denominator l = 5.0, and partial output O, then discards S0 from SRAM keeping only (m, l, O) in Registers. Tile 1 finds a larger max m = 4.0 and rescales Tile 0's saved totals by alpha = exp(2 - 4) = 0.135 in one multiplication before adding Tile 1's contribution and discarding S1. After the final K, V tile, SM 0 writes one exact 128-number head slice O[Head 0] to HBM. Band 2 shows assembly across SMs: during prefill, SM 0 through SM 63 each own independent heads (128 dims each) and write directly into contiguous slots of the 8,192-number attention output vector O in HBM with zero locks; during long-context decode (1 token), FlashDecoding splits the KV cache across SMs and merges partial (m, l, O) tuples using the same alpha rescale.</desc>
+    <defs>
+      <marker id="arr-fa-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--ink)"/></marker>
+      <marker id="arr-fa-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--amber)"/></marker>
+      <marker id="arr-fa-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" style="fill:var(--good)"/></marker>
+    </defs>
+
+    <!-- ==================== BAND 1: ONLINE SOFTMAX INSIDE ONE SM ==================== -->
+    <rect x="8" y="8" width="904" height="186" rx="12" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.3"/>
+    <text x="22" y="26" style="font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:0.04em;fill:var(--cyan)">1 &middot; INSIDE ONE SM: HOW DISCARDED TILE SCORES COMBINE VIA ONLINE SOFTMAX RESCALING</text>
+
+    <!-- Query q -->
+    <rect x="18" y="38" width="90" height="142" rx="8" style="fill:var(--panel);stroke:var(--cyan);stroke-width:1.3"/>
+    <text x="63" y="56" text-anchor="middle" style="font-family:var(--mono);font-size:9.6px;font-weight:700;fill:var(--cyan)">QUERY q</text>
+    <text x="63" y="74" text-anchor="middle" style="font-family:var(--mono);font-size:9.5px;font-weight:700;fill:var(--ink)">128 dims</text>
+    <text x="63" y="90" text-anchor="middle" style="font-size:8.6px;fill:var(--muted)">Head 0</text>
+    <text x="63" y="103" text-anchor="middle" style="font-size:8.6px;fill:var(--muted)">token t</text>
+    <rect x="26" y="118" width="74" height="48" rx="5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1"/>
+    <text x="63" y="137" text-anchor="middle" style="font-size:8.5px;font-weight:700;fill:var(--cyan)">Pinned in</text>
+    <text x="63" y="152" text-anchor="middle" style="font-family:var(--mono);font-size:8.5px;font-weight:700;fill:var(--cyan)">SM 0 L1</text>
+
+    <line x1="109" y1="108" x2="124" y2="108" style="stroke:var(--ink);stroke-width:1.5" marker-end="url(#arr-fa-ink)"/>
+
+    <!-- Tile 0 -->
+    <rect x="127" y="38" width="196" height="142" rx="8" style="fill:var(--panel);stroke:var(--violet);stroke-width:1.3"/>
+    <text x="225" y="55" text-anchor="middle" style="font-family:var(--mono);font-size:9.2px;font-weight:700;fill:var(--violet)">TILE 0 &middot; TOKENS 1&ndash;64</text>
+    <text x="225" y="69" text-anchor="middle" style="font-size:8.4px;fill:var(--muted)">Load K0, V0 into L1 SRAM</text>
+    <rect x="136" y="76" width="178" height="60" rx="5" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1"/>
+    <text x="225" y="92" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--ink)">S0 = q &middot; K0<tspan baseline-shift="super" font-size="6.2px">T</tspan> &rarr; max m = 2.0</text>
+    <text x="225" y="109" text-anchor="middle" style="font-family:var(--mono);font-size:8.5px;fill:var(--ink)">l = sum exp(S0 &minus; 2.0) = 5.0</text>
+    <text x="225" y="126" text-anchor="middle" style="font-family:var(--mono);font-size:8.5px;fill:var(--ink)">O = weighted blend of V0</text>
+    <rect x="136" y="143" width="178" height="27" rx="5" style="fill:var(--warn-soft);stroke:var(--warn);stroke-width:1"/>
+    <text x="225" y="160" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--warn)">Discard S0 &middot; keep (m, l, O)</text>
+
+    <!-- Arrow Tile 0 -> Tile 1 -->
+    <text x="336" y="98" text-anchor="middle" style="font-size:8.2px;font-weight:700;fill:var(--amber)">next</text>
+    <line x1="324" y1="108" x2="346" y2="108" style="stroke:var(--amber);stroke-width:1.6" marker-end="url(#arr-fa-a)"/>
+    <text x="336" y="121" text-anchor="middle" style="font-size:8.2px;fill:var(--muted)">tile</text>
+
+    <!-- Tile 1 (Online Softmax Rescale) -->
+    <rect x="349" y="38" width="310" height="142" rx="8" style="fill:var(--panel);stroke:var(--amber);stroke-width:1.4"/>
+    <text x="504" y="55" text-anchor="middle" style="font-family:var(--mono);font-size:9.2px;font-weight:700;fill:var(--amber)">TILE 1 &middot; TOKENS 65&ndash;128 (NEW MAX m = 4.0)</text>
+    <text x="504" y="69" text-anchor="middle" style="font-size:8.4px;fill:var(--muted)">Rescale saved (l, O) onto new max in Registers</text>
+    <rect x="359" y="76" width="290" height="60" rx="5" style="fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.1"/>
+    <text x="504" y="92" text-anchor="middle" style="font-family:var(--mono);font-size:8.7px;font-weight:700;fill:var(--amber)">&alpha; = exp(m_old &minus; m_new) = exp(2 &minus; 4) = 0.135</text>
+    <text x="504" y="109" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--ink)">l_new = &alpha; &middot; l_old + l_tile1</text>
+    <text x="504" y="126" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--ink)">O_new = (&alpha; &middot; l_old &middot; O_old + P1 &middot; V1) / l_new</text>
+    <rect x="359" y="143" width="290" height="27" rx="5" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+    <text x="504" y="160" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--good)">Discard S1 &middot; exact blend of tokens 1&ndash;128</text>
+
+    <!-- Arrow Tile 1 -> Final Slice -->
+    <text x="676" y="98" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;font-weight:700;fill:var(--good)">&hellip; all</text>
+    <line x1="660" y1="108" x2="692" y2="108" style="stroke:var(--good);stroke-width:1.7" marker-end="url(#arr-fa-g)"/>
+    <text x="676" y="121" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;fill:var(--muted)">K, V</text>
+
+    <!-- Final Head Output Slice -->
+    <rect x="695" y="38" width="205" height="142" rx="8" style="fill:var(--panel);stroke:var(--good);stroke-width:1.4"/>
+    <text x="797.5" y="55" text-anchor="middle" style="font-family:var(--mono);font-size:9.2px;font-weight:700;fill:var(--good)">FINAL SLICE O[HEAD 0]</text>
+    <text x="797.5" y="69" text-anchor="middle" style="font-size:8.4px;fill:var(--muted)">After final K, V tile finishes</text>
+    <rect x="705" y="78" width="185" height="58" rx="5" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.1"/>
+    <text x="797.5" y="97" text-anchor="middle" style="font-family:var(--mono);font-size:9.8px;font-weight:700;fill:var(--ink)">128 exact numbers</text>
+    <text x="797.5" y="114" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--good)">1 write: Registers &rarr; HBM</text>
+    <text x="797.5" y="129" text-anchor="middle" style="font-size:8.2px;fill:var(--muted)">0 score bytes cross HBM</text>
+    <text x="797.5" y="154" text-anchor="middle" style="font-size:8.6px;font-weight:700;fill:var(--ink)">Exact match to full N&times;N softmax</text>
+    <text x="797.5" y="169" text-anchor="middle" style="font-size:8.2px;fill:var(--muted)">only (m, l, O) held in Registers</text>
+
+    <!-- ==================== BAND 2: ASSEMBLY ACROSS ALL 132 SMs ==================== -->
+    <rect x="8" y="204" width="904" height="144" rx="12" style="fill:var(--panel-2);stroke:var(--violet);stroke-width:1.3"/>
+    <text x="22" y="222" style="font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:0.04em;fill:var(--violet)">2 &middot; ACROSS ALL 132 SMs: HOW SCATTERED HEADS &amp; CHUNKS ASSEMBLE THE 8,192-NUMBER VECTOR</text>
+
+    <!-- Left box: Parallel SMs -->
+    <rect x="18" y="232" width="506" height="106" rx="8" style="fill:var(--panel);stroke:var(--line);stroke-width:1.2"/>
+    <text x="271" y="248" text-anchor="middle" style="font-family:var(--mono);font-size:8.9px;font-weight:700;fill:var(--cyan)">PREFILL: EACH SM OWNS SEPARATE HEADS &amp; QUERY ROWS (ZERO LOCKS)</text>
+
+    <rect x="28" y="256" width="112" height="36" rx="5" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.2"/>
+    <text x="84" y="271" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--good)">SM 0 &rarr; Head 0</text>
+    <text x="84" y="285" text-anchor="middle" style="font-family:var(--mono);font-size:8px;fill:var(--muted)">dims 0..127</text>
+
+    <rect x="148" y="256" width="112" height="36" rx="5" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
+    <text x="204" y="271" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--cyan)">SM 1 &rarr; Head 1</text>
+    <text x="204" y="285" text-anchor="middle" style="font-family:var(--mono);font-size:8px;fill:var(--muted)">dims 128..255</text>
+
+    <rect x="268" y="256" width="104" height="36" rx="5" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1;stroke-dasharray:3 2"/>
+    <text x="320" y="271" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--muted)">&hellip; SM 2..62 &hellip;</text>
+    <text x="320" y="285" text-anchor="middle" style="font-family:var(--mono);font-size:8px;fill:var(--dim)">Heads 2..62</text>
+
+    <rect x="380" y="256" width="134" height="36" rx="5" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.2"/>
+    <text x="447" y="271" text-anchor="middle" style="font-family:var(--mono);font-size:8.6px;font-weight:700;fill:var(--violet)">SM 63 &rarr; Head 63</text>
+    <text x="447" y="285" text-anchor="middle" style="font-family:var(--mono);font-size:8px;fill:var(--muted)">dims 8,064..8,191</text>
+
+    <rect x="28" y="300" width="486" height="29" rx="5" style="fill:var(--amber-soft);stroke:var(--amber);stroke-width:1;stroke-dasharray:3 2"/>
+    <text x="271" y="318" text-anchor="middle" style="font-size:8.3px;font-weight:600;fill:var(--ink)">Decode (1 token): FlashDecoding splits long KV across SMs and merges partial (m, l, O) with the same &alpha; rescale</text>
+
+    <!-- Arrow -> Assembled Output Vector -->
+    <text x="548" y="275" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--good)">write 1&times;</text>
+    <line x1="526" y1="285" x2="568" y2="285" style="stroke:var(--good);stroke-width:1.8" marker-end="url(#arr-fa-g)"/>
+    <text x="548" y="298" text-anchor="middle" style="font-size:8px;fill:var(--muted)">each head</text>
+
+    <!-- Right box: Final 8,192-number vector O in HBM -->
+    <rect x="572" y="232" width="328" height="106" rx="8" style="fill:var(--panel);stroke:var(--good);stroke-width:1.4"/>
+    <text x="736" y="249" text-anchor="middle" style="font-family:var(--mono);font-size:9px;font-weight:700;fill:var(--good)">ASSEMBLED VECTOR O IN HBM (8,192 DIMS)</text>
+
+    <rect x="584" y="259" width="70" height="32" rx="4" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.2"/>
+    <text x="619" y="279" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--good)">H0 (128)</text>
+    <rect x="657" y="259" width="70" height="32" rx="4" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.2"/>
+    <text x="692" y="279" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--cyan)">H1 (128)</text>
+    <rect x="730" y="259" width="86" height="32" rx="4" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1;stroke-dasharray:3 2"/>
+    <text x="773" y="279" text-anchor="middle" style="font-family:var(--mono);font-size:8.2px;fill:var(--muted)">&hellip; H2..H62 &hellip;</text>
+    <rect x="819" y="259" width="69" height="32" rx="4" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.2"/>
+    <text x="853.5" y="279" text-anchor="middle" style="font-family:var(--mono);font-size:8.4px;font-weight:700;fill:var(--violet)">H63 (128)</text>
+
+    <text x="736" y="310" text-anchor="middle" style="font-family:var(--mono);font-size:8.9px;font-weight:700;fill:var(--ink)">64 heads &times; 128 = 8,192 numbers (16 KB BF16)</text>
+    <text x="736" y="326" text-anchor="middle" style="font-size:8.6px;font-weight:700;fill:var(--good)">Feeds W_O &rarr; Residual + &rarr; FFN inside this layer</text>
+  </svg>
+  <ol class="fl-steps">
+    <li><span class="fl-badge">Online Softmax</span><strong>Combining Discarded Score Tiles Inside One SM:</strong> Because softmax divides every token&rsquo;s score by the total sum across all earlier tokens, each SM keeps three compact running values in Registers per Query row: current maximum score <code>m</code> (<code>1</code> number), current denominator <code>l</code> (<code>1</code> number), and current weighted output vector <code>O</code> (<code>128</code> numbers). Whenever a later <code>K, V</code> tile produces a higher maximum <code>m_new</code>, multiplying the saved running totals by <code>&alpha; = exp(m_old &minus; m_new)</code> shifts every earlier discarded tile onto the new baseline in a single multiply, producing the exact softmax result across all tokens while keeping raw score tiles discarded in SRAM.</li>
+    <li class="fl-s2"><span class="fl-badge">Prefill Assembly</span><strong>Non-Overlapping Head Slices Across SMs:</strong> Each SM owns separate attention heads and Query token blocks, loops across all <code>K, V</code> tiles locally inside its own Registers, and writes its finished <code>128</code>-number head slice straight into its target offset in HBM. Concatenated side by side, all <code>64</code> head slices form the complete <code>8,192</code>-number attention output vector <code>O</code> ready for <code>W_O</code> and the FFN.</li>
+    <li class="fl-s3"><span class="fl-badge">Decode Split-K</span><strong>Merging Scattered KV Chunks During Decode (FlashDecoding):</strong> During single-token decode against a long KV cache (for example, <code>32K</code> tokens), one SM per head would underuse the chip. <strong>FlashDecoding</strong> splits the KV cache into chunks across multiple SMs, each SM computes one local <code>(m, l, O)</code> tuple, and a tiny final reduction step merges those partial tuples into the exact head vector using the identical <code>&alpha; = exp(m_i &minus; m_global)</code> rescaling factor.</li>
+  </ol>
 </div>
 
         <h3 id="kv-deep-dive" style="margin-top:22px;">How the KV Cache Is Created, Used, and Sized</h3>
@@ -4079,7 +4552,7 @@
     <text class="t-s" x="824" y="612" text-anchor="middle" style="font-size:10.2px;fill:var(--muted)">plus 70 GB weights</text>
   </svg>
   <div class="diagram-cap">
-    <span class="badge">Figure 4b</span>
+    <span class="badge">Figure 4c</span>
     <span>KV-cache anatomy: prefill writes all prompt rows once while decode computes one new token and reads all stored rows; Grouped-Query Attention shares 8 KV heads across 64 Query heads (8&times; reduction); six multiplications build from one 128-byte vector to 160 KB per token and 164 GB across 100 concurrent 10K-token sessions.</span>
   </div>
 </div>
@@ -5088,32 +5561,234 @@ syncThemeButton(document.getElementById("theme-toggle"), document.documentElemen
   const A = [" The", " capital", " of", " France", " is", " Paris", "."];
   const F = [[" And", 1628], [" Germany", 10057], ["?", 30]];
   const A2 = [" Berlin", "."];
-  const CHIP = { cpu: "CPU", pcie: "PCIe", hbm: "HBM", l2: "L2", sram: "SM SRAM", tc: "Tensor Cores" };
+  const CHIP = { cpu: "Host CPU", pcie: "PCIe Gen5", hbm: "HBM3", l2: "L2 SRAM", sram: "L1 + Registers", tc: "Tensor Cores" };
   const vis = (w) => w.replace(/ /g, "␣");
   const rows = (list, st, rd) => list.map((x) => ({ w: Array.isArray(x) ? x[0] : x, st: st, rd: !!rd }));
+  const CHAPTERS = [
+    { id: "setup", lab: "1. Startup", step: 0 },
+    { id: "tok", lab: "2. Tokenize", step: 1 },
+    { id: "emb", lab: "3. Embed", step: 3 },
+    { id: "tile", lab: "4. Tile Math", step: 4 },
+    { id: "flash", lab: "5. FlashAttn", step: 5 },
+    { id: "ffn", lab: "6. FFN & 80L", step: 6 },
+    { id: "out", lab: "7. Logits & PCIe", step: 8 },
+    { id: "dec", lab: "8. Decode Loop", step: 10 },
+    { id: "cache", lab: "9. Cache Hit", step: 12 }
+  ];
   const S = [
-    { t: "A request arrives", b: "A user asks a 70-billion-parameter model, stored in FP8 on one H100: <q>What is the capital of France?</q> We will follow the request through the hardware until the full answer has been written, and then see what happens when the user asks a follow-up.", tok: "text", on: [], p: [] },
-    { t: "Step 1 · Tokenize on the CPU", b: "The host CPU splits the text into tokens and replaces each with its integer ID in the model's vocabulary. From here on the GPU sees only numbers. (The IDs shown come from a Llama 3 tokenizer and are illustrative.)", tok: "ids", on: ["cpu"], p: [], run: ["cpu"], mv: "7 integers", ph: "p1" },
-    { t: "Step 2 · Send the IDs to the GPU", b: "The seven IDs cross the PCIe link into HBM, a few bytes in total. The model itself, all 70 GB, is already stored in HBM and stays on the GPU.", tok: "ids", on: ["cpu", "hbm"], p: ["in"], run: ["cpu", "pcie", "hbm"], mv: "A few bytes", ph: "p1" },
-    { t: "Step 3 · Look up each token's vector", b: "Prefill handles all seven tokens at once. Each ID selects one row of the embedding table: 8,192 numbers that represent that token. The rows travel up the bus, through L2, into the Streaming Multiprocessors (SMs). The KV cache for this request is still empty.", tok: "ids", kv: () => rows(P, "e"), kvn: "Empty: nothing has been computed yet", on: ["e", "l2", "sm", "sram"], p: ["up"], run: ["hbm", "l2", "sram"], mv: "7 × 16 KB of embeddings", ph: "pd" },
-    { t: "Step 4 · Attention in layer 1", b: "For every token, the Tensor Cores multiply its vector by three weight matrices to produce a <b>Query</b> (what this token is looking for), a <b>Key</b> (what it offers to others) and a <b>Value</b> (the information it passes on). The Keys and Values are written to the KV cache. Each token's Query is then compared with the Keys of itself and every <em>earlier</em> token, and the matching Values are blended into its vector.", tok: "ids", kv: () => rows(P, "w"), kvn: "Layer 1 of 80: Keys and Values being written", layer: "1", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "Layer 1 attention weights in; Keys and Values out", ph: "pd" },
-    { t: "Step 5 · Feed-forward in layer 1", b: "Each token's vector now goes through the layer's feed-forward block: two more large weight multiplications, done for each token on its own. Nothing from this block is kept; its output simply becomes the input to layer 2.", tok: "ids", kv: () => rows(P, "w"), kvn: "Layer 1 of 80: Keys and Values written", layer: "1", on: ["w", "l2", "sm", "sram", "tc"], p: ["up"], run: ["hbm", "l2", "sram", "tc"], mv: "Layer 1 feed-forward weights", ph: "pd" },
-    { t: "Steps 4 and 5 in layers 2 to 80", b: "Every layer has its own weights, so by the end of layer 80 the entire 70 GB has crossed the bus once. Because prefill processes all seven tokens together, that one trip is shared by all of them. Every layer also stores its own Keys and Values for every token.", tok: "ids", kv: () => rows(P, "s"), kvn: "7 tokens × 80 layers × (Key + Value) ≈ 1.1 MB in FP8", layer: "anim", on: ["w", "l2", "sm", "sram", "tc", "kv"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "All 70 GB of weights, once for all 7 tokens", ph: "pd" },
-    { t: "Steps 6 and 7 · Score the vocabulary and pick", b: "To predict what comes next, only the <em>last</em> token's final vector is needed. The output head turns it into a score for each of the 128,256 tokens in the vocabulary, and a sampler picks one. Here it picks <q>The</q>: chat models usually answer in a full sentence. (Probabilities are illustrative.)", tok: "cand", cand: [[" The", 41], [" Paris", 33], [" France", 6], [" It", 5]], kv: () => rows(P, "s"), kvn: "Prompt rows stay in HBM for the rest of the request", on: ["w", "sm", "sram", "tc"], p: ["up"], run: ["hbm", "sram", "tc"], mv: "About 1 GB of output-head weights", ph: "pd" },
-    { t: "Step 8 · Stream the first token", b: "The new token ID returns over PCIe to the CPU, which turns it back into text and streams it to the user. Prefill is complete: the time until this moment is the <em>time to first token</em>.", tok: "out", out: 1, kv: () => rows(P, "s"), kvn: "7 rows cached", on: ["sm", "sram", "cpu"], p: ["out"], run: ["sram", "pcie", "cpu"], mv: "A few bytes", ph: "pd" },
-    { t: "Decode, token 2 · step 3", b: "Now the model feeds its own output back in. <q>The</q> is a single new token: its ID selects one embedding row, which travels up to the SMs. From here on, every step processes just one token.", tok: "out", out: 1, kv: () => rows(P, "s").concat(rows([A[0]], "e")), kvn: "One new row to fill", on: ["e", "l2", "sm", "sram"], p: ["up"], run: ["hbm", "l2", "sram"], mv: "16 KB", ph: "d" },
-    { t: "Decode, token 2 · steps 4 and 5 in all 80 layers", b: "In each layer the Tensor Cores compute the new token's Query, Key and Value, and its Key and Value are appended as the eighth row. Its Query is compared with all eight Keys. The seven prompt rows are <b>read</b> straight from the KV cache: this is the cache doing its job inside a single request. Then comes the feed-forward block. All 70 GB of weights and all eight rows cross the bus to produce this one token.", tok: "out", out: 1, kv: () => rows(P, "s", true).concat(rows([A[0]], "w")), kvn: "Reading 7 cached rows, writing 1 new row, in every layer", layer: "anim", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "All 70 GB of weights + 8 KV rows, for 1 token", ph: "d" },
-    { t: "Decode, token 2 · steps 6 to 8", b: "The output head scores the vocabulary from this one token's final vector, the sampler picks <q>capital</q>, and it is streamed out. That is one full decode step: about 21 ms of waiting for HBM against about 0.14 ms of Tensor Core math.", tok: "cand", cand: [[" capital", 88], [" French", 4], [" city", 3], [" answer", 1]], out: 1, kv: () => rows(P, "s").concat(rows([A[0]], "s")), kvn: "8 rows cached", on: ["w", "sm", "sram", "tc", "cpu"], p: ["up", "out"], run: ["hbm", "sram", "tc", "pcie", "cpu"], mv: "1 GB of output-head weights in; a few bytes out", ph: "d" },
-    { t: "Tokens 3 to 7: the decode loop", b: "Every remaining token repeats the same cycle: embed one token, run all 80 layers while reading every cached row and adding one, score, pick, stream. Press the button to generate the rest of the answer and watch the cycle run.", tok: "out", loop: true, kv: "gen", kvn: "One row added per token", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], ph: "d" },
-    { t: "Call 2 · A follow-up arrives", b: "A minute later the user asks <q>And Germany?</q> The app sends the whole conversation again: the first question, the answer, and the new question, 17 tokens in all. The CPU tokenizes it, and the server finds that the first 14 tokens match a cached prefix exactly, token for token.", tok: "call2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "e")), kvn: "14 rows found in the cache · 3 rows missing", on: ["cpu", "kv"], p: ["in"], run: ["cpu", "pcie", "hbm"], mv: "17 token IDs" },
-    { t: "Call 2 · Prefill with a cache hit", b: "For the 14 cached tokens, steps 3, 4 and 5 are <b>skipped in all 80 layers</b>: no embedding lookup, no Query, Key and Value multiplications, no feed-forward. The stored Keys and Values are read from the cache. Only the 3 new tokens go through prefill, and those Queries attend to all 17 rows. Here that skips 14 of 17 tokens; with a 10,000-token system prompt it skips about 1.4 s of H100 work on every call.", tok: "call2", kv: () => rows(P, "c", true).concat(rows(A, "c", true), rows(F, "w")), kvn: "Read 14 cached rows · compute 3 new rows", layer: "anim", on: ["w", "kv", "l2", "sm", "sram", "tc"], p: ["up", "kv"], run: ["hbm", "l2", "sram", "tc"], mv: "Weights once for 3 tokens + 14 cached rows", ph: "p1" },
-    { t: "Call 2 · Decode as usual", b: "The model answers <q>Berlin.</q> Decode runs one token per trip as before, so output tokens keep the same cost. The cached Keys and Values match what prefill computed, up to tiny floating-point rounding differences from batching.", tok: "out2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "s"), rows(A2, "s")), kvn: "19 rows cached for the next turn", on: ["w", "kv", "l2", "sm", "sram", "tc", "cpu"], p: ["up", "kv", "out"], run: ["hbm", "l2", "sram", "tc", "pcie", "cpu"], mv: "All 70 GB of weights per output token", ph: "d" },
-    { t: "The takeaway", b: "Input is cheap because prefill shares each weight trip across many tokens, and cached input is cheaper still because it skips that work entirely. Output is expensive because every token makes the whole trip alone. <a href=\"#sec-4\">Section 4</a> turns this into the Roofline, <a href=\"#sec-6\">Section 6</a> into the price gap, and <a href=\"#caching\">prompt caching</a> into savings.", tok: "out2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "s"), rows(A2, "s")), kvn: "", on: [], p: [] },
+    {
+      ch: "setup", t: "Step 1 · Server Startup & Request Arrives",
+      b: "Before any user prompt arrives, the serving engine loads the <code>70 GB</code> FP8 model weights (<code>80</code> layers &times; <code>7</code> matrices) and <code>2.1 GB</code> embedding table once from local SSD over PCIe Gen5 into GPU HBM3, and loads the vocabulary dictionary (<code>tokenizer.json</code>, <code>~10 MB</code>, <code>128,256</code> entries) into Host CPU RAM. Now a user asks: <q>What is the capital of France?</q>",
+      tok: "text", on: ["disk", "ram", "w", "e"], p: ["startup"],
+      run: ["cpu", "pcie", "hbm"],
+      flow: "STARTUP LOAD: 70 GB weights + 2.1 GB embeddings · Local SSD → PCIe 5 → HBM3 (once)",
+      stat: "Startup (once) · ~1.1 s",
+      mv: "70 GB FP8 weights + 10 MB vocab", rt: "Local SSD → PCIe 5 (~64 GB/s) → HBM3 & Host RAM",
+      st: "Weights stay pinned in HBM3", phTxt: "One-time server boot",
+      cpu: "loaded serving engine", ram: "tokenizer.json in RAM", disk: "streaming 70 GB once",
+      l2a: "idle", l2b: "waiting for prompt", l1a: "empty", l1b: "256 KB SRAM ready",
+      tca: "idle (528 cores)", tcb: "waiting for first batch", rega: "empty", regb: "256 KB per SM ready"
+    },
+    {
+      ch: "tok", t: "Step 2 · Vocabulary Lookup on the Host CPU",
+      b: "The Host CPU reads <code>tokenizer.json</code> from Host CPU RAM, splits the prompt text into <code>7</code> subword pieces, and looks up each piece&rsquo;s fixed integer ID (<code>&ldquo;What&rdquo; &rarr; 3923</code>, <code>&ldquo; France&rdquo; &rarr; 9822</code>, <code>&ldquo;?&rdquo; &rarr; 30</code>). Raw text stays on the host server; the GPU operates solely on numeric IDs.",
+      tok: "ids", on: ["cpu", "ram"], p: ["host"],
+      run: ["cpu"], ph: "p1",
+      flow: "TOKENIZE: Prompt text → tokenizer.json (Host RAM) → 7 int32 token IDs",
+      stat: "0 GPU FLOPs · Host CPU",
+      mv: "7 strings → 7 int32 IDs", rt: "Host RAM (tokenizer.json) → Host CPU",
+      st: "Dictionary lookup in RAM (~0.05 ms)", phTxt: "Prefill · Host prep",
+      cpu: "\"What\"→3923 … \"?\"→30", ram: "lookup 128,256 entries", disk: "idle",
+      l2a: "idle", l2b: "waiting on PCIe", l1a: "empty", l1b: "waiting for IDs",
+      tca: "idle", tcb: "waiting for prompt", rega: "empty", regb: "waiting for prompt"
+    },
+    {
+      ch: "tok", t: "Step 3 · Send 7 Token IDs Across PCIe Gen5",
+      b: "The Host CPU sends those <code>7</code> <code>int32</code> token IDs (only <code>28 bytes</code> total) across the PCIe Gen5 motherboard bus (<code>~64 GB/s</code>) into GPU HBM3. Each integer acts as a row pointer into the embedding table; the <code>70 GB</code> model stays pinned on the GPU.",
+      tok: "ids", on: ["cpu", "e"], p: ["in"],
+      run: ["cpu", "pcie", "hbm"], ph: "p1",
+      flow: "PCIe TRANSFER: 7 int32 token IDs (28 bytes) · Host CPU → PCIe 5 (~64 GB/s) → HBM3",
+      stat: "28 bytes · ~0.01 ms",
+      mv: "7 int32 IDs (28 bytes total)", rt: "Host CPU → PCIe Gen5 (~64 GB/s) → HBM3",
+      st: "Row pointers arrive at Embedding Table", phTxt: "Prefill · Tiny PCIe hop",
+      cpu: "sending 28 B of IDs", ram: "tokenizer.json stays here", disk: "idle",
+      l2a: "idle", l2b: "ready to stage rows", l1a: "empty", l1b: "ready for embeddings",
+      tca: "idle", tcb: "0 FLOPs transfer", rega: "empty", regb: "ready"
+    },
+    {
+      ch: "emb", t: "Step 4 · Embedding Table Row Lookup (0 FLOPs)",
+      b: "Prefill processes all <code>7</code> prompt tokens together. Each token ID indexes directly into one row of the <code>128,256 &times; 8,192</code> embedding table in HBM3 (pure memory copy, <code>0</code> FLOPs), copying seven <code>8,192</code>-number vectors (<code>7 &times; 16 KB = 112 KB</code> in BF16) across the <code>3.35 TB/s</code> bus through shared L2 into SM L1 SRAM. The KV cache starts empty.",
+      tok: "ids", kv: () => rows(P, "e"), kvn: "Empty: 0 rows computed yet",
+      on: ["e", "l2", "sram"], p: ["up"],
+      run: ["hbm", "l2", "sram"], ph: "pd",
+      flow: "EMBEDDING LOOKUP: 7 rows × 8,192 decimals (112 KB) · HBM3 → L2 → SM L1 SRAM",
+      stat: "0 FLOPs · Memory copy",
+      mv: "7 × 16 KB token vectors (112 KB)", rt: "HBM3 Embeddings → 3.35 TB/s → L2 → L1 SRAM",
+      st: "0 FLOPs (direct row index copy)", phTxt: "Prefill · Enters Layer 1",
+      cpu: "waiting for output ID", ram: "idle", disk: "idle",
+      l2a: "staging 112 KB", l2b: "7 token vectors", l1a: "7 × 8,192 input vectors", l1b: "ready for Layer 1 Q, K, V",
+      tca: "0 FLOPs (row copy)", tcb: "warming up for Layer 1", rega: "0 partial sums", regb: "ready to accumulate"
+    },
+    {
+      ch: "tile", t: "Step 5 · Tiled Matrix Multiply: Layer 1 Q, K, V Projections",
+      b: "Layer 1 multiplies the token vectors by <code>W_Q</code>, <code>W_K</code>, and <code>W_V</code>. Because <code>W_Q</code> (<code>8,192 &times; 8,192</code>) is far larger than <code>256 KB</code> L1 SRAM, all <code>132</code> SMs split the output into non-overlapping <code>128 &times; 128</code> tiles (<code>16 KB</code> each). Each SM streams <code>64</code> tile pairs from HBM &rarr; L2 &rarr; L1, executes <code>4.19M</code> FLOPs per pair on its <code>4</code> Tensor Cores, accumulates running sums in its <code>256 KB</code> Registers (<code>64 KB</code> FP32 <code>acc += W_k &times; X_k</code>), and writes the finished tile once via L2 back to HBM.",
+      tok: "ids", kv: () => rows(P, "w"), kvn: "Layer 1 of 80: projecting Q, K, V tiles", layer: "1",
+      on: ["w", "l2", "sram", "tc", "reg", "outbuf"], p: ["up", "wb"],
+      run: ["hbm", "l2", "sram", "tc"], ph: "pd",
+      flow: "TILED MATMUL: 16 KB W_k & X_k tiles · HBM3 → L2 → L1 → 4 TCs → Registers (64 pairs → 1 write)",
+      stat: "4.19M FLOPs / tile pair",
+      mv: "16 KB FP8 weight & token tiles", rt: "HBM3 → 3.35 TB/s → L2 → L1 → TCs → Registers → HBM",
+      st: "64 pairs → 64 KB FP32 acc → 1 write", phTxt: "Prefill · Compute-bound",
+      cpu: "idle", ram: "idle", disk: "idle",
+      l2a: "shared tile reuse", l2b: "1 HBM read → 132 SMs", l1a: "Active: 16 KB W_k + 16 KB X_k", l1b: "Prefetch next 32 KB in flight",
+      tca: "4.19M FLOPs / pair (2×128³)", tcb: "268.4M FLOPs per output tile", rega: "acc += W_k × X_k (64 KB FP32)", regb: "zero partial sums leave SM"
+    },
+    {
+      ch: "flash", t: "Step 6 · FlashAttention (Online Softmax) & KV Cache Write",
+      b: "Each SM loads <code>64 &times; 128</code> tiles of Queries, Keys, and Values into L1 SRAM, computes local attention scores (<code>Q &middot; K<sup>T</sup></code>), updates only three compact values in Registers (<code>m</code> max, <code>l</code> sum, <code>O</code> output) using online softmax rescaling (<code>&alpha; = exp(m_old &minus; m_new)</code>), and <b>discards raw score tiles inside SRAM</b>. Only the compact <code>8,192</code>-number attention output vector <code>O</code> (plus the <code>7</code> new <code>K, V</code> rows for the KV cache) is written back to HBM, followed by <code>W_O</code> and Residual <code>+</code>.",
+      tok: "ids", kv: () => rows(P, "w"), kvn: "Layer 1 of 80: 7 new (K, V) rows written to HBM", layer: "1",
+      on: ["kv", "outbuf", "l2", "sram", "tc", "reg"], p: ["up", "wb"],
+      run: ["hbm", "l2", "sram", "tc"], ph: "pd",
+      flow: "FLASHATTENTION: 64×128 Q,K,V tiles in L1 · scores discarded in SRAM · write O + 7 KV rows",
+      stat: "0 score bytes to HBM",
+      mv: "64×128 Q,K,V tiles in; O + 7 KV out", rt: "HBM3 ↔ L2 ↔ L1 SRAM (scores stay & discard in SRAM)",
+      st: "Registers hold (m, l, O) · α rescale", phTxt: "Prefill · Fused kernel",
+      cpu: "idle", ram: "idle", disk: "idle",
+      l2a: "staging Q, K, V", l2b: "caching O + KV writes", l1a: "64×128 Q, K, V tiles in SRAM", l1b: "S = Q·Kᵀ discarded right here",
+      tca: "Fused Matmul→Softmax→Matmul", tcb: "exact attention, 0 score writes", rega: "(m, l, O) · α = exp(m_old−m_new)", regb: "writes 128-dim head slice once"
+    },
+    {
+      ch: "ffn", t: "Step 7 · SwiGLU Feed-Forward Block (82% of Layer Weights)",
+      b: "After Residual <code>+</code>, each token vector enters Layer 1&rsquo;s SwiGLU feed-forward block (<code>W_gate</code>, <code>W_up</code>, <code>W_down</code>: <code>704.6M</code> weights, <code>82%</code> of the layer). Using the same <code>16 KB</code> tile pipeline and Register accumulation, the vector expands from <code>8,192</code> to <code>28,672</code> dimensions and projects back to <code>8,192</code>. Its compact output vector stays warm in shared L2 cache to enter Layer 2.",
+      tok: "ids", kv: () => rows(P, "w"), kvn: "Layer 1 complete: KV saved; output vector enters Layer 2", layer: "1",
+      on: ["w", "l2", "sram", "tc", "reg"], p: ["up", "wb"],
+      run: ["hbm", "l2", "sram", "tc"], ph: "pd",
+      flow: "SWIGLU FFN: W_gate, W_up, W_down tiles (704.6M weights) · 8,192 → 28,672 → 8,192",
+      stat: "82% of layer weights",
+      mv: "704.6M FFN weights (16 KB tiles)", rt: "HBM3 → 3.35 TB/s → L2 → L1 → TCs → warm in L2",
+      st: "8,192 → 28,672 → 8,192 + Residual", phTxt: "Prefill · Compute-bound",
+      cpu: "idle", ram: "idle", disk: "idle",
+      l2a: "warm output vector", l2b: "handed straight to Layer 2", l1a: "16 KB FFN weight & token tiles", l1b: "double-buffered prefetch",
+      tca: "W_gate · W_up · W_down tiles", tcb: "528 Tensor Cores saturated", rega: "acc += W_k × X_k (FP32)", regb: "output ready for Layer 2"
+    },
+    {
+      ch: "ffn", t: "Step 8 · Climb Layers 2 Through 80 (70 GB Shared Across All 7 Tokens)",
+      b: "Each of the <code>80</code> layers holds its own unique set of <code>7</code> weight matrices (<code>0.856B</code> parameters per layer). By Layer 80, the full <code>70 GB</code> of FP8 weights has crossed the <code>3.35 TB/s</code> bus <b>once</b>, shared across all <code>7</code> prompt tokens together, while every layer appends its own <code>7</code> Keys and Values to HBM (<code>~1.1 MB</code> total in FP8).",
+      tok: "ids", kv: () => rows(P, "s"), kvn: "7 tokens × 80 layers × (K + V) ≈ 1.1 MB stored in HBM", layer: "anim",
+      on: ["w", "kv", "l2", "sram", "tc", "reg"], p: ["up", "wb"],
+      run: ["hbm", "l2", "sram", "tc"], ph: "pd",
+      flow: "LAYERS 1 → 80: Stream all 70 GB of unique weights ONCE for all 7 prompt tokens",
+      stat: "1 weight trip · ~1.1 MB KV",
+      mv: "All 70 GB weights (1 shared trip)", rt: "HBM3 → 3.35 TB/s → L2 → 132 SMs → KV Cache",
+      st: "80 unique layers × 7 matrices", phTxt: "Prefill · Compute-bound",
+      cpu: "waiting on TTFT", ram: "idle", disk: "idle",
+      l2a: "layer-to-layer relay", l2b: "cross-SM weight reuse", l1a: "streaming 16 KB tiles × 80L", l1b: "7 tokens reuse every tile",
+      tca: "Matrix × Matrix (high reuse)", tcb: "all 132 SMs busy", rega: "running tile sums + (m,l,O)", regb: "7 KV rows appended/layer"
+    },
+    {
+      ch: "out", t: "Step 9 · Output Head Logits & Sampling (128,256 Vocabulary Scores)",
+      b: "Only the <em>last</em> token&rsquo;s Layer 80 vector (<code>8,192</code> numbers) is needed to predict what comes next. The Tensor Cores multiply it by the Output Head matrix (<code>128,256 &times; 8,192</code>, <code>~1 GB</code> in FP8) to score every token in the vocabulary, apply softmax, and sample the top candidate: <code>&ldquo;The&rdquo;</code> (<code>ID 791</code>, illustrative <code>41%</code>).",
+      tok: "cand", cand: [[" The", 41], [" Paris", 33], [" France", 6], [" It", 5]],
+      kv: () => rows(P, "s"), kvn: "7 prompt KV rows stay pinned in HBM",
+      on: ["outbuf", "l2", "sram", "tc", "reg"], p: ["up"],
+      run: ["hbm", "l2", "sram", "tc"], ph: "pd",
+      flow: "OUTPUT HEAD: Last vector (8,192) × 128,256 vocab rows → logits → sample ID 791 (\"The\")",
+      stat: "~1 GB weights · 128,256 scores",
+      mv: "~1 GB Output Head matrix", rt: "HBM3 Output Head → L2 → SM SRAM & TCs",
+      st: "128,256 logits → softmax → ID 791", phTxt: "Prefill · Sampling",
+      cpu: "ready to receive ID", ram: "tokenizer.json ready", disk: "idle",
+      l2a: "staging output head", l2b: "128,256 rows", l1a: "final 16 KB vector + head tiles", l1b: "softmax over 128,256 scores",
+      tca: "8,192 → 128,256 projection", tcb: "produces vocab logits", rega: "picks winner: ID 791", regb: "4-byte int32 ready"
+    },
+    {
+      ch: "out", t: "Step 10 · Stream Token ID Over PCIe & Detokenize (TTFT Complete)",
+      b: "The GPU sends the single predicted <code>4</code>-byte <code>int32</code> ID (<code>791</code>) back over PCIe Gen5 to the Host CPU. The CPU looks up <code>791</code> in <code>tokenizer.json</code> in Host RAM to recover <code>&ldquo;The&rdquo;</code> and streams it to the user. Prefill is complete; elapsed time up to this word is <b>Time to First Token (TTFT)</b>.",
+      tok: "out", out: 1, kv: () => rows(P, "s"), kvn: "7 prompt KV rows ready for Decode",
+      on: ["outbuf", "cpu", "ram"], p: ["out"],
+      run: ["sram", "pcie", "cpu"], ph: "pd",
+      flow: "PCIe RETURN: 4-byte token ID (791) → Host CPU → tokenizer.json → \"The\" streamed to user",
+      stat: "4 bytes · TTFT reached",
+      mv: "1 int32 token ID (4 bytes)", rt: "GPU → PCIe Gen5 (~64 GB/s) → Host CPU + RAM",
+      st: "Detokenize ID 791 → \"The\"", phTxt: "TTFT complete → Decode next",
+      cpu: "791 → \"The\" streamed", ram: "reverse vocab lookup", disk: "idle",
+      l2a: "idle", l2b: "ready for Decode", l1a: "ready for token 2", l1b: "prefill finished",
+      tca: "prefill complete", tcb: "waiting for token 2", rega: "cleared", regb: "ready for decode"
+    },
+    {
+      ch: "dec", t: "Step 11 · Decode (Token 2): Full 70 GB HBM Trip for 1 Single Token",
+      b: "Now <code>&ldquo;The&rdquo;</code> feeds back in alone. Its single <code>16 KB</code> embedding vector climbs all <code>80</code> layers by itself: in every layer, the GPU streams all <code>70 GB</code> of weights AND reads all <code>7</code> stored KV rows across the <code>3.35 TB/s</code> bus, appends row <code>8</code>, runs FlashAttention (splitting long KV caches across SMs via FlashDecoding), executes the FFN, scores <code>128,256</code> logits, and emits <code>&ldquo;capital&rdquo;</code>. That single word takes <code>~21 ms</code> waiting on HBM versus <code>0.14 ms</code> of math (memory-bound).",
+      tok: "cand", cand: [[" capital", 88], [" French", 4], [" city", 3], [" answer", 1]], out: 1,
+      kv: () => rows(P, "s", true).concat(rows([A[0]], "w")), kvn: "Reading 7 cached rows + appending row 8 across all 80 layers", layer: "anim",
+      on: ["w", "kv", "outbuf", "l2", "sram", "tc", "reg", "cpu"], p: ["up", "wb", "out"],
+      run: ["hbm", "l2", "sram", "tc", "pcie", "cpu"], ph: "d",
+      flow: "DECODE (1 TOKEN): 70 GB weights + 7 KV rows read → append row 8 → stream \"capital\"",
+      stat: "~21 ms HBM vs 0.14 ms math",
+      mv: "All 70 GB weights + 8 KV rows", rt: "HBM3 (3.35 TB/s) → L2 → SMs → KV append → PCIe",
+      st: "Vector × Matrix (1 tok · <1% TC util)", phTxt: "Decode · Memory-bound",
+      cpu: "streams \"capital\"", ram: "detokenizes ID", disk: "idle",
+      l2a: "weight stream", l2b: "70 GB per word", l1a: "1 token × weight tiles", l1b: "KV rows read from HBM",
+      tca: "0.14 ms math / 21 ms wait", tcb: "Tensor Cores 99% idle", rega: "acc + FlashDecoding (m,l,O)", regb: "appends KV row #8"
+    },
+    {
+      ch: "dec", t: "Step 12 · Interactive Decode Loop (Tokens 3 to 7)",
+      b: "Every remaining output word repeats that exact <code>70 GB</code> HBM trip: embed one token, climb all <code>80</code> layers while reading every stored KV row and appending one new row, score <code>128,256</code> logits, and stream <code>4</code> bytes back over PCIe. Press <b>Generate token 3</b> below to step through the rest of the answer and watch HBM wait time outpace Tensor Core math.",
+      tok: "out", loop: true, kv: "gen", kvn: "One new (K, V) row appended per output token",
+      on: ["w", "kv", "l2", "sram", "tc", "reg"], p: ["up", "wb"], ph: "d",
+      flow: "DECODE LOOP: Press button below to stream 70 GB + KV per output word",
+      stat: "Memory-bound · 70 GB / word",
+      mv: "70 GB weights + growing KV / word", rt: "HBM3 → 3.35 TB/s → L2 → 132 SMs → HBM + PCIe",
+      st: "1 token per pass · 0 prior KV redone", phTxt: "Decode · Interactive loop",
+      cpu: "streaming words live", ram: "detokenizing each ID", disk: "idle",
+      l2a: "1 full weight pass", l2b: "per generated token", l1a: "1 token vector + tiles", l1b: "reads all stored KV rows",
+      tca: "0.14 ms math per word", tcb: "waiting on 3.35 TB/s bus", rega: "acc + online softmax", regb: "+1 KV row each word"
+    },
+    {
+      ch: "cache", t: "Step 13 · Call 2 Follow-Up: Prefix Cache Hit Skips 14 of 17 Tokens",
+      b: "One minute later, the user asks <q>And Germany?</q> and the app sends the <code>17</code>-token conversation history. The Host CPU tokenizes all <code>17</code> tokens and sends <code>68 bytes</code> of IDs over PCIe. The serving engine matches the first <code>14</code> tokens against live KV blocks already stored in HBM3: embedding, Q/K/V projections, and FFN math are <b>skipped in all 80 layers</b> for those <code>14</code> tokens. Only the <code>3</code> new tokens run prefill while attending to all <code>17</code> KV rows, then decode streams <q>Berlin.</q>",
+      tok: "call2", kv: () => rows(P, "c", true).concat(rows(A, "c", true), rows(F, "w")),
+      kvn: "14 cached KV rows reused directly · only 3 new rows computed", layer: "anim",
+      on: ["cpu", "ram", "w", "kv", "l2", "sram", "tc", "reg"], p: ["in", "up", "wb"],
+      run: ["cpu", "pcie", "hbm", "l2", "sram", "tc"], ph: "p1",
+      flow: "PREFIX CACHE HIT: 14 KV rows reused in HBM · compute prefill for only 3 new tokens",
+      stat: "82% prompt work skipped",
+      mv: "17 IDs (68 B) + 14 cached KV rows", rt: "CPU → PCIe → HBM3 KV Hit → L2 → 132 SMs (3 toks)",
+      st: "14 tokens skipped · 3 tokens tiled", phTxt: "Prefix Cache Hit (TTFT ↓)",
+      cpu: "17 IDs → match 14 prefix", ram: "tokenizer.json", disk: "idle",
+      l2a: "reads 14 cached KV", l2b: "stages 3 new tokens", l1a: "only 3 new Q vectors tiled", l1b: "attends across all 17 KV rows",
+      tca: "skips 14/17 prompt FLOPs", tcb: "saves ~1.4s on 10K prefix", rega: "online softmax over 17 KV", regb: "writes 3 new KV rows"
+    },
+    {
+      ch: "cache", t: "Step 14 · Everything Together: One Hardware Mental Model",
+      b: "Every serving metric follows directly from this data map: <b>Host RAM</b> holds the <code>10 MB</code> vocabulary, <b>PCIe Gen5</b> moves tiny <code>4</code>-byte IDs, <b>HBM3</b> (<code>3.35 TB/s</code>) stores the <code>70 GB</code> weights and per-user KV cache, <b>L2</b> (<code>50 MB</code>) stages <code>16 KB</code> tiles across all <code>132</code> SMs, <b>L1</b> (<code>256 KB</code>) feeds <code>4</code> Tensor Cores, and <b>Registers</b> (<code>256 KB</code>) accumulate tile sums and FlashAttention online softmax so raw scores stay inside SRAM. <a href=\"#sec-4\">Section 4</a> turns this into the Roofline, <a href=\"#sec-6\">Section 6</a> into unit economics, and <a href=\"#caching\">Prompt Caching</a> into cost savings.",
+      tok: "out2", kv: () => rows(P, "c").concat(rows(A, "c"), rows(F, "s"), rows(A2, "s")), kvn: "19 KV rows ready for turn 3",
+      on: ["cpu", "ram", "w", "e", "kv", "outbuf", "l2", "sram", "tc", "reg"], p: [],
+      flow: "FULL PIPELINE COMPLETE: Host RAM → PCIe 5 → HBM3 (3.35 TB/s) → L2 → L1 → TCs → Registers",
+      stat: "Prefill cheap · Decode HBM-bound",
+      mv: "Prefill: 1 trip / N toks · Decode: 1 trip / tok", rt: "CPU ↔ PCIe 5 ↔ HBM3 ↔ L2 ↔ L1 / TCs / Registers",
+      st: "Tiles + Online Softmax minimize HBM I/O", phTxt: "Ready for Roofline (§4)",
+      cpu: "tokenizes & streams text", ram: "128,256 vocab (~10 MB)", disk: "startup weights + cold KV",
+      l2a: "50 MB shared pool", l2b: "bridges HBM & 132 SMs", l1a: "256 KB active tiles", l1b: "FlashAttention scores here",
+      tca: "989 TFLOPS dense BF16", tcb: "528 cores across 132 SMs", rega: "64 KB FP32 acc + (m,l,O)", regb: "1 clean write per tile"
+    }
   ];
   const GEN = S.findIndex((s) => s.loop);
-  let i = 0, gen = 2, busy = false, layerTimer = null;
-  const dotsEl = $("wkDots");
-  S.forEach(() => dotsEl.appendChild(document.createElement("span")));
+  let i = 0, gen = 2, busy = false, layerTimer = null, playTimer = null;
+  const dotsEl = $("wkDots"), tabsEl = $("wkTabs");
+  CHAPTERS.forEach((c) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "walk-tab"; b.dataset.ch = c.id; b.textContent = c.lab;
+    b.addEventListener("click", () => { stopPlay(); if (busy) return; i = c.step; if (i === 0 || i === GEN) gen = 2; render(); });
+    tabsEl.appendChild(b);
+  });
+  S.forEach((_, idx) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-label", "Step " + (idx + 1));
+    b.addEventListener("click", () => { stopPlay(); if (busy) return; i = idx; if (i === 0 || i === GEN) gen = 2; render(); });
+    dotsEl.appendChild(b);
+  });
+  function stopPlay() {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; $("wkPlay").innerHTML = "Play &#9654;"; }
+  }
   function chips(list, ids) { return list.map(([w, id]) => `<span class="wk-tk"><span>${vis(w)}</span>${ids ? `<small>${id}</small>` : ""}</span>`).join(""); }
   function tokens(s) {
     const el = $("wkTok"); let h = "";
@@ -5141,18 +5816,22 @@ syncThemeButton(document.getElementById("theme-toggle"), document.documentElemen
     if (!s.layer) { el.hidden = true; return; }
     el.hidden = false;
     if (s.layer !== "anim") { el.innerHTML = "Layer <b>" + s.layer + "</b> of 80"; return; }
-    if (reduce) { el.innerHTML = "Layers <b>1–80</b>"; return; }
+    if (reduce) { el.innerHTML = "Layers <b>1&ndash;80</b>"; return; }
     let n = 1; el.innerHTML = 'Layer <b id="wkLn">1</b> of 80';
-    layerTimer = setInterval(() => { const l = $("wkLn"); if (!l) return clearInterval(layerTimer); n = n >= 80 ? 1 : n + 1; l.textContent = n; }, 40);
+    layerTimer = setInterval(() => { const l = $("wkLn"); if (!l) return clearInterval(layerTimer); n = n >= 80 ? 1 : n + 1; l.textContent = n; }, 45);
   }
+  const DOT_CLS = { startup: "c-st", host: "c-in", in: "c-in", up: "", wb: "c-wb", out: "c-out" };
   function dots(paths) {
     const g = $("wk-dots"); g.innerHTML = "";
     if (reduce) return;
     const ns = "http://www.w3.org/2000/svg";
-    paths.forEach((p) => [0, 0.4, 0.8].forEach((delay) => {
-      const c = document.createElementNS(ns, "circle"); c.setAttribute("r", "4"); c.setAttribute("class", "wk-dot" + (p === "kv" || p === "out" ? " kv" : ""));
-      const a = document.createElementNS(ns, "animateMotion"); a.setAttribute("dur", p === "up" ? "1s" : "1.4s"); a.setAttribute("repeatCount", "indefinite"); a.setAttribute("begin", delay + "s");
-      const m = document.createElementNS(ns, "mpath"); m.setAttribute("href", "#wkm-" + p); a.appendChild(m); c.appendChild(a); g.appendChild(c);
+    paths.forEach((p) => [0, -0.45, -0.9].forEach((delay) => {
+      const c = document.createElementNS(ns, "circle"); c.setAttribute("r", "4");
+      c.setAttribute("class", "wk-dot " + (DOT_CLS[p] || ""));
+      const a = document.createElementNS(ns, "animateMotion");
+      a.setAttribute("dur", p === "up" ? "1.1s" : "1.5s"); a.setAttribute("repeatCount", "indefinite"); a.setAttribute("begin", delay + "s");
+      const m = document.createElementNS(ns, "mpath"); m.setAttribute("href", "#wkm-" + p);
+      a.appendChild(m); c.appendChild(a); g.appendChild(c);
     }));
   }
   function hw(on, p) {
@@ -5166,41 +5845,61 @@ syncThemeButton(document.getElementById("theme-toggle"), document.documentElemen
     $("wkMemBar").style.width = "100%"; $("wkCmpBar").style.width = Math.max(0.6, (cmp / mem) * 100) + "%";
     $("wkBarsLab").textContent = n + " decode step" + (n === 1 ? "" : "s") + " so far";
     $("wkGen").textContent = gen >= A.length ? "Generate again ↺" : "Generate token " + (gen + 1) + " ↻";
-    $("wkPhase").textContent = gen >= A.length ? "Done. The model now emits an end-of-sequence token and stops; the full answer is “The capital of France is Paris.”" : "";
+    $("wkPhase").textContent = gen >= A.length ? "Done. The model emits an end-of-sequence token and stops; the full answer is “The capital of France is Paris.”" : "";
   }
   function render() {
     const s = S[i];
     hw(s.on, s.p); tokens(s); kv(s); layer(s);
+    $("wkSvgFlow").textContent = s.flow;
+    $("wkSvgStat").textContent = s.stat;
+    $("wkCpuSub").textContent = s.cpu; $("wkRamSub").textContent = s.ram; $("wkDiskSub").textContent = s.disk;
+    $("wkL2Sub1").textContent = s.l2a; $("wkL2Sub2").textContent = s.l2b;
+    $("wkL1Sub1").textContent = s.l1a; $("wkL1Sub2").textContent = s.l1b;
+    $("wkTcSub1").textContent = s.tca; $("wkTcSub2").textContent = s.tcb;
+    $("wkRegSub1").textContent = s.rega; $("wkRegSub2").textContent = s.regb;
+    $("wkMove").textContent = s.mv; $("wkRoute").textContent = s.rt;
+    $("wkState").textContent = s.st; $("wkPhaseTag").textContent = s.phTxt;
     $("wkTitle").textContent = s.t; $("wkBody").innerHTML = s.b;
     let m = "";
-    if (s.run) m += '<div><span class="wk-k">Runs on</span>' + s.run.map((c) => `<span class="ip-chip c-${c}">${CHIP[c]}</span>`).join("") + "</div>";
-    if (s.mv) m += `<div><span class="wk-k">Moves</span><span class="ip-mv">${s.mv}</span></div>`;
-    if (s.ph) m += "<div>" + (s.ph === "p1" ? '<span class="ip-ph ph-p">prefill</span>' : s.ph === "d" ? '<span class="ip-ph ph-d">decode</span>' : '<span class="ip-ph ph-p">prefill</span><span class="ip-ph ph-d">every decode step</span>') + "</div>";
+    if (s.run) m += '<div><span class="wk-k">Active hardware</span>' + s.run.map((c) => `<span class="ip-chip c-${c}">${CHIP[c]}</span>`).join("") + "</div>";
     $("wkMeta").innerHTML = m;
     $("wkLoop").hidden = !s.loop; if (s.loop) bars();
-    $("wkCount").textContent = i + 1 + " / " + S.length;
+    $("wkCount").textContent = "Step " + (i + 1) + " / " + S.length;
     $("wkPrev").disabled = i === 0;
     $("wkNext").textContent = i === S.length - 1 ? "Start over ↺" : "Next →";
     [...dotsEl.children].forEach((d, k) => d.classList.toggle("on", k === i));
+    [...tabsEl.children].forEach((b) => b.classList.toggle("on", b.dataset.ch === s.ch));
   }
   const PH = [
-    ["Step 3 · embed the new token", ["e", "l2", "sm", "sram"], ["up"]],
-    ["Steps 4–5 · 80 layers: read every cached row, add one", ["w", "kv", "l2", "sm", "sram", "tc"], ["up", "kv"]],
-    ["Steps 6–7 · score the vocabulary and pick", ["w", "sm", "sram", "tc"], ["up"]],
-    ["Step 8 · stream it to the user", ["sm", "sram", "cpu"], ["out"]],
+    ["Embed new token (0 FLOPs lookup)", ["e", "l2", "sram"], ["up"]],
+    ["80 layers: stream 70 GB tiles + read KV + append 1 row", ["w", "kv", "l2", "sram", "tc", "reg"], ["up", "wb"]],
+    ["Output head: score 128,256 vocab entries & sample ID", ["outbuf", "l2", "sram", "tc", "reg"], ["up"]],
+    ["Stream 4-byte ID over PCIe → Host CPU detokenizes", ["outbuf", "cpu", "ram"], ["out"]],
   ];
   $("wkGen").addEventListener("click", () => {
+    stopPlay();
     if (busy) return;
     if (gen >= A.length) { gen = 2; render(); return; }
     busy = true; let k = 0;
     const tick = () => {
-      if (k < PH.length) { const [cap, on, p] = PH[k]; $("wkPhase").textContent = "Token " + (gen + 1) + " · " + cap; hw(on, p); k++; setTimeout(tick, reduce ? 0 : 520); return; }
+      if (k < PH.length) { const [cap, on, p] = PH[k]; $("wkPhase").textContent = "Token " + (gen + 1) + " · " + cap; hw(on, p); k++; setTimeout(tick, reduce ? 0 : 540); return; }
       gen++; busy = false; const s = S[GEN]; hw(s.on, s.p); tokens(s); kv(s); bars();
     };
     tick();
   });
-  $("wkNext").addEventListener("click", () => { if (busy) return; i = i === S.length - 1 ? 0 : i + 1; if (i === 0 || i === GEN) gen = 2; render(); });
-  $("wkPrev").addEventListener("click", () => { if (busy || i === 0) return; i--; render(); });
+  $("wkPlay").addEventListener("click", () => {
+    if (playTimer) { stopPlay(); return; }
+    if (i === S.length - 1) { i = 0; gen = 2; render(); }
+    $("wkPlay").innerHTML = "Pause &#9208;";
+    playTimer = setInterval(() => {
+      if (busy) return;
+      if (i >= S.length - 1) { stopPlay(); return; }
+      i++; if (i === GEN) gen = 2; render();
+      if (i === GEN || i === S.length - 1) stopPlay();
+    }, 3400);
+  });
+  $("wkNext").addEventListener("click", () => { stopPlay(); if (busy) return; i = i === S.length - 1 ? 0 : i + 1; if (i === 0 || i === GEN) gen = 2; render(); });
+  $("wkPrev").addEventListener("click", () => { stopPlay(); if (busy || i === 0) return; i--; render(); });
   root.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") $("wkNext").click(); if (e.key === "ArrowLeft") $("wkPrev").click(); });
   render();
 })();
