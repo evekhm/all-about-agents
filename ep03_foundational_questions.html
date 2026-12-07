@@ -1,6 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("aaa-theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PJLS85V2"></script>
   <script>
@@ -18,7 +28,8 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://evekhm.github.io/all-about-agents/ep03_foundational_questions.html">
 <style>
-  :root {
+  :root,
+  html[data-theme="light"] {
     --bg: #f6f8fb;
     --panel: #ffffff;
     --panel-2: #f1f5f9;
@@ -34,21 +45,19 @@
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #09131c;
-      --panel: #0e1c2a;
-      --panel-2: #132536;
-      --ink: #ecf3fb;
-      --muted: #b5c9de;
-      --dim: #7f9ab5;
-      --line: #21405c;
-      --line-2: #183149;
-      --accent: #5fd4ff;
-      --accent-ink: #06202e;
-      --accent-hover: #8be0ff;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    }
+  html[data-theme="dark"] {
+    --bg: #09131c;
+    --panel: #0e1c2a;
+    --panel-2: #132536;
+    --ink: #ecf3fb;
+    --muted: #b5c9de;
+    --dim: #7f9ab5;
+    --line: #21405c;
+    --line-2: #183149;
+    --accent: #5fd4ff;
+    --accent-ink: #06202e;
+    --accent-hover: #8be0ff;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -71,8 +80,26 @@
     padding: 28px 0 0;
     font-family: var(--mono);
     font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
   }
   .crumb a { text-decoration: none; font-weight: 600; }
+  .theme-btn {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .masthead { padding: 28px 0 32px; }
   .ep-num { margin: 0 0 8px; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); }
@@ -153,6 +180,7 @@
   <div class="wrap">
     <nav class="crumb" aria-label="Breadcrumb">
       <a href="index.html">← All About Agents</a>
+      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-icon">◑</span><span class="theme-label"> Switch to Dark Mode</span></button>
     </nav>
 
     <header class="masthead">
@@ -283,5 +311,39 @@
       <span><a href="index.html">All About Agents</a> · <a id="repo-link" href="https://github.com/evekhm/all-about-agents">Source on GitHub</a></span>
     </footer>
   </div>
+<script>
+(function () {
+  var btn = document.getElementById("theme-toggle");
+  function resolveTheme() {
+    var t = null;
+    try { t = localStorage.getItem("aaa-theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") {
+      t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    return t;
+  }
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    if (!btn) return;
+    var toDark = theme === "light";
+    btn.querySelector(".theme-icon").textContent = toDark ? "◑" : "◐";
+    btn.querySelector(".theme-label").textContent = toDark ? " Switch to Dark Mode" : " Switch to Light Mode";
+    btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var current = document.documentElement.getAttribute("data-theme") || "light";
+      var next = current === "light" ? "dark" : "light";
+      try { localStorage.setItem("aaa-theme", next); } catch (e) {}
+      applyTheme(next);
+    });
+  }
+  applyTheme(document.documentElement.getAttribute("data-theme") || resolveTheme());
+  window.addEventListener("pageshow", function () { applyTheme(resolveTheme()); });
+  window.addEventListener("storage", function (e) {
+    if (e.key === "aaa-theme") applyTheme(resolveTheme());
+  });
+})();
+</script>
 </body>
 </html>

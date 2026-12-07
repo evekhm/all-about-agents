@@ -590,7 +590,7 @@
 
           <rect class="node-blue" x="32" y="54" width="768" height="106" rx="8"/>
           <circle cx="54" cy="80" r="13" fill="var(--prussian)"/>
-          <text class="t-mono" x="54" y="84" text-anchor="middle" style="fill:#fff;font-weight:700">1</text>
+          <text class="t-mono" x="54" y="84" text-anchor="middle" style="fill:var(--panel);font-weight:700">1</text>
           <text class="t-title" x="75" y="84">Per-User Credential Propagation (useClientOAuth / OBO / STS)</text>
           <text class="t-sub" x="48" y="106">Every BigQuery API call is stateless HTTP. The tool passes the caller's own Google OAuth token</text>
           <text class="t-mono" x="48" y="124" style="fill:var(--prussian)">bigquery.Client(project="app-prod", credentials=Credentials(token=user_obo_token))</text>
@@ -598,7 +598,7 @@
 
           <rect class="node-good" x="32" y="178" width="768" height="162" rx="8"/>
           <circle cx="54" cy="204" r="13" fill="var(--good)"/>
-          <text class="t-mono" x="54" y="208" text-anchor="middle" style="fill:#fff;font-weight:700">2</text>
+          <text class="t-mono" x="54" y="208" text-anchor="middle" style="fill:var(--panel);font-weight:700">2</text>
           <text class="t-title" x="75" y="208">BigQuery Row-Level Security (CREATE ROW ACCESS POLICY)</text>
           <text class="t-mono" x="48" y="230" style="fill:var(--good)">GRANT TO ("domain:corp.com") FILTER USING (customer_email = SESSION_USER())</text>
           <text class="t-sub" x="48" y="250">• ONE policy covers 100,000+ users dynamically (hard limit: 100 policies/table; never 1 policy per user!)</text>
@@ -609,7 +609,7 @@
 
           <rect class="node-teal" x="32" y="358" width="768" height="166" rx="8"/>
           <circle cx="54" cy="384" r="13" fill="var(--teal)"/>
-          <text class="t-mono" x="54" y="388" text-anchor="middle" style="fill:#fff;font-weight:700">3</text>
+          <text class="t-mono" x="54" y="388" text-anchor="middle" style="fill:var(--panel);font-weight:700">3</text>
           <text class="t-title" x="75" y="388">BigQuery Column-Level Security (Dataplex Policy Tags + Masking)</text>
           <text class="t-sub" x="48" y="408">Attach Dataplex taxonomy tags (PII.SSN, Financial.CardNumber) to columns. One table, 3 experiences:</text>
           <rect class="node-card" x="48" y="420" width="736" height="28" rx="4"/>
@@ -647,7 +647,7 @@
 
           <rect class="node-violet" x="32" y="54" width="768" height="106" rx="8"/>
           <circle cx="54" cy="80" r="13" fill="var(--violet)"/>
-          <text class="t-mono" x="54" y="84" text-anchor="middle" style="fill:#fff;font-weight:700">1</text>
+          <text class="t-mono" x="54" y="84" text-anchor="middle" style="fill:var(--panel);font-weight:700">1</text>
           <text class="t-title" x="75" y="84">Why SESSION_USER Fails on Cloud SQL &amp; How Identity Arrives</text>
           <text class="t-sub" x="48" y="106">Cloud SQL uses stateful TCP pools (max_connections ~ 100–1,000) signed in as ONE shared IAM role</text>
           <text class="t-mono" x="48" y="124" style="fill:var(--violet)">SESSION_USER is ALWAYS "toolbox-sa@app-prod.iam" (never alice@corp.com!)</text>
@@ -655,7 +655,7 @@
 
           <rect class="node-good" x="32" y="178" width="768" height="162" rx="8"/>
           <circle cx="54" cy="204" r="13" fill="var(--good)"/>
-          <text class="t-mono" x="54" y="208" text-anchor="middle" style="fill:#fff;font-weight:700">2</text>
+          <text class="t-mono" x="54" y="208" text-anchor="middle" style="fill:var(--panel);font-weight:700">2</text>
           <text class="t-title" x="75" y="208">Cloud SQL / AlloyDB Row-Level Security (SET LOCAL + FORCE RLS / Secure Views)</text>
           <text class="t-mono" x="48" y="230" style="fill:var(--good)">SELECT set_config('app.current_user_id', $1, true); -- is_local=true (SET LOCAL)</text>
           <text class="t-sub" x="48" y="250">• Must use is_local=true (SET LOCAL): automatically wipes on COMMIT/ROLLBACK before connection returns to pool!</text>
@@ -666,7 +666,7 @@
 
           <rect class="node-teal" x="32" y="358" width="768" height="166" rx="8"/>
           <circle cx="54" cy="384" r="13" fill="var(--teal)"/>
-          <text class="t-mono" x="54" y="388" text-anchor="middle" style="fill:#fff;font-weight:700">3</text>
+          <text class="t-mono" x="54" y="388" text-anchor="middle" style="fill:var(--panel);font-weight:700">3</text>
           <text class="t-title" x="75" y="388">Cloud SQL / AlloyDB Column-Level Security (4 Layers)</text>
           <rect class="node-card" x="48" y="400" width="736" height="27" rx="4"/>
           <text class="t-mono" x="58" y="418">1. Column Grants: REVOKE SELECT ON orders; GRANT SELECT (order_id, status, total) TO role;</text>

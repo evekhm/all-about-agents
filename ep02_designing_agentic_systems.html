@@ -954,7 +954,94 @@
         <b>Update note · December 1, 2026.</b> Clarified how a crashed worker's case is recovered (<a href="#q6"><em>Question 6</em></a> and <a href="#tbl-4"><em>Table 4</em></a>). When a worker crashes, the queue can redeliver its event while the 120-second lease is still live; the Guard treats that redelivery as a duplicate and acks it, so the case would wait forever once the lease expires. The sweeper that re-enqueues <code>PARKED</code> rows now also re-enqueues rows whose lease expired before a terminal exit, so another worker reclaims the case with a new fencing token.
       </div>
       <div class="diagram-frame" id="fig-hero-banner" style="margin-bottom:20px;">
-        <img src="ref/ep02-hero-banner.png" alt="From a black-box agent sequence to the 4-block hybrid architecture" style="width:100%;height:auto;display:block;border-radius:8px;">
+        <svg viewBox="0 0 1200 492" role="img" aria-label="From a black-box agent sequence to the 4-block hybrid architecture: Boundary, Control Plane, Workflow with Quarantined LLM, Privileged LLM, and plain-code Verify and Act, and Safeguards">
+          <defs>
+            <marker id="hb-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" style="fill:var(--ink)"/></marker>
+            <marker id="hb-good" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" style="fill:var(--good)"/></marker>
+            <marker id="hb-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9 5 L 0 8.8 z" style="fill:var(--cyan)"/></marker>
+          </defs>
+
+          <!-- Left panel: Whiteboard Sketch -->
+          <rect x="12" y="12" width="356" height="468" rx="16" style="fill:var(--panel);stroke:var(--line);stroke-width:2"/>
+          <text class="t-zone" x="34" y="44" style="font-size:13px">WHITEBOARD SKETCH</text>
+          <text class="t-b" x="34" y="74" style="font-size:21px">Black-Box Agent Sequence</text>
+
+          <rect class="b-ext" x="48" y="98" width="284" height="54" rx="10"/>
+          <text class="t-b t-c" x="190" y="131">External Event</text>
+          <line class="flow" x1="190" y1="152" x2="190" y2="171" marker-end="url(#hb-ink)"/>
+
+          <rect class="b-model" x="48" y="175" width="284" height="54" rx="10"/>
+          <text class="t-b t-c" x="190" y="208">Agent 1 · Detect</text>
+          <line class="flow" x1="190" y1="229" x2="190" y2="248" marker-end="url(#hb-ink)"/>
+
+          <rect class="b-model" x="48" y="252" width="284" height="54" rx="10"/>
+          <text class="t-b t-c" x="190" y="285">Agent 2 · Suggest fix</text>
+          <line class="flow" x1="190" y1="306" x2="190" y2="325" marker-end="url(#hb-ink)"/>
+
+          <rect class="b-model" x="48" y="329" width="284" height="54" rx="10"/>
+          <text class="t-b t-c" x="190" y="362">Agent 3 · Open PR</text>
+          <line class="flow" x1="190" y1="383" x2="190" y2="402" marker-end="url(#hb-ink)"/>
+
+          <rect class="b-ext" x="48" y="406" width="284" height="54" rx="10"/>
+          <text class="t-b t-c" x="190" y="439">External System</text>
+
+          <!-- Center bridge -->
+          <rect class="node-cyan" x="380" y="198" width="120" height="58" rx="10"/>
+          <text class="t-m-c t-c" x="440" y="222" style="font-size:12.5px">4 BLOCKS</text>
+          <text class="t-b t-c" x="440" y="244" style="font-size:13.5px">11 QUESTIONS</text>
+          <line x1="384" y1="278" x2="494" y2="278" style="fill:none;stroke:var(--cyan);stroke-width:3.6" marker-end="url(#hb-cyan)"/>
+
+          <!-- Right panel: 4-Block Hybrid Architecture -->
+          <rect x="512" y="12" width="676" height="468" rx="16" style="fill:var(--panel);stroke:var(--good);stroke-width:2.2"/>
+          <text class="t-m-g" x="538" y="44" style="font-size:13px;letter-spacing:0.08em">4-BLOCK HYBRID ARCHITECTURE</text>
+          <text class="t-b" x="538" y="74" style="font-size:21px">Deterministic Shell Around Scoped Models</text>
+
+          <!-- Block 1: Boundary -->
+          <rect class="b-code" x="538" y="92" width="624" height="58" rx="10"/>
+          <text class="t-m-g" x="556" y="114" style="font-size:12.5px">1 · BOUNDARY</text>
+          <text class="t-b" x="556" y="137" style="font-size:15.5px">Pointer Triggers → Stateless Receiver → Durable Queue</text>
+
+          <!-- Block 2: Control Plane -->
+          <rect class="b-code" x="538" y="160" width="624" height="58" rx="10"/>
+          <text class="t-m-g" x="556" y="182" style="font-size:12.5px">2 · CONTROL PLANE</text>
+          <text class="t-b" x="556" y="205" style="font-size:15.5px">Guard: Dedupe Locks, Storm Breaker, Kill Switch, Lease &amp; Fence</text>
+
+          <!-- Block 3: Workflow -->
+          <rect x="538" y="228" width="624" height="154" rx="10" style="fill:var(--panel-2);stroke:var(--violet);stroke-width:1.9"/>
+          <text class="t-m-v" x="556" y="250" style="font-size:12.5px;letter-spacing:0.04em">3 · WORKFLOW · TYPED HANDOFFS · NO SHARED CHAT HISTORY</text>
+
+          <rect class="b-model" x="556" y="264" width="176" height="82" rx="9"/>
+          <text class="t-b t-c" x="644" y="290" style="font-size:15.5px">Quarantined</text>
+          <text class="t-s t-c" x="644" y="312" style="font-size:13px">1 call · 0 tools</text>
+          <text class="t-m-v t-c" x="644" y="333" style="font-size:12px">LLM #1</text>
+
+          <line class="flow" x1="732" y1="305" x2="758" y2="305" marker-end="url(#hb-ink)"/>
+
+          <rect class="b-model" x="762" y="264" width="176" height="82" rx="9"/>
+          <text class="t-b t-c" x="850" y="290" style="font-size:15.5px">Privileged</text>
+          <text class="t-s t-c" x="850" y="312" style="font-size:13px">Bounded tool loop</text>
+          <text class="t-m-v t-c" x="850" y="333" style="font-size:12px">LLM #2</text>
+
+          <line class="flow-g" x1="938" y1="305" x2="964" y2="305" marker-end="url(#hb-good)"/>
+
+          <rect class="b-code" x="968" y="264" width="176" height="82" rx="9"/>
+          <text class="t-b t-c" x="1056" y="290" style="font-size:15.5px">Verify &amp; Act</text>
+          <text class="t-s t-c" x="1056" y="312" style="font-size:13px">Re-check &amp; fence</text>
+          <text class="t-m-g t-c" x="1056" y="333" style="font-size:12px">PLAIN CODE</text>
+
+          <text class="t-s t-c" x="850" y="368" style="font-size:13px">Code-owned state, bounded retries, &amp; post-approval memory</text>
+
+          <!-- Block 4: Safeguards -->
+          <rect x="538" y="392" width="305" height="74" rx="10" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.8;stroke-dasharray:6 4"/>
+          <text class="t-m-c" x="554" y="414" style="font-size:12px">4 · SAFEGUARDS · ISOLATION</text>
+          <text class="t-b" x="554" y="436" style="font-size:15px">Zero-Net, Zero-Cred Sandboxes</text>
+          <text class="t-s" x="554" y="456" style="font-size:13px">Untrusted tools &amp; verification isolated</text>
+
+          <rect class="b-store" x="857" y="392" width="305" height="74" rx="10"/>
+          <text x="873" y="414" style="font-family:var(--mono);font-size:12px;font-weight:700;fill:var(--amber)">4 · SAFEGUARDS · GOVERNANCE</text>
+          <text class="t-b" x="873" y="436" style="font-size:15px">Human Gate + Audit &amp; Evals</text>
+          <text class="t-s" x="873" y="456" style="font-size:13px">Narrow keys, traces &amp; replay rollout</text>
+        </svg>
         <div class="fig-caption"><span>Overview — Moving from an initial black-box agent sequence to the 4-block hybrid architecture.</span></div>
       </div>
       <div class="post-prose">
@@ -1443,7 +1530,7 @@
 
           <!-- Outer Worker Harness Container -->
           <rect x="10" y="10" width="1180" height="492" rx="14" style="fill:var(--panel-2);stroke:var(--cyan);stroke-width:2;stroke-dasharray:8 5"/>
-          <text class="t-m-b" x="28" y="34" style="font-size:12.5px;letter-spacing:.05em">INSIDE THE WORKER HARNESS · TYPED SCHEMA HANDOFFS · NO SHARED CONVERSATION HISTORY</text>
+          <text class="t-m-c" x="28" y="32" style="font-size:11.2px;letter-spacing:.03em">INSIDE THE WORKER HARNESS · TYPED SCHEMA HANDOFFS · NO SHARED CONVERSATION HISTORY</text>
 
           <!-- Privileged LLM bounded tool loop (self-loop on top-left of Privileged LLM) -->
           <path d="M584 96 V66 H644 V90" style="fill:none;stroke:var(--violet);stroke-width:1.9" marker-end="url(#wfz-vio)"/>
@@ -2464,6 +2551,17 @@ function syncThemeButton(btn, theme) {
   btn.setAttribute("aria-label", toDark ? "Switch to dark mode" : "Switch to light mode");
 }
 syncThemeButton(document.getElementById("theme-toggle"), document.documentElement.getAttribute("data-theme") || "light");
+function syncFromStorage() {
+  var t = null;
+  try { t = localStorage.getItem("aaa-theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+  syncThemeButton(document.getElementById("theme-toggle"), t);
+}
+window.addEventListener("pageshow", syncFromStorage);
+window.addEventListener("storage", function(e) { if (e.key === "aaa-theme") syncFromStorage(); });
 </script>
 </body>
 </html>
