@@ -502,6 +502,117 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
         <p>Every authentication boundary in this reference relies on asymmetric (public-key) cryptography—both for TLS/mTLS key exchange and for digital signatures on SPIFFE X.509 certificates, OIDC <code>Token_in</code>, exchanged <code>Token_obo</code>, Cloud KMS context JWTs, and <code>ID-JAG</code> assertions. Long-lived customer payloads traveling over classical TLS key exchange face passive <strong>"store now, decrypt later" (SNDL)</strong> traffic harvesting, while certificate authorities and token issuers face long-term pressure from advances in human and agentic cryptanalysis alongside future cryptographically relevant quantum computers (CRQCs). Symmetric ciphers such as AES-256 retain strong security margins with standard key lengths; asymmetric key exchange and digital signatures carry the primary migration priority.</p>
         <p>Isolating TLS termination, mTLS validation, and JWT verification inside managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> provides <strong>cryptographic agility</strong>: upgrading algorithms happens through configuration, proxy image rollouts, and JWKS or KMS key rotation while keeping agent application code unchanged. Under <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's shared-responsibility PQC model</a>, Google Cloud targets PQC migration across in-scope infrastructure and services by 2029, while customers own application clients, IdPs, Envoy configurations, and third-party tool connectors.</p>
       </div>
+      <div class="diagram-frame" id="fig-pqc-wire">
+        <svg viewBox="0 0 920 556" role="img" aria-label="Post-Quantum Crypto-Agility on the Agent Wire: Public-Key Exposure and Out-of-Process Upgrades on Google Cloud">
+          <defs>
+            <marker id="arr-pqc-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--ink)"/></marker>
+            <marker id="arr-pqc-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--good)"/></marker>
+          </defs>
+
+          <rect class="zone-box" x="14" y="14" width="892" height="528" rx="12"/>
+          <text class="t-zone" x="32" y="39" style="font-size:11.5px">POST-QUANTUM CRYPTO-AGILITY ON THE AGENT WIRE · PUBLIC-KEY EXPOSURE &amp; OUT-OF-PROCESS UPGRADES</text>
+
+          <rect x="28" y="58" width="128" height="126" rx="8" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.8"/>
+          <text class="t-title" x="39" y="82" style="fill:var(--cyan);font-size:14px">1. User</text>
+          <text class="t-sub" x="39" y="99" style="font-size:11.2px">Browser / Client</text>
+          <rect class="node-card" x="37" y="110" width="110" height="64" rx="5"/>
+          <text class="t-mono" x="45" y="128" style="fill:var(--good);font-size:10.4px">TLS 1.3 Client</text>
+          <text class="t-mono" x="45" y="145" style="fill:var(--muted);font-size:9.6px">X25519MLKEM768</text>
+          <text class="t-sub" x="45" y="162" style="font-size:11px">OIDC Token_in</text>
+
+          <path class="edge-line" d="M156 121 H182" marker-end="url(#arr-pqc-ink)"/>
+          <text class="t-mono" x="169" y="111" text-anchor="middle" style="font-size:9.5px;fill:var(--muted)">TLS</text>
+
+          <rect x="185" y="58" width="162" height="126" rx="8" style="fill:var(--panel-2);stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4"/>
+          <text class="t-title" x="196" y="82" style="font-size:14px">Ingress Gate</text>
+          <text class="t-sub" x="196" y="99" style="font-size:11.2px">Cloud LB · Envoy</text>
+          <rect class="node-card" x="194" y="110" width="144" height="64" rx="5"/>
+          <text class="t-mono" x="202" y="128" style="fill:var(--good);font-size:10.4px">Hybrid PQ TLS 1.3</text>
+          <text class="t-sub" x="202" y="145" style="font-size:11px">Terminates TLS &amp; JWKS</text>
+          <text class="t-sub" x="202" y="162" style="font-size:11px">BoringSSL engine</text>
+
+          <path class="edge-line" d="M347 121 H371" marker-end="url(#arr-pqc-ink)"/>
+
+          <rect class="node-violet" x="374" y="58" width="138" height="126" rx="8"/>
+          <text class="t-title" x="385" y="82" style="fill:var(--violet);font-size:14px">2. AI Agent</text>
+          <text class="t-sub" x="385" y="99" style="font-size:11.2px">Python / ADK 2.x</text>
+          <rect class="node-card" x="383" y="110" width="120" height="64" rx="5"/>
+          <text class="t-sub" x="391" y="128" style="font-weight:700;fill:var(--ink);font-size:11px">Workflow logic only</text>
+          <text class="t-mono" x="391" y="145" style="fill:var(--good);font-size:9.8px">Zero TLS/JWT code</text>
+          <text class="t-sub" x="391" y="162" style="font-size:11px">Zero PQC rewrites</text>
+
+          <path class="edge-line" d="M512 121 H536" marker-end="url(#arr-pqc-ink)"/>
+
+          <rect x="539" y="58" width="194" height="126" rx="8" style="fill:var(--panel-2);stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4"/>
+          <text class="t-title" x="550" y="82" style="font-size:14px">Egress · KMS · IdP</text>
+          <text class="t-sub" x="550" y="99" style="font-size:11.2px">Envoy · Cloud KMS · Tink</text>
+          <rect class="node-card" x="548" y="110" width="176" height="64" rx="5"/>
+          <text class="t-mono" x="556" y="128" style="fill:var(--good);font-size:10.5px">SPIFFE mTLS + OBO</text>
+          <text class="t-mono" x="556" y="145" style="fill:var(--good);font-size:9.8px">ML-KEM · ML-DSA · SLH-DSA</text>
+          <text class="t-sub" x="556" y="162" style="font-size:11px">Config &amp; key rotation</text>
+
+          <path class="edge-line" d="M733 121 H757" marker-end="url(#arr-pqc-ink)"/>
+
+          <rect x="760" y="58" width="132" height="126" rx="8" style="fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.8"/>
+          <text class="t-title" x="771" y="82" style="fill:var(--amber);font-size:14px">3. Database</text>
+          <text class="t-sub" x="771" y="99" style="font-size:11px">Cloud SQL / BigQuery</text>
+          <rect class="node-card" x="769" y="110" width="114" height="64" rx="5"/>
+          <text class="t-mono" x="779" y="128" style="fill:var(--good);font-size:11.5px">AES-256</text>
+          <text class="t-sub" x="779" y="145" style="font-size:11px">Symmetric</text>
+          <text class="t-sub" x="779" y="162" style="font-size:11px">Strong margin</text>
+
+          <text class="t-zone" x="28" y="216" style="fill:var(--stop);font-size:11px">PUBLIC-KEY EXPOSURE ON THIS WIRE</text>
+          <text class="t-zone" x="462" y="216" style="fill:var(--good);font-size:11px">CRYPTO-AGILE CONTROLS ON GOOGLE CLOUD (TODAY)</text>
+
+          <rect class="node-bad" x="28" y="228" width="396" height="96" rx="8"/>
+          <text class="t-mono" x="42" y="249" style="fill:var(--stop);font-size:10.8px">TRANSIT · TLS &amp; mTLS KEY EXCHANGE</text>
+          <text class="t-title" x="42" y="270" style="font-size:14.5px">Store Now, Decrypt Later (SNDL)</text>
+          <text class="t-sub" x="42" y="291" style="font-size:12.2px">Classical ECDHE/RSA handshakes can be recorded today</text>
+          <text class="t-sub" x="42" y="309" style="font-size:12.2px">and decrypted later on long-lived customer records.</text>
+
+          <path d="M424 276 H456" style="stroke:var(--good);stroke-width:2.4;fill:none" marker-end="url(#arr-pqc-good)"/>
+
+          <rect class="node-good" x="462" y="228" width="430" height="96" rx="8"/>
+          <text class="t-mono" x="476" y="249" style="fill:var(--good);font-size:10.8px">NIST ML-KEM (FIPS 203) · LIVE IN TRANSIT</text>
+          <text class="t-title" x="476" y="270" style="font-size:14.5px">Hybrid Post-Quantum TLS 1.3 (X25519MLKEM768)</text>
+          <text class="t-sub" x="476" y="291" style="font-size:12.2px">Active on *.googleapis.com, Cloud Load Balancers &amp; Chrome;</text>
+          <text class="t-sub" x="476" y="309" style="font-size:12.2px">pairs classical ECDHE with ML-KEM without breaking clients.</text>
+
+          <rect class="node-bad" x="28" y="338" width="396" height="96" rx="8"/>
+          <text class="t-mono" x="42" y="359" style="fill:var(--stop);font-size:10.8px">SIGNATURES &amp; PKI · SVIDs, JWTs, OBO &amp; ID-JAG</text>
+          <text class="t-title" x="42" y="380" style="font-size:14.5px">Long-Term Signature &amp; PKI Exposure</text>
+          <text class="t-sub" x="42" y="401" style="font-size:12.2px">RSA and ECDSA keys face growing pressure from human</text>
+          <text class="t-sub" x="42" y="419" style="font-size:12.2px">or AI-assisted cryptanalysis and future quantum computers.</text>
+
+          <path d="M424 386 H456" style="stroke:var(--good);stroke-width:2.4;fill:none" marker-end="url(#arr-pqc-good)"/>
+
+          <rect class="node-good" x="462" y="338" width="430" height="96" rx="8"/>
+          <text class="t-mono" x="476" y="359" style="fill:var(--good);font-size:10.8px">NIST ML-DSA (FIPS 204) &amp; SLH-DSA (FIPS 205) · GA TODAY</text>
+          <text class="t-title" x="476" y="380" style="font-size:14.5px">Cloud KMS, BoringSSL &amp; Google Tink Agility</text>
+          <text class="t-sub" x="476" y="401" style="font-size:12.2px">ML-KEM, ML-DSA, SLH-DSA &amp; HPKE key import are GA today;</text>
+          <text class="t-sub" x="476" y="419" style="font-size:12.2px">out-of-process proxies turn upgrades into routine key rotations.</text>
+
+          <rect x="28" y="448" width="864" height="80" rx="8" style="fill:var(--panel-2);stroke:var(--good);stroke-width:1.5"/>
+          <text class="t-mono" x="42" y="468" style="fill:var(--good);font-size:10.5px">SHARED RESPONSIBILITY · GOOGLE CLOUD TARGETS 2029 ACROSS IN-SCOPE SERVICES · FOUR CUSTOMER STEPS:</text>
+
+          <rect class="node-card" x="42" y="478" width="201" height="40" rx="5"/>
+          <text class="t-sub" x="52" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">1. Map CBOM</text>
+          <text class="t-sub" x="52" y="511" style="font-size:11px">Asset Inventory &amp; KMS</text>
+
+          <rect class="node-card" x="253" y="478" width="201" height="40" rx="5"/>
+          <text class="t-sub" x="263" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">2. Enforce TLS 1.3</text>
+          <text class="t-sub" x="263" y="511" style="font-size:11px">Hybrid X25519MLKEM768</text>
+
+          <rect class="node-card" x="464" y="478" width="201" height="40" rx="5"/>
+          <text class="t-sub" x="474" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">3. Stay Crypto-Agile</text>
+          <text class="t-sub" x="474" y="511" style="font-size:11px">SDKs, Envoy, Tink &amp; HPKE</text>
+
+          <rect class="node-card" x="675" y="478" width="201" height="40" rx="5"/>
+          <text class="t-sub" x="685" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">4. Test Early</text>
+          <text class="t-sub" x="685" y="511" style="font-size:11px">PQ APIs &amp; load balancers</text>
+        </svg>
+        <div class="fig-caption"><span>Figure 2 — Public-key exposure and post-quantum crypto-agility on the agent wire.</span></div>
+      </div>
       <div class="tbl-wrap">
         <table>
           <thead>
