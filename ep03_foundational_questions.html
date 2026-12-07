@@ -229,7 +229,7 @@
           <p class="ep-q"><b>Question.</b> As context windows reach a million tokens, is retrieval still necessary? And how should the context of a multi-step system be selected, ordered, and maintained?</p>
           <p class="ep-summary"><b>Answer in brief.</b> Retrieval stays necessary: enterprise data outgrows any window and needs access filtering, every uncached token adds cost and latency, and accuracy drops as input grows. Context engineering then decides what the model reads:</p>
           <ul class="ep-points">
-            <li><b>Selection.</b> Hybrid search with reranking, SQL for totals, graphs for relationships, a cached prompt for small static corpora.</li>
+            <li><b>Selection.</b> Choose which external data enters the context: hybrid search with reranking, SQL for totals, graphs for relationships, or a cached prompt for small static corpora.</li>
             <li><b>Ordering.</b> Stable content first for the prompt cache, strongest evidence at the edges, the question last.</li>
             <li><b>Maintenance.</b> Clear used tool outputs, compact long histories, explore in sub-agents.</li>
             <li><b>Verification.</b> Grounding checks, declining on weak evidence, and evals that separate retrieval failures from generation failures.</li>

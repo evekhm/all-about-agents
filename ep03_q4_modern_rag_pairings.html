@@ -965,7 +965,7 @@
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <p>In this question, we look at how a model's context is assembled: how Retrieval-Augmented Generation works, how it grew from 2020 research into the multi-store systems teams run in 2026, and why million-token context windows changed where retrieval sits in the design. We start with a quick refresher on how RAG works and how it got here. Then we take up the central question: does retrieval remain necessary when a model can read a million tokens, and how should context be selected, ordered, and maintained? The rest of the article covers building retrieval and context management in production on Google Cloud and measuring whether they work.</p>
+        <p>In this question, we look at how a model's context is assembled: how Retrieval-Augmented Generation works, how it grew from 2020 research into modern production systems, and why million-token context windows changed where retrieval sits in the design. We start with a quick refresher on how RAG works and how it got here. Then we take up the central question: does retrieval remain necessary when a model can read a million tokens, and how should context be selected, ordered, and maintained? The rest of the article covers building retrieval and context management in production on Google Cloud and measuring whether they work.</p>
 
         <div class="the-question">
           <span class="tq-label">The question</span>
@@ -979,10 +979,10 @@
             <li><strong>Cost and prefill latency:</strong> every uncached input token adds cost and prefill latency on every call.</li>
             <li><strong>Context rot:</strong> model accuracy drops as input grows (<a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., TACL 2024</a>; <a href="#sec-3">Section 3</a>).</li>
           </ul>
-          <p><b>What &ldquo;context&rdquo; means here.</b> A language model is stateless: on each call it conditions only on its input, the context, which may contain system instructions, the user query, conversation history, tool outputs, and retrieved documents or records. The application that invokes the model assembles this input. In an agent, the orchestration layer (for example, an ADK agent) recomposes the context before every model call. Retrieval-Augmented Generation is one mechanism for populating it with passages drawn from external data.</p>
+          <p><b>What &ldquo;context&rdquo; means here.</b> A language model is stateless and reads only the input assembled before each call: instructions, the user query, conversation history, tool outputs, and retrieved records. The application or agent orchestrator rebuilds this context on every step, and RAG is one way to supply it from external sources.</p>
           <p>Context engineering is the discipline of deciding what that input contains at each step. It comprises four parts:</p>
           <ol>
-            <li><strong>Selection.</strong> It starts at ingestion: layout-aware parsing and short context notes added to each chunk keep each passage&rsquo;s meaning. At query time, hybrid keyword and vector search with reranking returns the few passages that answer the question, and access filters run inside the index. Some questions call for a database query instead. Questions about totals or current state (&ldquo;how many orders shipped late this quarter?&rdquo;) go to SQL, which counts rows and sums columns directly. Questions about relationships go to a graph. A small, stable corpus goes into the prompt in full and stays in the prompt cache (<a href="#sec-4">Sections 4</a> and <a href="#sec-5">5</a>).</li>
+            <li><strong>Selection.</strong> Chooses which external data enters the context for each question: passages from layout-parsed, annotated documents via access-filtered hybrid search and reranking, SQL results for totals and current state, graph results for relationships, or a small static corpus kept whole in the prompt cache (<a href="#sec-4">Sections 4</a> and <a href="#sec-5">5</a>).</li>
             <li><strong>Ordering.</strong> Places stable instructions and reference material first so the prompt cache can reuse them, puts the strongest evidence at the start or end of the context, and leaves the question last.</li>
             <li><strong>Maintenance.</strong> Keeps multi-step runs focused: tool outputs are cleared once used, long histories are compacted into summaries, and sub-agents explore in separate contexts and return short results.</li>
             <li><strong>Verification.</strong> Closes the loop in production: retrieved text is screened as untrusted input, a grounding check confirms that each claim is supported by the passages it cites, the system declines to answer when evidence is weak, and an evaluation set that separates retrieval failures from generation failures gates every change to the index, the prompt, or the model (<a href="#sec-6">Sections 6</a> to <a href="#sec-8">8</a>).</li>
@@ -990,18 +990,18 @@
         </div>
 
 <div class="diagram-frame" id="fig-brief">
-  <svg viewBox="0 0 920 630" role="img" aria-label="Visual map of the answer in brief: three constraints that keep retrieval necessary (corpus size and ACLs, cost and prefill latency, and context rot) leading into the four stages of context engineering (Selection, Ordering, Maintenance, and Verification)">
+  <svg viewBox="0 0 920 660" role="img" aria-label="Visual map of the answer in brief: three constraints that keep retrieval necessary (corpus size and ACLs, cost and prefill latency, and context rot) leading into the four stages of context engineering (Selection, Ordering, Maintenance, and Verification)">
     <defs>
       <marker id="arr-brief" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
         <path d="M 0 1 L 10 5 L 0 9 z" style="fill:var(--ink)"/>
       </marker>
     </defs>
 
-    <rect x="14" y="14" width="892" height="602" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
+    <rect x="14" y="14" width="892" height="632" rx="14" style="fill:var(--panel-2);stroke:var(--line);stroke-width:1.8"/>
 
     <!-- Band 1: Why Retrieval Stays Necessary -->
     <rect class="node-bad" x="32" y="30" width="856" height="124" rx="10"/>
-    <text class="t-m-r" x="50" y="54">WHY RETRIEVAL STAYS NECESSARY (EVEN WITH 1M+ TOKEN WINDOWS · §3)</text>
+    <text class="t-m-r" x="50" y="54">WHY RETRIEVAL STAYS NECESSARY (EVEN WITH 1M+ TOKEN WINDOWS)</text>
 
     <rect class="node-card" x="50" y="68" width="262" height="72" rx="8"/>
     <text class="t-b" x="181" y="92" text-anchor="middle" style="font-size:15px">Corpus size &amp; ACLs</text>
@@ -1022,13 +1022,13 @@
     <line x1="460" y1="154" x2="460" y2="180" class="flow" marker-end="url(#arr-brief)"/>
 
     <!-- Band 2: Four Stages of Context Engineering -->
-    <rect class="zone-box" x="32" y="184" width="856" height="416" rx="12"/>
+    <rect class="zone-box" x="32" y="184" width="856" height="446" rx="12"/>
     <text class="t-zone" x="50" y="208">CONTEXT ENGINEERING · FOUR STAGES THAT BUILD AND GUARD WHAT THE MODEL READS</text>
 
     <!-- 1. Selection -->
     <rect class="node-cyan" x="50" y="224" width="396" height="172" rx="10"/>
-    <text class="t-m-c" x="68" y="248">1 · SELECTION (§4–§5)</text>
-    <text class="t-b" x="68" y="269" style="font-size:15px">Gather only what answers the question</text>
+    <text class="t-m-c" x="68" y="248">1 · SELECTION</text>
+    <text class="t-b" x="68" y="269" style="font-size:15px">Choose which data enters the context</text>
 
     <rect class="node-card" x="66" y="280" width="364" height="30" rx="6"/>
     <text class="t-s" x="78" y="299" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Ingestion:</tspan> layout parsing + contextual prefaces</text>
@@ -1044,7 +1044,7 @@
 
     <!-- 2. Ordering -->
     <rect class="node-violet" x="474" y="224" width="396" height="172" rx="10"/>
-    <text class="t-m-v" x="492" y="248">2 · ORDERING (§3–§4)</text>
+    <text class="t-m-v" x="492" y="248">2 · ORDERING</text>
     <text class="t-b" x="492" y="269" style="font-size:15px">Lay out the prompt for cache &amp; attention</text>
 
     <!-- Mini Prompt Layout Diagram inside Ordering -->
@@ -1070,41 +1070,41 @@
     <text class="t-s" x="672" y="376" text-anchor="middle" style="font-size:12px">Cached prefix first · best evidence at edges · query last</text>
 
     <!-- Connector 2 -> 3 -->
-    <path d="M 672 396 L 672 406 L 248 406 L 248 413" class="flow" marker-end="url(#arr-brief)"/>
+    <path d="M 672 396 L 672 418 L 248 418 L 248 442" class="flow" marker-end="url(#arr-brief)"/>
 
     <!-- 3. Maintenance -->
-    <rect class="node-amber" x="50" y="416" width="396" height="168" rx="10"/>
-    <text class="t-m-c" x="68" y="440" style="fill:var(--amber)">3 · MAINTENANCE (§3 &amp; §6)</text>
-    <text class="t-b" x="68" y="461" style="font-size:15px">Keep multi-step runs focused</text>
+    <rect class="node-amber" x="50" y="446" width="396" height="168" rx="10"/>
+    <text class="t-m-c" x="68" y="470" style="fill:var(--amber)">3 · MAINTENANCE</text>
+    <text class="t-b" x="68" y="491" style="font-size:15px">Keep multi-step runs focused</text>
 
-    <rect class="node-card" x="66" y="472" width="364" height="30" rx="6"/>
-    <text class="t-s" x="78" y="491" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Clear:</tspan> drop raw tool outputs once used</text>
+    <rect class="node-card" x="66" y="502" width="364" height="30" rx="6"/>
+    <text class="t-s" x="78" y="521" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Clear:</tspan> drop raw tool outputs once used</text>
 
-    <rect class="node-card" x="66" y="508" width="364" height="30" rx="6"/>
-    <text class="t-s" x="78" y="527" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Compact:</tspan> summarize long conversation histories</text>
+    <rect class="node-card" x="66" y="538" width="364" height="30" rx="6"/>
+    <text class="t-s" x="78" y="557" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Compact:</tspan> summarize long conversation histories</text>
 
-    <rect class="node-card" x="66" y="544" width="364" height="30" rx="6"/>
-    <text class="t-s" x="78" y="563" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Isolate:</tspan> run sub-agents separately; return briefs</text>
+    <rect class="node-card" x="66" y="574" width="364" height="30" rx="6"/>
+    <text class="t-s" x="78" y="593" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Isolate:</tspan> run sub-agents separately; return briefs</text>
 
     <!-- Arrow 3 -> 4 -->
-    <line x1="446" y1="500" x2="470" y2="500" class="flow" marker-end="url(#arr-brief)"/>
+    <line x1="446" y1="530" x2="470" y2="530" class="flow" marker-end="url(#arr-brief)"/>
 
     <!-- 4. Verification -->
-    <rect class="node-good" x="474" y="416" width="396" height="168" rx="10"/>
-    <text class="t-m-g" x="492" y="440">4 · VERIFICATION (§6–§8)</text>
-    <text class="t-b" x="492" y="461" style="font-size:15px">Close the loop in production</text>
+    <rect class="node-good" x="474" y="446" width="396" height="168" rx="10"/>
+    <text class="t-m-g" x="492" y="470">4 · VERIFICATION</text>
+    <text class="t-b" x="492" y="491" style="font-size:15px">Close the loop in production</text>
 
-    <rect class="node-card" x="490" y="472" width="364" height="30" rx="6"/>
-    <text class="t-s" x="502" y="491" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Screen:</tspan> treat retrieved text as untrusted input</text>
+    <rect class="node-card" x="490" y="502" width="364" height="30" rx="6"/>
+    <text class="t-s" x="502" y="521" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Screen:</tspan> treat retrieved text as untrusted input</text>
 
-    <rect class="node-card" x="490" y="508" width="364" height="30" rx="6"/>
-    <text class="t-s" x="502" y="527" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Ground:</tspan> verify citations; decline if evidence is weak</text>
+    <rect class="node-card" x="490" y="538" width="364" height="30" rx="6"/>
+    <text class="t-s" x="502" y="557" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Ground:</tspan> verify citations; decline if evidence is weak</text>
 
-    <rect class="node-card" x="490" y="544" width="364" height="30" rx="6"/>
-    <text class="t-s" x="502" y="563" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Gate:</tspan> evals split retrieval vs. generation failures</text>
+    <rect class="node-card" x="490" y="574" width="364" height="30" rx="6"/>
+    <text class="t-s" x="502" y="593" style="font-size:12.8px;fill:var(--ink)"><tspan style="font-weight:700">Gate:</tspan> evals split retrieval vs. generation failures</text>
   </svg>
   <div class="fig-caption">
-    <span>Visual map — The answer in brief: three constraints keep retrieval necessary with million-token windows, and four context-engineering stages decide what the model reads and verifies at each step.</span>
+    <span>Figure 1 — The answer in brief: three constraints keep retrieval necessary with million-token windows, and four context-engineering stages decide what the model reads and verifies at each step.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--stop-soft);border-color:var(--stop)"></i> Constraints</span>
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Selection</span>
@@ -1171,7 +1171,7 @@
         <p>
           The term comes from <a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Lewis et al. (2020)</a> at Facebook AI Research, who paired a dense passage retriever with a sequence-to-sequence generator and improved factual accuracy on knowledge-intensive tasks. In the same year, Google's <a href="https://arxiv.org/abs/2002.08909" target="_blank" rel="noopener">REALM</a> trained the retriever and the language model together, and <a href="https://arxiv.org/abs/2004.04906" target="_blank" rel="noopener">Dense Passage Retrieval (DPR)</a> showed that learned embeddings could find answer passages more reliably than BM25 keyword search on open-domain questions.
         </p>
-        <p>Every RAG system has two halves (<em>Figure 1</em>):</p>
+        <p>Every RAG system has two halves (<em>Figure 2</em>):</p>
         <ul>
           <li><strong>Offline indexing</strong> runs whenever documents change. The pipeline loads files from the source systems, parses them into clean text with headings and tables preserved, splits the text into chunks, converts each chunk into an embedding vector, and stores the vectors in a search index together with the original text and metadata such as source, date, and who may read it.</li>
           <li><strong>Online serving</strong> runs on every question. The system embeds the question, retrieves the closest candidates from the index, reranks them, builds a prompt from the instructions, the best passages, and the question, and generates an answer that cites the passages it used.</li>
@@ -1232,7 +1232,7 @@
     <line x1="708" y1="365" x2="724" y2="365" class="flow" marker-end="url(#arr-ink)"/>
   </svg>
   <div class="fig-caption">
-    <span>Figure 1 — The two halves of every RAG system: offline indexing turns documents into a searchable index, and online serving retrieves, reranks, and grounds each answer in the retrieved passages.</span>
+    <span>Figure 2 — The two halves of every RAG system: offline indexing turns documents into a searchable index, and online serving retrieves, reranks, and grounds each answer in the retrieved passages.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--amber-soft);border-color:var(--amber)"></i> Offline indexing &amp; index</span>
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Online serving</span>
@@ -1279,7 +1279,7 @@ How many vacation days can I carry into next year?</pre>
           <p><b>Takeaway.</b> Every generation of RAG emerged to fix a production failure of the previous one—broken tables, missed exact terms, unverified claims, and multi-hop gaps. Later stages build on earlier ones, so a 2026 system combines structured ingestion, hybrid search, multi-store routing, and explicit context management.</p>
         </div>
         <p>
-          The <a href="https://arxiv.org/abs/2312.10997" target="_blank" rel="noopener">survey by Gao et al. (December 2023)</a> gave the field its most cited vocabulary: <em>Naive RAG</em>, <em>Advanced RAG</em>, and <em>Modular RAG</em>. Figure 2 folds Modular RAG into the later stages and adds the research origins before it. Each stage exists because the one before it failed in a specific way when it met real documents and real users.
+          The <a href="https://arxiv.org/abs/2312.10997" target="_blank" rel="noopener">survey by Gao et al. (December 2023)</a> gave the field its most cited vocabulary: <em>Naive RAG</em>, <em>Advanced RAG</em>, and <em>Modular RAG</em>. Figure 3 folds Modular RAG into the later stages and adds the research origins before it. Each stage exists because the one before it failed in a specific way when it met real documents and real users.
         </p>
         <ol>
           <li><strong>Research origins (2020–2021).</strong> Retrieval began as a technique for open-domain question answering, with retrievers and generators trained as neural models. Beyond REALM, RAG, and DPR, <a href="https://arxiv.org/abs/2007.01282" target="_blank" rel="noopener">Fusion-in-Decoder</a> showed that a generator could read many retrieved passages at once, and DeepMind's <a href="https://arxiv.org/abs/2112.04426" target="_blank" rel="noopener">RETRO</a> matched much larger language models on the Pile benchmark with 25 times fewer parameters by retrieving from a two-trillion-token database.</li>
@@ -1330,7 +1330,7 @@ How many vacation days can I carry into next year?</pre>
     <text class="t-s" x="220" y="568">Retrieval narrows, long context reads whole sections, caching pays for the stable prefix</text>
   </svg>
   <div class="fig-caption">
-    <span>Figure 2 — How RAG evolved, 2020–2026. Each stage fixed a failure of the one before it; later stages add to earlier ones, so a 2026 system uses all six.</span>
+    <span>Figure 3 — How RAG evolved, 2020–2026. Each stage fixed a failure of the one before it; later stages add to earlier ones, so a 2026 system uses all six.</span>
   </div>
 </div>
 
@@ -1436,7 +1436,7 @@ How many vacation days can I carry into next year?</pre>
           The most useful study for this decision comes from Google DeepMind. <a href="https://arxiv.org/abs/2407.16833" target="_blank" rel="noopener">Li et al. (July 2024)</a> compared RAG and long context on public benchmarks and found that, given enough budget, long context scored higher on average, while RAG cost far less. The authors' <strong>Self-Route</strong> method lets the model first try to answer from retrieved chunks and fall back to long context only when it judges the chunks insufficient; it kept performance comparable to long context at a much lower cost. DeepMind's <a href="https://arxiv.org/abs/2406.13121" target="_blank" rel="noopener">LOFT benchmark</a> (June 2024) added the limit: long-context models rivaled dedicated retrieval systems on retrieval tasks but struggled with compositional, SQL-like reasoning. Both studies used the Gemini 1.5 and GPT-4 generation, so the pattern carries forward and the exact numbers do not.
         </p>
         <p>
-          In practice, this becomes a routing decision made per question (<em>Figure 3</em>). Small static corpora go whole into a cached prompt, questions about totals and live state go to SQL, relationship questions go to a graph, and everything else goes through hybrid retrieval filtered by the caller's access. All paths end in the same place: a long-context synthesis step that reads complete sections and cites them. The first path has a research name, <a href="https://arxiv.org/abs/2412.15605" target="_blank" rel="noopener">cache-augmented generation</a> (December 2024): preload a small, stable knowledge base into the context, cache it, and answer without a retrieval step.
+          In practice, this becomes a routing decision made per question (<em>Figure 4</em>). Small static corpora go whole into a cached prompt, questions about totals and live state go to SQL, relationship questions go to a graph, and everything else goes through hybrid retrieval filtered by the caller's access. All paths end in the same place: a long-context synthesis step that reads complete sections and cites them. The first path has a research name, <a href="https://arxiv.org/abs/2412.15605" target="_blank" rel="noopener">cache-augmented generation</a> (December 2024): preload a small, stable knowledge base into the context, cache it, and answer without a retrieval step.
         </p>
 
 <div class="diagram-frame" id="fig-decision">
@@ -1486,7 +1486,7 @@ How many vacation days can I carry into next year?</pre>
     <text class="t-s" x="52" y="500">Cached instructions first, then retrieved sections, SQL rows, and graph paths, then the question</text>
   </svg>
   <div class="fig-caption">
-    <span>Figure 3 — Choosing per question: small static corpora go whole into a cached prompt, totals go to SQL, relationship questions go to a graph, and everything else goes through filtered hybrid retrieval. Every path ends in one long-context synthesis step that cites its sources.</span>
+    <span>Figure 4 — Choosing per question: small static corpora go whole into a cached prompt, totals go to SQL, relationship questions go to a graph, and everything else goes through filtered hybrid retrieval. Every path ends in one long-context synthesis step that cites its sources.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Hybrid search &amp; rerank</span>
       <span><i class="swatch-dot" style="background:var(--good-soft);border-color:var(--good)"></i> SQL &amp; tools</span>
@@ -1631,7 +1631,7 @@ How many vacation days can I carry into next year?</pre>
     <text class="t-s" x="52" y="531">If evidence is missing a referenced section, executes a targeted follow-up lookup; emits server-verified inline citations</text>
   </svg>
   <div class="fig-caption">
-    <span>Figure 4 — Modern 2026 context architecture: retrieval narrows millions of ACL-governed records down to the right coherent sections, combining hybrid search and reranking with parameterized SQL, graph hops, two-hop memory, and prefix-cached long context.</span>
+    <span>Figure 5 — Modern 2026 context architecture: retrieval narrows millions of ACL-governed records down to the right coherent sections, combining hybrid search and reranking with parameterized SQL, graph hops, two-hop memory, and prefix-cached long context.</span>
     <div class="legend-items">
       <span><i class="swatch-dot" style="background:var(--cyan-soft);border-color:var(--cyan)"></i> Hybrid search &amp; rerank</span>
       <span><i class="swatch-dot" style="background:var(--good-soft);border-color:var(--good)"></i> Deterministic router &amp; SQL</span>
@@ -1837,7 +1837,7 @@ How many vacation days can I carry into next year?</pre>
         </div>
 
         <p>
-          In practice, many enterprise architectures combine two rows from <em>Table 3</em> behind the runtime query and identity router in <em>Figure 4</em>: for example, using <strong>AlloyDB</strong> or <strong>BigQuery</strong> in place for structured operational records and row-secured joins while running <strong>Agent Search</strong> or <strong>RAG Engine</strong> over corporate document repositories.
+          In practice, many enterprise architectures combine two rows from <em>Table 3</em> behind the runtime query and identity router in <em>Figure 5</em>: for example, using <strong>AlloyDB</strong> or <strong>BigQuery</strong> in place for structured operational records and row-secured joins while running <strong>Agent Search</strong> or <strong>RAG Engine</strong> over corporate document repositories.
         </p>
 
 
@@ -1868,7 +1868,7 @@ How many vacation days can I carry into next year?</pre>
                 <tr><td><b>The right passage was never retrieved</b></td><td>Recall@k, context relevance</td><td>Parsing and chunking, hybrid search, query rewriting, access filters that are too strict</td></tr>
                 <tr><td><b>The right passage was retrieved but ranked low</b></td><td>nDCG, MRR</td><td>Reranker, fusion weights, parent-section hydration</td></tr>
                 <tr><td><b>The answer contradicts or exceeds the passages</b></td><td>Groundedness, faithfulness, check grounding score</td><td>Prompt structure, citation checks in code, routing low-support answers to review</td></tr>
-                <tr><td><b>The answer is correct but off the question</b></td><td>Answer relevance</td><td>Query understanding, routing to the right store (<em>Figure 3</em>)</td></tr>
+                <tr><td><b>The answer is correct but off the question</b></td><td>Answer relevance</td><td>Query understanding, routing to the right store (<em>Figure 4</em>)</td></tr>
                 <tr><td><b>The answer blends rules from different versions or jurisdictions</b></td><td>Groundedness per claim, share of answers citing conflicting versions</td><td>Date and jurisdiction pre-filters, deduplication, fewer and complete sections</td></tr>
                 <tr><td><b>The answer was right last month</b></td><td>Index freshness lag, share of superseded sources cited</td><td>Change data capture, delete handling, supersession markers</td></tr>
                 <tr><td><b>Recall drops after a model or embedding update</b></td><td>Golden-set recall before and after the change</td><td>Versioned indexes and a gated cutover (Day-2 operations below)</td></tr>
