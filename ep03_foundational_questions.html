@@ -135,25 +135,29 @@
   .btn.secondary { background: transparent; color: var(--accent); }
   .btn.secondary:hover { background: var(--panel-2); color: var(--accent-hover); }
 
-  .sub-list { display: flex; flex-direction: column; gap: 16px; }
+  .sub-list { display: flex; flex-direction: column; gap: 14px; }
   .sub-card {
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 14px;
-    padding: 24px 28px;
+    padding: 20px 24px;
     box-shadow: var(--shadow);
   }
-  .sub-card .ep-num { margin: 0 0 4px; font-size: 12px; }
-  .sub-card h2 { margin: 0 0 4px; font-size: 21px; line-height: 1.3; letter-spacing: -0.01em; }
+  .sub-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin: 0 0 6px;
+  }
+  .sub-card .ep-num { margin: 0; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .sub-card h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.3; letter-spacing: -0.015em; }
   .sub-card h2 a { color: var(--ink); text-decoration: none; }
   .sub-card h2 a:hover { color: var(--accent); }
-  .sub-card .ep-meta { margin: 0 0 10px; font-size: 12.5px; }
-  .sub-card .ep-summary { margin: 0 0 16px; font-size: 15.5px; line-height: 1.6; color: var(--muted); }
-  .sub-card .ep-q { margin: 0 0 10px; font-size: 15.5px; line-height: 1.55; font-style: italic; color: var(--ink); }
-  .sub-card .ep-q b, .sub-card .ep-summary b { font-style: normal; color: var(--ink); }
-  .sub-card .ep-summary { margin-bottom: 8px; }
-  .sub-card .ep-points { margin: 0 0 16px; padding-left: 20px; font-size: 15px; line-height: 1.55; color: var(--muted); }
-  .sub-card .ep-points li { margin: 0 0 4px; }
+  .sub-card .ep-meta { margin: 0; font-size: 12.5px; }
+  .sub-card .ep-q { margin: 0 0 8px; font-size: 15.5px; line-height: 1.5; font-style: italic; color: var(--ink); }
+  .sub-card .ep-summary { margin: 0 0 14px; font-size: 15px; line-height: 1.55; color: var(--muted); }
   .sub-card .actions { margin: 0; }
   .sub-card .btn { padding: 8px 14px; font-size: 14px; }
 
@@ -195,17 +199,13 @@
     <main>
       <div class="sub-list">
         <article class="sub-card">
-          <p class="ep-num">Question 01</p>
+          <div class="sub-head">
+            <p class="ep-num">Question 01</p>
+            <p class="ep-meta">about 25 minutes</p>
+          </div>
           <h2><a id="ep03-q1-link" href="ep03_q1_enterprise_llm_trust.html">Making an LLM Trustworthy for an Enterprise Customer</a></h2>
-          <p class="ep-meta">about 25 minutes</p>
-          <p class="ep-q"><b>Question.</b> “We can’t put a model in front of our customers or regulators if it’s a black box.” How far can anyone see into why a model gave an answer, and how do you design the system so the customer can still trust and audit it?</p>
-          <p class="ep-summary"><b>Answer in brief.</b> No one can prove why a model gave a specific answer, so trust comes from the system around it. “Black box” covers nine customer concerns (explainability, data governance, accountability, version stability, and five more); those concerns, regulation, and error cost decide which controls come first:</p>
-          <ul class="ep-points">
-            <li><b>Ground every claim in a source.</b> Customer data stays inside a perimeter, and every claim is checked against the customer document it cites.</li>
-            <li><b>Put rules and decisions in code.</b> Code checks quotes, rules, and thresholds; for high-stakes cases the model reads, code decides, and a qualified human owns every denial.</li>
-            <li><b>Route by risk and record every step.</b> Uncertain or high-impact cases go to a named reviewer on checkable evidence, and every decision can be replayed.</li>
-            <li><b>Gate every change.</b> An expert-built golden set, pinned model versions, and shadow-mode rollout behind a kill switch.</li>
-          </ul>
+          <p class="ep-q">“We can’t put a model in front of our customers or regulators if it’s a black box.” How far can anyone see into why a model gave an answer, and how do you design the system so the customer can still trust and audit it?</p>
+          <p class="ep-summary">Explains what happens inside a forward pass, why model reasoning stays opaque in production, and how eight surrounding system controls (from grounding and code-enforced decisions to audit trails and gated rollouts) map to customer concerns and regulations.</p>
           <div class="actions">
             <a class="btn" href="ep03_q1_enterprise_llm_trust.html">Read Question 01</a>
             <a class="btn secondary" href="ep03_q1_enterprise_llm_trust.pdf">Download PDF</a>
@@ -214,17 +214,13 @@
         </article>
 
         <article class="sub-card">
-          <p class="ep-num">Question 02</p>
+          <div class="sub-head">
+            <p class="ep-num">Question 02</p>
+            <p class="ep-meta">about 30 minutes</p>
+          </div>
           <h2><a id="ep03-q2-link" href="ep03_q2_model_spectrum_economics.html">Open-Weight vs. Proprietary Models Across the Full Model Spectrum</a></h2>
-          <p class="ep-meta">about 30 minutes</p>
-          <p class="ep-q"><b>Question.</b> Should a customer self-host an open-weight model or use a proprietary API, and does every task even need a large language model?</p>
-          <p class="ep-summary"><b>Answer in brief.</b> Narrow the options through three sequential gates:</p>
-          <ul class="ep-points">
-            <li><b>Hard constraints first.</b> Rule out illegal or physically impossible options (latency, data residency, frozen-weight audits, team skills) before any benchmark.</li>
-            <li><b>Serving physics and cost second.</b> Check that weights and KV cache fit in GPU memory, and whether traffic keeps dedicated GPUs busy enough to beat a pay-per-token API.</li>
-            <li><b>Empirical quality third.</b> Test on the customer’s own golden set and pick the lowest cost per resolved task.</li>
-          </ul>
-          <p class="ep-summary">Most production systems combine two or three model tiers behind a router.</p>
+          <p class="ep-q">Should a customer self-host an open-weight model or use a proprietary API, and does every task even need a large language model?</p>
+          <p class="ep-summary">Walks through the five-tier model spectrum from classical ML to frontier APIs, then applies three evaluation gates: hard regulatory and latency constraints, GPU serving math and utilization economics, and golden-set cost per resolved task.</p>
           <div class="actions">
             <a class="btn" href="ep03_q2_model_spectrum_economics.html">Read Question 02</a>
             <a class="btn secondary" href="ep03_q2_model_spectrum_economics.pdf">Download PDF</a>
@@ -232,16 +228,13 @@
         </article>
 
         <article class="sub-card">
-          <p class="ep-num">Question 03</p>
+          <div class="sub-head">
+            <p class="ep-num">Question 03</p>
+            <p class="ep-meta">about 15 minutes</p>
+          </div>
           <h2><a id="ep03-q3-link" href="ep03_q3_retail_demand_forecasting.html">Production Retail Demand Forecasting and Honest LLM Scoping</a></h2>
-          <p class="ep-meta">about 15 minutes</p>
-          <p class="ep-q"><b>Question.</b> “Can we use an LLM to forecast store-level demand for every product?”</p>
-          <p class="ep-summary"><b>Answer in brief.</b> Keep text LLMs off raw numerical time-series prediction:</p>
-          <ul class="ep-points">
-            <li><b>Uncensor demand history first.</b> Separate stockout zeros from true zero-demand days.</li>
-            <li><b>Forecast with specialized numerical models.</b> Gradient-boosted trees, time-series foundation models, and count models, each matched to a kind of SKU.</li>
-            <li><b>Scope LLMs to backtest-gated sidecars.</b> Feature extraction from text, human-approved shock alerts, and a copilot that explains forecasts to merchandisers.</li>
-          </ul>
+          <p class="ep-q">“Can we use an LLM to forecast store-level demand for every product?”</p>
+          <p class="ep-summary">Covers uncensoring stockout history, matching specialized numerical forecasting models to each product segment, and scoping language models to backtest-gated sidecar roles such as text feature extraction and merchandiser explanations.</p>
           <div class="actions">
             <a class="btn" href="ep03_q3_retail_demand_forecasting.html">Read Question 03</a>
             <a class="btn secondary" id="ep03-q3-colab-btn" href="https://colab.research.google.com/github/evekhm/all-about-agents/blob/main/ep03_q3_retail_demand_forecasting-lab/retail_demand_forecasting_lab.ipynb" target="_blank" rel="noopener">Open Colab Lab</a>
@@ -251,17 +244,13 @@
         </article>
 
         <article class="sub-card">
-          <p class="ep-num">Question 04</p>
+          <div class="sub-head">
+            <p class="ep-num">Question 04</p>
+            <p class="ep-meta">about 40 minutes</p>
+          </div>
           <h2><a id="ep03-q4-link" href="ep03_q4_modern_rag_pairings.html">Retrieval and Context Engineering in the Long-Context Era</a></h2>
-          <p class="ep-meta">about 40 minutes</p>
-          <p class="ep-q"><b>Question.</b> As context windows reach a million tokens, is retrieval still necessary? And how should the context of a multi-step system be selected, ordered, and maintained?</p>
-          <p class="ep-summary"><b>Answer in brief.</b> Retrieval stays necessary: enterprise data outgrows any window and needs access filtering, every uncached token adds cost and latency, and accuracy drops as input grows. Context engineering then decides what the model reads:</p>
-          <ul class="ep-points">
-            <li><b>Selection.</b> Choose which external data enters the context: hybrid search with reranking, SQL for totals, graphs for relationships, or a cached prompt for small static corpora.</li>
-            <li><b>Ordering.</b> Stable content first for the prompt cache, strongest evidence at the edges, the question last.</li>
-            <li><b>Maintenance.</b> Clear used tool outputs, compact long histories, explore in sub-agents.</li>
-            <li><b>Verification.</b> Grounding checks, declining on weak evidence, and evals that separate retrieval failures from generation failures.</li>
-          </ul>
+          <p class="ep-q">As context windows reach a million tokens, is retrieval still necessary? And how should the context of a multi-step system be selected, ordered, and maintained?</p>
+          <p class="ep-summary">Traces how RAG evolved into modern multi-store context engineering, explains why million-token windows still require retrieval, and walks through building, securing, and measuring retrieval pipelines on Google Cloud.</p>
           <div class="actions">
             <a class="btn" href="ep03_q4_modern_rag_pairings.html">Read Question 04</a>
             <a class="btn secondary" href="ep03_q4_modern_rag_pairings.pdf">Download PDF</a>
@@ -269,16 +258,13 @@
         </article>
 
         <article class="sub-card">
-          <p class="ep-num">Question 05</p>
+          <div class="sub-head">
+            <p class="ep-num">Question 05</p>
+            <p class="ep-meta">about 20 minutes</p>
+          </div>
           <h2><a id="ep03-q5-link" href="ep03_q5_domain_specific_agent.html">Building a Lean, Domain-Specific Agent</a></h2>
-          <p class="ep-meta">about 20 minutes</p>
-          <p class="ep-q"><b>Question.</b> How do you build a reliable agent over contracts or policies with custom terminology, rules that refer to other rules, and conflicting provisions, while keeping it to one lean agent?</p>
-          <p class="ep-summary"><b>Answer in brief.</b> Keep one LLM agent inside a deterministic workflow and move structure, terminology, and precedence into code:</p>
-          <ul class="ep-points">
-            <li><b>Compile contracts offline.</b> Intact sections, cross-reference links, and a glossary of defined terms.</li>
-            <li><b>Inject ground truth at runtime.</b> Defined terms and database facts go in before the model reasons, and every status requires a verbatim quote.</li>
-            <li><b>Resolve precedence in code and escalate edge cases.</b> Hierarchy overrides run in code; equal-tier contradictions and unverified quotes go to a human.</li>
-          </ul>
+          <p class="ep-q">How do you build a reliable agent over contracts or policies with custom terminology, rules that refer to other rules, and conflicting provisions, while keeping it to one lean agent?</p>
+          <p class="ep-summary">Shows how to keep a single language-model agent inside a deterministic workflow by compiling document structure and defined terms offline, injecting verified facts at runtime, and resolving rule precedence in code.</p>
           <div class="actions">
             <a class="btn" href="ep03_q5_domain_specific_agent.html">Read Question 05</a>
             <a class="btn secondary" id="ep03-q5-capstone-btn" style="border-style:dashed;" href="ep03_domain_agent_capstone-lab/guide/site/">Capstone Lab (WIP)</a>
@@ -287,17 +273,13 @@
         </article>
 
         <article class="sub-card">
-          <p class="ep-num">Question 06</p>
+          <div class="sub-head">
+            <p class="ep-num">Question 06</p>
+            <p class="ep-meta">about 70 minutes · visual companion to Question 02</p>
+          </div>
           <h2><a id="ep03-q6-link" href="ep03_q6_llm_gpu_serving_mechanics.html">Paying for a GPU That Mostly Waits</a></h2>
-          <p class="ep-meta">about 70 minutes · visual companion to Question 02</p>
-          <p class="ep-q"><b>Question.</b> Why does generating an output token cost several times more than reading an input token when the math per token is the same, and why does prompt caching cut that cost so sharply?</p>
-          <p class="ep-summary"><b>Answer in brief.</b> Serving an LLM is paid for in GPU time, and a GPU generating text spends most of that time waiting on memory. Cost follows how bytes move across the memory hierarchy:</p>
-          <ul class="ep-points">
-            <li><b>Memory bandwidth is the bottleneck.</b> Tensor Cores can only work on data already in tiny on-chip memory, so moving weights out of HBM sets serving speed.</li>
-            <li><b>Input is limited by compute; output by memory bandwidth.</b> Prefill reads the weights once for the whole prompt; decode rereads the weights and each user’s KV cache for every token.</li>
-            <li><b>Precision and batching cut GPU time per token.</b> Fewer bits per weight move fewer bytes per step, and batching shares each weight read across concurrent users.</li>
-            <li><b>Prompt caching swaps recomputation for a memory read.</b> Reusing a saved prefix costs a small fraction of recomputing it.</li>
-          </ul>
+          <p class="ep-q">Why does generating an output token cost several times more than reading an input token when the math per token is the same, and why does prompt caching cut that cost so sharply?</p>
+          <p class="ep-summary">Visual walkthrough of how bytes move across GPU memory during prefill and decode, how quantization, batching, and KV-cache reuse change serving cost, and what those mechanics mean for API pricing and agent workloads.</p>
           <div class="actions">
             <a class="btn" href="ep03_q6_llm_gpu_serving_mechanics.html">Read Question 06</a>
             <a class="btn secondary" href="ep03_q6_llm_gpu_serving_mechanics.pdf">Download PDF</a>
