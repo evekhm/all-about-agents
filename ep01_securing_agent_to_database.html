@@ -397,6 +397,12 @@
   .closes { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0 6px; padding: 12px 16px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-2); font-family: var(--mono); font-size: 12.5px; }
   .closes b { color: var(--good); }
   .closes i { color: var(--stop); font-style: normal; }
+  .closes.answer-brief { display: block; margin: 14px 0 16px; padding: 14px 18px; font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+  .closes.answer-brief p { margin: 0 0 8px; }
+  .closes.answer-brief p:last-child { margin-bottom: 0; }
+  .closes.answer-brief ol, .closes.answer-brief ul { margin: 0 0 8px; padding-left: 22px; }
+  .closes.answer-brief ol:last-child, .closes.answer-brief ul:last-child { margin-bottom: 0; }
+  .closes.answer-brief li { margin: 4px 0; }
   .deeper { margin: 10px 0 0; font-size: 14.5px; }
   .deeper a { color: var(--cyan); font-weight: 600; }
   .node-dim { fill: var(--panel-3); stroke: var(--line); stroke-width: 1.2; }
@@ -721,6 +727,7 @@
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-01-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> The first prototype trusts the model. Anyone who can write text the model reads, even a delivery note in your own database, can steer it into leaking or changing data.</p></div></div>
       <div class="post-prose">
         <p>
           Once an AI agent is connected to real systems, three questions follow: what can go wrong, which guardrails stop it, and how those guardrails fit together. I could not find an easy-to-follow answer in one place, so I wrote my own notes and turned them into this episode.
@@ -728,6 +735,15 @@
         <p>
           The example is an AI agent that answers questions about orders in a customer database. We start with the simplest version, find the eight things that can go wrong (<code>T1</code>–<code>T8</code>), and then add nine defense layers (<code>L1</code>–<code>L9</code>) one at a time, first as general patterns and then on Google Cloud. Along the way, <a href="#pqc-crypto-agility">Stage 4</a> shows why keeping encryption outside the agent code also prepares the system for <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">post-quantum algorithms</a>.
         </p>
+        <div class="closes answer-brief" id="short-version">
+          <p><b>The short version.</b></p>
+          <ul>
+            <li>Anything the model reads can steer it, including text stored in your own database.</li>
+            <li>So the security checks live outside the model: in gateways, a tool server, and the database itself.</li>
+            <li>The model picks which fixed query to run. It never writes SQL, never says who the user is, and never holds a password or token.</li>
+            <li>Keeping encryption in proxies and key services, away from agent code, also makes the post-quantum upgrade a configuration change.</li>
+          </ul>
+        </div>
         <ul>
           <li><strong>For the big picture (about 30 minutes):</strong> read <a href="#part-01">the prototype</a>, <a href="#part-02">the threats and layers</a>, <a href="#part-02b">the reference architecture</a>, and <a href="#conclusion">what to take away</a>.</li>
           <li><strong>To build it:</strong> follow the eleven stages, from <a href="#part-03">the tool server</a> to <a href="#part-13">audit and the kill switch</a>. Each stage links to a reference page with the full configuration.</li>
@@ -934,6 +950,7 @@
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-02-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Eight threats hit every box and arrow of the prototype. Each one gets at least one hard boundary the model cannot argue with, and every AI filter has a hard rule behind it.</p></div></div>
       <div class="post-prose">
         <p>
           In Figure 1, every box and arrow is trusted. Untrusted text comes in twice: with the user's prompt (Hop ①) and with free-text columns in the rows the database returns (Hop ③). Private data is exposed on Hop ②, where the model writes its own SQL and runs it as one shared admin account. And the agent can act or send data out on Hop ② (unapproved writes) and Hop ④ (Markdown in the reply). Figure 2 marks where each of the eight threats hits.
@@ -1702,6 +1719,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-02b-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> On Google Cloud the agent never reaches the database directly: every call goes through a gate, over a private network, to a database that checks the user itself. We build it in eleven stages.</p></div></div>
       <!-- BEGIN_AGNOSTIC_HERO_SECTION -->
       <div id="fig-agnostic-hero"></div>
       <div class="post-prose">
@@ -2202,6 +2220,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-03-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Take the SQL away from the model. The agent calls fixed, named tools; the tool server owns the SQL and the database connection, and reads the user from the verified token.</p></div></div>
 <!-- CONCEPT_STRIP_CH3 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Parameterized Tool Server</div>
@@ -2489,6 +2508,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-04-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Give the agent its own identity, issued by the platform, with no password or key file to steal. Every check then uses only what both the agent and the user may do.</p></div></div>
 <!-- CONCEPT_STRIP_CH4 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Workload Identity</div>
@@ -2747,6 +2767,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-05-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Let the database decide who sees which rows and columns, so a forgotten <code>WHERE</code> filter cannot leak other customers' data. Writes go only through stored procedures.</p></div></div>
 <!-- CONCEPT_STRIP_CH5 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Database with RLS / CLS</div>
@@ -3096,6 +3117,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-06-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Prove who is calling on every hop. The user's sign-in token is swapped for a short-lived token that works for one tool server, and secrets stay out of the model's context. Because this cryptography lives outside agent code, the post-quantum upgrade becomes a configuration change.</p></div></div>
 <!-- CONCEPT_STRIP_CH6 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Identity Provider · Caller Proof · Token Exchange Service</div>
@@ -3330,21 +3352,24 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
 
         <h3 id="pqc-crypto-agility">Cryptographic Agility and Post-Quantum Readiness (PQC)</h3>
         <p>
-          Post-quantum cryptography (PQC) is regular encryption software running on standard CPUs, built on math problems (geometric lattices in <code>ML-KEM</code> and <code>ML-DSA</code>, hash trees in <code>SLH-DSA</code>) chosen to resist both AI-assisted cryptanalysis and future quantum attacks. Large quantum computers remain years away, yet on December 2, 2026, the NSA and <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud CISO Chris Betz's December 2026 PQC guide</a> urged enterprises to accelerate adoption because rapid progress in human and AI-assisted (agentic) cryptanalysis puts classical RSA and ECDSA under growing pressure, while enterprise crypto migrations routinely take five to ten years.
+          <strong>Post-quantum cryptography (PQC)</strong> is ordinary software that runs on ordinary servers. It replaces RSA and ECDSA with new NIST-standard algorithms (<code>ML-KEM</code> for agreeing on keys, <code>ML-DSA</code> and <code>SLH-DSA</code> for signatures) designed to hold up against future quantum computers.
         </p>
         <p>
-          Every security boundary in this architecture trusts classical public-key cryptography (asymmetric algorithms such as RSA and ECDSA) in two places on the wire:
+          Why now? On December 2, 2026, the NSA urged organizations to speed up their move to PQC. Two days later, <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud CISO Chris Betz's PQC guide</a> backed that advice and pointed to recent progress in human and AI-assisted ("agentic") cryptanalysis, while noting there is no immediate crisis. A full migration takes years, so it pays to start before it is urgent.
+        </p>
+        <p>
+          Every security boundary in this architecture depends on classical public-key cryptography (such as RSA and ECDSA) for two jobs on the wire:
         </p>
         <ol>
-          <li><strong>Locking the wire (TLS and mTLS):</strong> Before Alice's browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a private session key so nobody watching the network can read customer rows in transit.</li>
-          <li><strong>Verifying ID badges (tokens and certificates):</strong> Every identity boundary across <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1 = alice@corp.com</code> for database RLS) from the token server, and the agent's SPIFFE certificate from the workload CA.</li>
+          <li><strong>Lock 1, hiding data on the wire (TLS and mTLS):</strong> Before Alice's browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a secret session key, so no one watching the network can read customer rows.</li>
+          <li><strong>Lock 2, checking ID badges (tokens and certificates):</strong> Every identity boundary across <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1 = alice@corp.com</code> for database RLS) from the token server, and the agent's SPIFFE certificate from the workload CA.</li>
         </ol>
         <p>
           Figure 12B shows the two direct ways this hits our architecture if either lock fails:
         </p>
         <ul>
-          <li><strong>Impact 1 ("Harvest Now, Decrypt Later" / HNDL):</strong> Figure 12B shows a <code>Today → Years Later</code> gap because passively copying encrypted traffic off a transit link, peering point, or compromised network device is cheap and silent, while secrecy requirements last for decades. An adversary archives ciphertext from Hops ①–④ today and waits until AI-assisted cryptanalysis or a future quantum break cracks the classical handshake and recovers the session key. Any database reply whose value outlives the migration window (SSNs, medical records, financial disclosures, legal agreements, or trade secrets that stay sensitive for 10 to 20 years) becomes exposed the moment it crosses a classical handshake. Enabling hybrid post-quantum TLS 1.3 today protects newly captured traffic from future decryption. Meanwhile, data stored on database disks uses <strong>AES-256 symmetric encryption</strong>, which relies on different math and stays safe with standard key lengths.</li>
-          <li><strong>Impact 2 (Forged ID badges collapse <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code>):</strong> If an attacker can forge RSA or ECDSA signatures, that attacker can mint a fake <code>Token_obo</code> claiming <code>sub=ceo@corp.com</code> or forge an agent's SPIFFE certificate. The gateways and MCP Toolbox check the signature, accept the forged badge as valid, and pass <code>ceo@corp.com</code> to database Row-Level Security (<code>L7</code>), reopening <code>T3</code>, <code>T4</code>, and <code>T5</code> even with zero misconfigurations.</li>
+          <li><strong>Impact 1, harvest now, decrypt later (HNDL):</strong> Copying encrypted traffic is cheap and silent, and the attacker can wait. They store ciphertext from Hops ①–④ today and decrypt it once the classical key exchange can be broken. Database replies that must stay secret for 10 to 20 years (SSNs, medical records, financial data, trade secrets) are exposed from the day they cross a classical handshake. Hybrid post-quantum TLS 1.3 protects traffic captured from now on. Data on database disks uses <strong>AES-256 symmetric encryption</strong>, which relies on different math and stays safe with standard key lengths.</li>
+          <li><strong>Impact 2, forged ID badges defeat <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code>:</strong> An attacker who can forge RSA or ECDSA signatures can mint a <code>Token_obo</code> that says <code>sub=ceo@corp.com</code>, or a fake agent certificate. The gateways and MCP Toolbox accept it, and row-level security (<code>L7</code>) serves the CEO's rows. <code>T3</code>, <code>T4</code>, and <code>T5</code> come back with no misconfiguration at all.</li>
         </ul>
       </div>
 
@@ -3462,22 +3487,22 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
           <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Because Figure 4 keeps Lock 1 and Lock 2</text>
           <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">inside gateways and KMS (outside Python agent code), upgrading to quantum-safe locks requires zero agent rewrites.</text>
         </svg>
-        <div class="fig-caption"><span>Figure 12B — What breaks on our architecture if public-key encryption fails: recorded wire traffic can be decrypted years later under a Harvest Now, Decrypt Later (HNDL) tactic (Impact 1), and forged signatures bypass L1, L4, L5, and database RLS L7 (Impact 2), while AES-256 disk encryption remains intact.</span></div>
+        <div class="fig-caption"><span>Figure 12B — If public-key cryptography breaks, recorded traffic can be read years later (harvest now, decrypt later, Impact 1) and forged badges pass every identity check (Impact 2). Data on disk, under AES-256, stays safe.</span></div>
       </div>
 
       <div class="post-prose" style="margin-top:20px;">
         <div class="scenario-callout" style="margin-bottom:18px;">
-          <strong>Why out-of-process boundaries pay off twice:</strong> moving TLS termination, mTLS validation, and token verification outside Python agent code keeps credentials away from a prompt-injected model today, and turns future encryption upgrades (whether driven by human researchers, AI-assisted cryptanalysis, or quantum computers) into proxy configuration changes and routine key rotations.
+          <strong>Why keeping cryptography outside agent code pays off twice:</strong> it keeps credentials away from a prompt-injected model today, and it turns tomorrow's algorithm upgrade into a proxy setting and a key rotation.
         </div>
         <p>
-          Designing for PQC in advance adds zero custom cryptography to Python agent code and requires zero guessing about future quantum timelines. Figure 12C shows that <strong>cryptographic agility</strong> in practice across managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a>. In practice, readiness splits cleanly between what ships today and what still waits on identity standards:
+          Figure 12C shows this <strong>cryptographic agility</strong> in practice: managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> handle the algorithms, so the Python agent code stays the same. Readiness splits into what works today and what waits on identity standards:
         </p>
         <ul>
           <li><strong>Live today (transit encryption and agile code):</strong> <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">Hybrid post-quantum TLS 1.3</a> (<code>X25519MLKEM768</code>) already runs across Google Cloud API endpoints (<code>*.googleapis.com</code>), Cloud Load Balancers, and Chrome, pairing classical <code>X25519</code> with <code>ML-KEM</code> (FIPS 203). Application gateways and MCP servers stay agile by avoiding hardcoded algorithm checks (such as <code>alg == "RS256"</code>) and static leaf certificate pinning.</li>
-          <li><strong>Waiting on ecosystem standards (signed ID badges):</strong> <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener"><code>ML-KEM</code></a> (FIPS 203), <code>ML-DSA</code> (FIPS 204), <code>SLH-DSA</code> (FIPS 205), and quantum-safe key import (HPKE) are generally available in Cloud KMS, BoringSSL, and Tink for custom signing workloads, while mainstream corporate OIDC identity providers, OAuth/JWT token specs (<code>Token_in</code> and <code>Token_obo</code>), and SPIFFE certificate chains are still rolling out PQC support. Keeping proxies, SDKs, and JWKS rotation current turns future signing migrations into configuration switches once identity providers enable them.</li>
+          <li><strong>Waiting on ecosystem standards (signed ID badges):</strong> <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener"><code>ML-KEM</code></a> (FIPS 203), <code>ML-DSA</code> (FIPS 204), <code>SLH-DSA</code> (FIPS 205), and quantum-safe key import (HPKE) are available in Cloud KMS, BoringSSL, and Tink for custom signing workloads, while mainstream corporate OIDC identity providers, OAuth/JWT token specs (<code>Token_in</code> and <code>Token_obo</code>), and SPIFFE certificate chains are still rolling out PQC support. Keeping proxies, SDKs, and JWKS rotation current turns future signing migrations into configuration switches once identity providers enable them.</li>
         </ul>
         <p>
-          <strong>Where PQC rollouts actually break today.</strong> Adopting post-quantum algorithms changes wire packet sizes and library assumptions long before a cryptographically relevant quantum computer exists. Four concrete failure modes appear in enterprise testing:
+          <strong>Where PQC rollouts break.</strong> Post-quantum keys and signatures are much larger, and that breaks assumptions in networks and libraries long before any quantum computer exists. Test for four failure modes:
         </p>
         <ul>
           <li><strong>Multi-packet TLS handshakes dropped by middleboxes:</strong> A hybrid <code>X25519MLKEM768</code> key share adds roughly 1.2 KB to the initial TLS <code>ClientHello</code>, pushing it past a single 1,500-byte Ethernet frame into multiple TCP segments. Older corporate firewalls and inspection appliances that assume a single-packet <code>ClientHello</code> silently drop or stall these connections.</li>
@@ -3590,9 +3615,9 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
           <path d="M424 386 H456" style="stroke:var(--good);stroke-width:2.4;fill:none" marker-end="url(#arr-pqc-good)"/>
 
           <rect class="node-good" x="462" y="338" width="430" height="96" rx="8"/>
-          <text class="t-mono" x="476" y="359" style="fill:var(--good);font-size:10.8px">NIST ML-DSA (FIPS 204) &amp; SLH-DSA (FIPS 205) · GA TODAY</text>
+          <text class="t-mono" x="476" y="359" style="fill:var(--good);font-size:10.8px">NIST ML-DSA (FIPS 204) &amp; SLH-DSA (FIPS 205) · AVAILABLE TODAY</text>
           <text class="t-title" x="476" y="380" style="font-size:14.5px">Cloud KMS, BoringSSL &amp; Google Tink Agility</text>
-          <text class="t-sub" x="476" y="401" style="font-size:12.2px">ML-KEM, ML-DSA, SLH-DSA &amp; HPKE key import are GA today;</text>
+          <text class="t-sub" x="476" y="401" style="font-size:12.2px">ML-KEM, ML-DSA, SLH-DSA &amp; HPKE key import are available today;</text>
           <text class="t-sub" x="476" y="419" style="font-size:12.2px">out-of-process proxies turn upgrades into routine key rotations.</text>
 
           <!-- Band 3: Shared Responsibility & 4 Customer Steps -->
@@ -3615,7 +3640,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
           <text class="t-sub" x="685" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">4. Test Early</text>
           <text class="t-sub" x="685" y="511" style="font-size:11px">PQ APIs &amp; load balancers</text>
         </svg>
-        <div class="fig-caption"><span>Figure 12C — Public-key exposure and post-quantum crypto-agility on the agent wire: isolating TLS, mTLS, and token verification inside managed load balancers, Envoy (BoringSSL), Cloud KMS, and Tink prepares the wire for NIST PQC algorithms while keeping Python agent code untouched.</span></div>
+        <div class="fig-caption"><span>Figure 12C — TLS, mTLS, and token checks live in managed load balancers, Envoy (BoringSSL), Cloud KMS, and Tink, so the post-quantum upgrade happens there and the Python agent code stays the same.</span></div>
       </div>
 
       <div class="diagram-frame" id="fig-ch6-tokens">
@@ -3792,6 +3817,7 @@ orders_mcp_toolset = McpToolset(
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-07-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> One gate in front of the agent checks who is calling and how often, before the agent even starts.</p></div></div>
 <!-- CONCEPT_STRIP_CH7 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Reverse Proxy (in) · Caller Authentication · Rate &amp; Budget Limiter · Client Edge Guard</div>
@@ -4019,6 +4045,7 @@ orders_mcp_toolset = McpToolset(
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-08-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Every outbound call goes through one default-deny gate, and the browser is blocked from leaking data through Markdown images.</p></div></div>
 <!-- CONCEPT_STRIP_CH8 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Forward Proxy (out) · Destination AuthZ · Tool &amp; Agent Registry · LLM Inference API</div>
@@ -4419,6 +4446,7 @@ orders_mcp_toolset = McpToolset(
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-09-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Screen prompts and returned rows for hidden instructions, and replace PII with tokens. If the screen fails, the call fails.</p></div></div>
 <!-- CONCEPT_STRIP_CH9 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Inline Content Guardrail · Inline Tool Guardrail</div>
@@ -4737,6 +4765,7 @@ B64_RUN_RE = re.compile(<span class="hl-s">r</span><span class="hl-s">"</span><s
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-10-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Database traffic stays on private addresses, with no route to the internet.</p></div></div>
 <!-- CONCEPT_STRIP_CH10 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Private Application Network · Private Network Link · Private Endpoint &amp; DNS</div>
@@ -5088,6 +5117,7 @@ gcloud dns record-sets create <span class="hl-s">"*.run.app."</span> <span class
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-11-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> A data perimeter around the project means stolen credentials cannot copy data out from anywhere else.</p></div></div>
 <!-- CONCEPT_STRIP_CH11 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Data Perimeter</div>
@@ -5323,6 +5353,7 @@ gcloud dns record-sets create <span class="hl-s">"*.run.app."</span> <span class
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-12-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> The agent runs in a fixed workflow, untrusted text is read by a tool-less quarantine model, and a person approves the exact values of every write.</p></div></div>
 <!-- CONCEPT_STRIP_CH12 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Deterministic Workflow + Quarantine LLM + HITL · Out-of-Band Session Store · Code Sandbox</div>
@@ -5722,6 +5753,7 @@ privileged_order_responder = LlmAgent(
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-13-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> One trace ID links every query to the person who caused it, logs are kept for 400 days, and a kill switch stops the agent while keeping the evidence.</p></div></div>
 <!-- CONCEPT_STRIP_CH13 -->
       <div class="concept-map">
         <div class="cm-concept"><span class="cm-k">Concept · <a href="#fig-2b-defense-layers">Figure 3</a></span>Telemetry &amp; Audit Sink · Identity Policy &amp; Ceiling · Infrastructure Guardrails · Adversarial Evaluation Gate · Kill Switch</div>
@@ -6134,6 +6166,7 @@ db_data_access <span class="hl-k">AS</span> (
       </div>
     </div>
     <div class="sheet-b">
+      <div class="post-prose"><div class="closes answer-brief" id="part-14-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> One request, before and after, shows every layer working together, and the matrix shows which layer stops which threat.</p></div></div>
       <div class="post-prose">
         <h3>1. One Request, Before and After</h3>
         <p>
@@ -6410,14 +6443,15 @@ Authorization: Bearer &lt;Token_obo_or_KMS_Context_JWT&gt;
     </div>
     <div class="sheet-b">
       <div class="post-prose">
-        <h3>Six rules behind the architecture</h3>
+        <h3>Seven rules behind the architecture</h3>
         <ol>
           <li><strong>Enforce security outside the model, because any text the model reads can hijack it.</strong> The model reads system instructions, user prompts, and database text (delivery notes, support tickets) in the same context window, and hidden instructions in that text can override the system prompt. Real checks belong in gateways and backend services.</li>
           <li><strong>Take choices away from the model.</strong> It never writes SQL, never names the caller, and never holds a credential or token in its context.</li>
           <li><strong>Let the database act as the final safety net.</strong> Even if a developer forgets a <code>WHERE</code> filter in a tool query, database Row- and Column-Level Security keyed to the verified caller still stops cross-tenant reads.</li>
           <li><strong>Back every AI filter with a hard rule.</strong> Filters such as Model Armor catch most bad inputs, but any classifier can miss a clever phrasing. Fixed query templates and explicit allowlists still block the attack when the filter misses.</li>
           <li><strong>Ask a human before high-impact or irreversible changes.</strong> The model can propose a refund, a cancellation, or a delete; the workflow pauses until a person approves the exact action.</li>
-          <li><strong>Design for containment and cryptographic agility.</strong> One trace ID follows every hop, a kill switch halts a misbehaving agent while preserving evidence, and terminating TLS and token checks outside agent code keeps the wire ready when encryption algorithms change.</li>
+          <li><strong>Be able to see and stop everything.</strong> One trace ID follows every hop, logs are kept long enough to investigate, and a kill switch halts a misbehaving agent while preserving the evidence.</li>
+          <li><strong>Keep cryptography swappable.</strong> TLS, mTLS, and token checks run in proxies and key services, away from agent code, so moving to post-quantum algorithms is a configuration change and a key rotation (<a href="#pqc-crypto-agility">Stage 4</a>).</li>
         </ol>
 
         <h3>Where to start</h3>
@@ -6458,7 +6492,7 @@ Authorization: Bearer &lt;Token_obo_or_KMS_Context_JWT&gt;
           <li><strong>Task-level scoping.</strong> The exchanged token limits the agent to one tool server and one scope, but not to the single task at hand. A hijacked agent can use that whole scope for five minutes, within what the database policies allow. The <a href="#delegated-token-rules">design rules for delegated tokens</a> show how to narrow it further.</li>
           <li><strong>Detection is not prevention.</strong> Audit logs and alerts shorten the time to notice an incident; they do not stop it.</li>
           <li><strong>Untrusted compute beyond database tools.</strong> This episode secures the path from a trusted agent harness to an internal database. Once an agent also runs shell commands, generated code, or headless browsers, containers are not enough: execution moves into hardware-isolated microVMs with no network card and off-node gateways.</li>
-          <li><strong>Keeping cryptography current.</strong> TLS, mTLS, and token signatures (SPIFFE SVIDs, <code>Token_in</code>, <code>Token_obo</code>, <code>ID-JAG</code>) rely on public-key algorithms exposed to "record now, decrypt later" and to future cryptanalysis. Staying crypto-agile (a living CBOM, TLS 1.3 hybrid key exchange <code>X25519MLKEM768</code>, regular SDK and Envoy updates, and planned moves to NIST <code>ML-KEM</code>, <code>ML-DSA</code>, and <code>SLH-DSA</code>) is an ongoing job for both the customer and the platform (<a href="#pqc-crypto-agility">Stage 4</a>).</li>
+          <li><strong>Keeping cryptography current.</strong> TLS, mTLS, and token signatures (SPIFFE SVIDs, <code>Token_in</code>, <code>Token_obo</code>, <code>ID-JAG</code>) rely on public-key algorithms exposed to "harvest now, decrypt later" and to future cryptanalysis. Staying crypto-agile (a living CBOM, TLS 1.3 hybrid key exchange <code>X25519MLKEM768</code>, regular SDK and Envoy updates, and planned moves to NIST <code>ML-KEM</code>, <code>ML-DSA</code>, and <code>SLH-DSA</code>) is an ongoing job for both the customer and the platform (<a href="#pqc-crypto-agility">Stage 4</a>).</li>
         </ul>
 
         <h3>What comes next</h3>
