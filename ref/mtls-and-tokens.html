@@ -745,7 +745,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
               <td><strong>Digital signatures (JWTs, <code>Token_obo</code>, KMS Context JWT, <code>ID-JAG</code>)</strong></td>
               <td><code>RS256</code> / <code>ES256</code> signatures; sensitive to long-term key compromise, cryptanalytic breakthroughs, and rigid hardcoded algorithm checks.</td>
               <td>Key-versioned JWKS / <code>ALLOWED_KIDS</code> rotation and migration to NIST <code>ML-DSA</code> (FIPS 204) or stateless hash-based <code>SLH-DSA</code> (FIPS 205) as IdP and OAuth/JWT specs adopt them.</td>
-              <td><code>ML-DSA</code> (44/65/87) and <code>SLH-DSA</code> generally available in <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener">Cloud KMS</a>, BoringSSL, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a>.</td>
+              <td><code>ML-DSA</code> (44/65/87) and <code>SLH-DSA</code> available in <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener">Cloud KMS</a>, BoringSSL, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a>.</td>
             </tr>
             <tr>
               <td><strong>Workload PKI &amp; SPIFFE X.509 SVIDs</strong></td>
