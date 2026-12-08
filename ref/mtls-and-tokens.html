@@ -499,15 +499,16 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
       <div class="post-prose" id="pqc-crypto-agility">
         <h3>3. Crypto-Agility and Post-Quantum Cryptography (PQC) on the Agent Wire</h3>
-        <p>Every authentication boundary in this reference trusts public-key cryptography (asymmetric algorithms such as RSA and ECDSA) in two places on the wire:</p>
+        <p>Post-quantum cryptography (PQC) is regular encryption software running on standard CPUs, built on math problems (geometric lattices in <code>ML-KEM</code> and <code>ML-DSA</code>, hash trees in <code>SLH-DSA</code>) chosen to resist both AI-assisted cryptanalysis and future quantum attacks. Large quantum computers remain years away, yet on December 2, 2026, the NSA and <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's December 2026 PQC guide</a> urged enterprises to speed up the move because rapid progress in human and AI-assisted (agentic) cryptanalysis puts classical RSA and ECDSA under growing pressure, while enterprise crypto migrations routinely take five to ten years.</p>
+        <p>Every authentication boundary in this reference trusts classical public-key cryptography (asymmetric algorithms such as RSA and ECDSA) in two places on the wire:</p>
         <ol>
           <li><strong>Locking the wire (TLS and mTLS):</strong> Before the browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a private session key so nobody watching the network can read customer rows in transit.</li>
-          <li><strong>Signing ID badges (tokens and certificates):</strong> Every identity boundary across <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature: <code>Token_in</code> signed by the corporate IdP, <code>Token_obo</code> signed by the token server (binding <code>$1</code> for database RLS), and SPIFFE X.509 certificates signed by the workload CA.</li>
+          <li><strong>Verifying ID badges (tokens and certificates):</strong> Every identity boundary across <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1</code> for database RLS) from the token server, and SPIFFE X.509 certificates from the workload CA.</li>
         </ol>
-        <p>If public-key math is broken (by future cryptographically relevant quantum computers or advances in human and AI-assisted cryptanalysis), two direct failures hit the architecture (Figure 2): first, encrypted wire traffic captured today can be decrypted years later ("store now, decrypt later"), exposing saved customer replies; second, forged RSA or ECDSA signatures mint fake <code>Token_obo</code> assertions or SPIFFE certificates that bypass <code>L1</code>, <code>L4</code>, <code>L5</code>, and database RLS (<code>L7</code>). Meanwhile, database disk storage relies on <strong>AES-256 symmetric encryption</strong>, which retains strong security margins with standard key lengths.</p>
+        <p>If either lock fails, two direct failures hit the architecture (Figure 2): first, under a <strong>Harvest Now, Decrypt Later (HNDL)</strong> tactic, an adversary passively taps transit links or peering points today and archives encrypted wire traffic at negligible cost (leaving zero alert), waiting until AI-assisted cryptanalysis or a future quantum break cracks the recorded classical handshake and exposes long-shelf-life records (SSNs, medical records, financial disclosures, or trade secrets that stay sensitive for 10 to 20 years); second, forged RSA or ECDSA signatures mint fake <code>Token_obo</code> assertions or SPIFFE certificates that bypass <code>L1</code>, <code>L4</code>, <code>L5</code>, and database RLS (<code>L7</code>). Meanwhile, database disk storage relies on <strong>AES-256 symmetric encryption</strong>, which retains strong security margins with standard key lengths.</p>
       </div>
       <div class="diagram-frame" id="fig-pqc-broken-impact">
-        <svg viewBox="0 0 920 578" role="img" aria-label="What happens to the agent-to-database architecture if public-key encryption breaks: Store Now Decrypt Later on wire traffic and forged ID badges bypassing L1, L4, L5, and L7">
+        <svg viewBox="0 0 920 578" role="img" aria-label="What happens to the agent-to-database architecture if public-key encryption breaks: Harvest Now Decrypt Later (HNDL) on wire traffic and forged ID badges bypassing L1, L4, L5, and L7">
           <defs>
             <marker id="arr-brk-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--ink)"/></marker>
             <marker id="arr-brk-stop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--stop)"/></marker>
@@ -562,8 +563,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
           <rect class="node-bad" x="28" y="196" width="422" height="270" rx="10"/>
           <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · LOCK 1 BREAKS (WIRE TRAFFIC)</text>
-          <text class="t-title" x="44" y="242" style="font-size:15.5px">"Record Today, Read Tomorrow"</text>
-          <text class="t-sub" x="44" y="261" style="font-size:12px">Breaks privacy of past customer database answers</text>
+          <text class="t-title" x="44" y="242" style="font-size:15px">Harvest Now, Decrypt Later (HNDL)</text>
+          <text class="t-sub" x="44" y="261" style="font-size:11.6px">Why: cheap to store now; secrets stay sensitive for years</text>
 
           <rect class="node-card" x="44" y="274" width="390" height="48" rx="6"/>
           <text class="t-mono" x="56" y="293" style="font-size:10.5px;fill:var(--ink)">1. TODAY</text>
@@ -607,7 +608,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Because Figure 4 keeps Lock 1 and Lock 2</text>
           <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">inside gateways and KMS (outside Python agent code), upgrading to quantum-safe locks requires zero agent rewrites.</text>
         </svg>
-        <div class="fig-caption"><span>Figure 2 — What breaks on our architecture if public-key encryption fails: recorded wire traffic can be decrypted later (Impact 1), and forged signatures bypass L1, L4, L5, and database RLS L7 (Impact 2), while AES-256 disk encryption remains intact.</span></div>
+        <div class="fig-caption"><span>Figure 2 — What breaks on our architecture if public-key encryption fails: recorded wire traffic can be decrypted years later under a Harvest Now, Decrypt Later (HNDL) tactic (Impact 1), and forged signatures bypass L1, L4, L5, and database RLS L7 (Impact 2), while AES-256 disk encryption remains intact.</span></div>
       </div>
       <div class="post-prose" style="margin-top:18px;">
         <p>Isolating TLS termination, mTLS validation, and JWT verification inside managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> provides <strong>cryptographic agility</strong> (Figure 3): upgrading algorithms happens through configuration, proxy image rollouts, and JWKS or KMS key rotation while keeping agent application code unchanged. Under <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's shared-responsibility PQC model</a>, Google Cloud targets PQC migration across in-scope infrastructure and services by 2029, while customers own application clients, IdPs, Envoy configurations, and third-party tool connectors.</p>
@@ -676,7 +677,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
           <rect class="node-bad" x="28" y="228" width="396" height="96" rx="8"/>
           <text class="t-mono" x="42" y="249" style="fill:var(--stop);font-size:10.8px">TRANSIT · TLS &amp; mTLS KEY EXCHANGE</text>
-          <text class="t-title" x="42" y="270" style="font-size:14.5px">Store Now, Decrypt Later (SNDL)</text>
+          <text class="t-title" x="42" y="270" style="font-size:14.5px">Harvest Now, Decrypt Later (HNDL)</text>
           <text class="t-sub" x="42" y="291" style="font-size:12.2px">Classical ECDHE/RSA handshakes can be recorded today</text>
           <text class="t-sub" x="42" y="309" style="font-size:12.2px">and decrypted later on long-lived customer records.</text>
 
@@ -736,7 +737,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <tbody>
             <tr>
               <td><strong>Data in transit (TLS 1.3 / mTLS key exchange)</strong></td>
-              <td><code>ECDHE</code> / classical RSA key exchange; exposed to passive <strong>Store Now, Decrypt Later (SNDL)</strong> harvesting of sensitive customer payloads.</td>
+              <td><code>ECDHE</code> / classical RSA key exchange; exposed to passive <strong>Harvest Now, Decrypt Later (HNDL)</strong> collection of sensitive customer payloads.</td>
               <td><strong>TLS 1.3</strong> with hybrid key exchange (<code>X25519MLKEM768</code>) pairing classical ECDHE with NIST <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener"><code>ML-KEM</code></a> (FIPS 203).</td>
               <td>Hybrid PQ TLS 1.3 active on Google Cloud API endpoints (<code>*.googleapis.com</code>), Cloud Load Balancers, and Chrome; enforce TLS 1.3 via Organization Policy.</td>
             </tr>
@@ -762,6 +763,14 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
         </table>
       </div>
       <div class="post-prose">
+        <p><strong>What ships today vs. what waits on standards:</strong> Hybrid post-quantum <code>TLS 1.3</code> (<code>X25519MLKEM768</code>) is already live across Cloud Load Balancing, <code>*.googleapis.com</code>, and modern browsers. NIST signing algorithms (<code>ML-DSA</code> and <code>SLH-DSA</code>) are live in Cloud KMS, <code>BoringSSL</code>, and Tink for custom signing workloads, while corporate OIDC identity providers, OAuth/JWT token specs (<code>Token_in</code> and <code>Token_obo</code>), and SPIFFE certificate chains are still rolling out PQC support. Designing for PQC adds zero custom cryptography to agent code: keeping proxies, SDKs, and JWKS rotation current while avoiding hardcoded algorithm allowlists (<code>alg == "RS256"</code>) or pinned leaf certificates lets teams adopt PQC signatures once identity providers enable them.</p>
+        <p><strong>Where PQC rollouts actually break in testing:</strong></p>
+        <ul>
+          <li><strong>Multi-packet TLS handshakes dropped by middleboxes:</strong> A hybrid <code>X25519MLKEM768</code> key share adds roughly 1.2 KB to the initial TLS <code>ClientHello</code>, pushing it past a 1,500-byte Ethernet frame. Legacy firewalls and inspection appliances expecting a single-packet <code>ClientHello</code> silently drop or stall these connections.</li>
+          <li><strong>HTTP header limits exceeded by larger signatures:</strong> Classical ECDSA signatures take 64 bytes, while NIST <code>ML-DSA</code> and <code>SLH-DSA</code> keys and signatures grow to several kilobytes. PQC-signed <code>Token_in</code> or <code>Token_obo</code> JWTs and longer certificate chains can exceed default 8 KB or 16 KB limits on web servers, proxies, and API gateways, returning HTTP <code>431</code> errors.</li>
+          <li><strong>Hardcoded algorithm allowlists and certificate pinning:</strong> Any MCP server, gateway, or client that hardcodes <code>alg == "RS256"</code>, checks fixed signature lengths, or pins a static leaf certificate fails when keys rotate.</li>
+          <li><strong>Legacy connectors stuck on TLS 1.2 and handshake overhead:</strong> Third-party MCP servers or database drivers on outdated OpenSSL stacks lack <code>TLS 1.3</code> and fail hybrid negotiation under strict Organization Policies. Larger certificates and signatures also increase handshake CPU and bandwidth on high-QPS paths, making pooled connections and TLS session resumption essential.</li>
+        </ul>
         <p><strong>Four enterprise steps for crypto-agile agent deployments:</strong></p>
         <ol>
           <li><strong>Map a Cryptographic Bill of Materials (CBOM):</strong> Inventory every asymmetric key, certificate, TLS client, IdP issuer, and tool connector across agent and data projects using Cloud Asset Inventory and the Cloud KMS asymmetric PQC insights dashboard.</li>

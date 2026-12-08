@@ -1202,7 +1202,7 @@ and forwards the exact same Token_in header to orders-mcp, billing-mcp, and part
         <div class="t-card-full" id="t7-card">
           <span class="b-pill t">T7 · Hop 2 (Unguarded Writes)</span> <a class="b-pill asi" href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/" target="_blank" rel="noopener">ASI01 · ASI08</a> <a class="b-pill llm" href="https://genai.owasp.org/llmrisk/llm062025-excessive-agency/" target="_blank" rel="noopener">LLM06</a>
           <h4>The agent changes data without approval (unguarded writes and retries)</h4>
-          <p>If the agent's connection pool can <code>UPDATE</code> and <code>DELETE</code> and writes run on their own, a hallucination or a timeout retry can refund an order twice or corrupt records with no human check.</p>
+          <p>If the agent's connection pool can <code>UPDATE</code> and <code>DELETE</code> and writes run without approval, a hallucination or a timeout retry can refund an order twice or corrupt records with no human check.</p>
           <pre><span class="hl-c">Hallucinated or Retried Write Call:</span>
 Agent calls <span class="hl-f">update_order_status</span>(order_id=<span class="hl-s">"ORD-104"</span>, status=<span class="hl-s">"REFUNDED"</span>) twice during a timeout retry, with zero human approval or idempotency check.</pre>
           <div class="t-fix-row"><b>Addressed by</b> <a class="b-pill g" href="#l8-card">L8 · HITL &amp; Stored Procs</a> <a class="b-pill g" href="#l3-card">L3 · Bounded Workflow</a><b>:</b> <a href="#part-05">stored-procedure writes</a> with an idempotency key, and a <a href="#part-12">human approval gate</a> in a bounded workflow.</div>
@@ -2189,7 +2189,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
           </table>
         </div>
       </div>
-      <div class="post-prose" style="margin-top:16px;"><p>In the last column, a threat is <em>closed</em> at the stage that adds its hard boundary and <em>hardened</em> at the other stages listed. Unbounded consumption (<code>LLM10</code>) has no card of its own; the stages that cap it (result limits in the tool server, quotas at ingress) say so in their summaries.</p><p style="margin-bottom:0;">From here we build Figure 4 one boundary at a time, starting with the tool server between the agent and the database.</p></div>
+      <div class="post-prose" style="margin-top:16px;"><p>In the last column, a threat is <em>closed</em> at the stage that adds its hard boundary and <em>hardened</em> at the other stages listed. Unbounded consumption (<code>LLM10</code>) has no card of its own; the stages that cap it (result limits in the tool server, quotas at ingress) say so in each stage summary.</p><p style="margin-bottom:0;">From here we build Figure 4 one boundary at a time, starting with the tool server between the agent and the database.</p></div>
     </div>
   </section>
 
@@ -2807,7 +2807,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
       <div class="beat">What breaks without it</div>
       <div class="post-prose">
         <p>
-          Scenario: <em>a user reads their own data</em>, six months later. Someone adds a second tool, <code>search_orders(text)</code>, for a support dashboard and forgets the owner clause. Every call now returns every customer's orders, and nothing in the agent, the tool server, or the network notices: the SQL is valid and the connection is authorized. Columns have the same problem: <code>SELECT *</code> on <code>customers</code> puts national IDs and card numbers into the model's context and its logs.
+          Scenario: <em>a customer reads personal order data</em>, six months later. Someone adds a second tool, <code>search_orders(text)</code>, for a support dashboard and forgets the owner clause. Every call now returns every customer's orders, and nothing in the agent, the tool server, or the network notices: the SQL is valid and the connection is authorized. Columns have the same problem: <code>SELECT *</code> on <code>customers</code> puts national IDs and card numbers into the model's context and its logs.
         </p>
       </div>
 
@@ -3287,7 +3287,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
         </p>
         <ol>
           <li><strong>Any compromised tool server can impersonate the user everywhere.</strong> <code>Token_in</code> is a <em>bearer token</em> valid for <code>aud=web-app</code>, so a compromised or buggy MCP server can replay it against every other service the web app can reach. This is why the <a href="https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization" target="_blank" rel="noopener">MCP Authorization Specification</a> forbids token passthrough.</li>
-          <li><strong>A stolen token works from any machine.</strong> Standard TLS only proves the server's identity. An attacker who copies a bearer token from a log or memory dump can send it from their own laptop, and the receiver cannot tell the difference.</li>
+          <li><strong>A stolen token works from any machine.</strong> Standard TLS only proves the server's identity. An attacker who copies a bearer token from a log or memory dump can send it from an external laptop, and the receiver cannot tell the difference.</li>
         </ol>
       </div>
 
@@ -3330,23 +3330,26 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
 
         <h3 id="pqc-crypto-agility">Cryptographic Agility and Post-Quantum Readiness (PQC)</h3>
         <p>
-          Every security boundary in this architecture trusts public-key cryptography (asymmetric algorithms such as RSA and ECDSA) in two places on the wire:
+          Post-quantum cryptography (PQC) is regular encryption software running on standard CPUs, built on math problems (geometric lattices in <code>ML-KEM</code> and <code>ML-DSA</code>, hash trees in <code>SLH-DSA</code>) chosen to resist both AI-assisted cryptanalysis and future quantum attacks. Large quantum computers remain years away, yet on December 2, 2026, the NSA and <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud CISO Chris Betz's December 2026 PQC guide</a> urged enterprises to accelerate adoption because rapid progress in human and AI-assisted (agentic) cryptanalysis puts classical RSA and ECDSA under growing pressure, while enterprise crypto migrations routinely take five to ten years.
+        </p>
+        <p>
+          Every security boundary in this architecture trusts classical public-key cryptography (asymmetric algorithms such as RSA and ECDSA) in two places on the wire:
         </p>
         <ol>
-          <li><strong>Locking the wire (TLS and mTLS):</strong> Before Alice's browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides use a public-key handshake to agree on a secret session key, so no one watching the network can read customer rows.</li>
-          <li><strong>Signing ID badges (tokens and certificates):</strong> Every identity check in <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature. The Ingress Gate trusts <code>Token_in</code> because the corporate IdP signed it. MCP Toolbox trusts <code>Token_obo</code>, and binds <code>$1 = alice@corp.com</code> for row-level security, because the token server signed it. The Egress Gate trusts the agent's SPIFFE certificate because the workload CA signed it.</li>
+          <li><strong>Locking the wire (TLS and mTLS):</strong> Before Alice's browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a private session key so nobody watching the network can read customer rows in transit.</li>
+          <li><strong>Verifying ID badges (tokens and certificates):</strong> Every identity boundary across <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1 = alice@corp.com</code> for database RLS) from the token server, and the agent's SPIFFE certificate from the workload CA.</li>
         </ol>
         <p>
-          Recent U.S. government guidance and <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud CISO Chris Betz's December 2026 PQC guide</a> warn that better cryptanalysis, human or AI-assisted, and future quantum computers put both jobs at risk. Figure 12B shows the two ways this hits our architecture:
+          Figure 12B shows the two direct ways this hits our architecture if either lock fails:
         </p>
         <ul>
-          <li><strong>Impact 1 ("Record today, read tomorrow"):</strong> An attacker copies encrypted traffic on Hops ①–④ today. Years later, once the handshake math can be broken, they recover the session key and read the saved database replies. For records that stay sensitive for years, the exposure starts now. Data on database disks uses <strong>AES-256 symmetric encryption</strong>, which relies on different math and stays safe with standard key lengths.</li>
-          <li><strong>Impact 2 (Forged ID badges defeat <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code>):</strong> An attacker who can forge RSA or ECDSA signatures can mint a <code>Token_obo</code> that says <code>sub=ceo@corp.com</code>, or a fake agent certificate. The gateways and MCP Toolbox accept it, and row-level security (<code>L7</code>) serves the CEO's rows. <code>T3</code>, <code>T4</code>, and <code>T5</code> come back with no misconfiguration at all.</li>
+          <li><strong>Impact 1 ("Harvest Now, Decrypt Later" / HNDL):</strong> Figure 12B shows a <code>Today → Years Later</code> gap because passively copying encrypted traffic off a transit link, peering point, or compromised network device is cheap and silent, while secrecy requirements last for decades. An adversary archives ciphertext from Hops ①–④ today and waits until AI-assisted cryptanalysis or a future quantum break cracks the classical handshake and recovers the session key. Any database reply whose value outlives the migration window (SSNs, medical records, financial disclosures, legal agreements, or trade secrets that stay sensitive for 10 to 20 years) becomes exposed the moment it crosses a classical handshake. Enabling hybrid post-quantum TLS 1.3 today protects newly captured traffic from future decryption. Meanwhile, data stored on database disks uses <strong>AES-256 symmetric encryption</strong>, which relies on different math and stays safe with standard key lengths.</li>
+          <li><strong>Impact 2 (Forged ID badges collapse <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code>):</strong> If an attacker can forge RSA or ECDSA signatures, that attacker can mint a fake <code>Token_obo</code> claiming <code>sub=ceo@corp.com</code> or forge an agent's SPIFFE certificate. The gateways and MCP Toolbox check the signature, accept the forged badge as valid, and pass <code>ceo@corp.com</code> to database Row-Level Security (<code>L7</code>), reopening <code>T3</code>, <code>T4</code>, and <code>T5</code> even with zero misconfigurations.</li>
         </ul>
       </div>
 
       <div class="diagram-frame" id="fig-pqc-broken-impact">
-        <svg viewBox="0 0 920 578" role="img" aria-label="What happens to the agent-to-database architecture if public-key encryption breaks: Store Now Decrypt Later on wire traffic and forged ID badges bypassing L1, L4, L5, and L7">
+        <svg viewBox="0 0 920 578" role="img" aria-label="What happens to the agent-to-database architecture if public-key encryption breaks: Harvest Now Decrypt Later (HNDL) on wire traffic and forged ID badges bypassing L1, L4, L5, and L7">
           <defs>
             <marker id="arr-brk-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--ink)"/></marker>
             <marker id="arr-brk-stop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--stop)"/></marker>
@@ -3409,11 +3412,11 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
           <text class="t-sub" x="735" y="156" style="font-size:10.8px;fill:var(--good)">Symmetric lock intact</text>
 
           <!-- Band 2: Two side-by-side Concrete Failure Paths -->
-          <!-- Left Card: Impact 1 (Wire Confidentiality / SNDL) -->
+          <!-- Left Card: Impact 1 (Wire Confidentiality / HNDL) -->
           <rect class="node-bad" x="28" y="196" width="422" height="270" rx="10"/>
           <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · LOCK 1 BREAKS (WIRE TRAFFIC)</text>
-          <text class="t-title" x="44" y="242" style="font-size:15.5px">"Record Today, Read Tomorrow"</text>
-          <text class="t-sub" x="44" y="261" style="font-size:12px">Breaks privacy of past customer database answers</text>
+          <text class="t-title" x="44" y="242" style="font-size:15px">Harvest Now, Decrypt Later (HNDL)</text>
+          <text class="t-sub" x="44" y="261" style="font-size:11.6px">Why: cheap to store now; secrets stay sensitive for years</text>
 
           <rect class="node-card" x="44" y="274" width="390" height="48" rx="6"/>
           <text class="t-mono" x="56" y="293" style="font-size:10.5px;fill:var(--ink)">1. TODAY</text>
@@ -3459,7 +3462,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
           <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Because Figure 4 keeps Lock 1 and Lock 2</text>
           <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">inside gateways and KMS (outside Python agent code), upgrading to quantum-safe locks requires zero agent rewrites.</text>
         </svg>
-        <div class="fig-caption"><span>Figure 12B — What breaks on our architecture if public-key encryption fails: recorded wire traffic can be decrypted years later (Impact 1), and forged signatures bypass L1, L4, L5, and database RLS L7 (Impact 2), while AES-256 disk encryption remains intact.</span></div>
+        <div class="fig-caption"><span>Figure 12B — What breaks on our architecture if public-key encryption fails: recorded wire traffic can be decrypted years later under a Harvest Now, Decrypt Later (HNDL) tactic (Impact 1), and forged signatures bypass L1, L4, L5, and database RLS L7 (Impact 2), while AES-256 disk encryption remains intact.</span></div>
       </div>
 
       <div class="post-prose" style="margin-top:20px;">
@@ -3467,10 +3470,23 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
           <strong>Why out-of-process boundaries pay off twice:</strong> moving TLS termination, mTLS validation, and token verification outside Python agent code keeps credentials away from a prompt-injected model today, and turns future encryption upgrades (whether driven by human researchers, AI-assisted cryptanalysis, or quantum computers) into proxy configuration changes and routine key rotations.
         </div>
         <p>
-          Figure 12C shows <strong>cryptographic agility</strong> in practice: managed load balancers, BoringSSL-based Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> handle the algorithms, so the agent code does not change. Google Cloud plans to move its main services to post-quantum encryption by 2029, and some pieces work today. Hybrid post-quantum TLS 1.3 (<code>X25519MLKEM768</code>) runs on Google Cloud API endpoints (<code>*.googleapis.com</code>), Cloud Load Balancers, and Chrome. <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener"><code>ML-KEM</code></a> (FIPS 203), <code>ML-DSA</code> (FIPS 204), <code>SLH-DSA</code> (FIPS 205), and quantum-safe key import (HPKE) are available in Cloud KMS, BoringSSL, and Tink.
+          Designing for PQC in advance adds zero custom cryptography to Python agent code and requires zero guessing about future quantum timelines. Figure 12C shows that <strong>cryptographic agility</strong> in practice across managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a>. In practice, readiness splits cleanly between what ships today and what still waits on identity standards:
         </p>
+        <ul>
+          <li><strong>Live today (transit encryption and agile code):</strong> <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">Hybrid post-quantum TLS 1.3</a> (<code>X25519MLKEM768</code>) already runs across Google Cloud API endpoints (<code>*.googleapis.com</code>), Cloud Load Balancers, and Chrome, pairing classical <code>X25519</code> with <code>ML-KEM</code> (FIPS 203). Application gateways and MCP servers stay agile by avoiding hardcoded algorithm checks (such as <code>alg == "RS256"</code>) and static leaf certificate pinning.</li>
+          <li><strong>Waiting on ecosystem standards (signed ID badges):</strong> <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener"><code>ML-KEM</code></a> (FIPS 203), <code>ML-DSA</code> (FIPS 204), <code>SLH-DSA</code> (FIPS 205), and quantum-safe key import (HPKE) are generally available in Cloud KMS, BoringSSL, and Tink for custom signing workloads, while mainstream corporate OIDC identity providers, OAuth/JWT token specs (<code>Token_in</code> and <code>Token_obo</code>), and SPIFFE certificate chains are still rolling out PQC support. Keeping proxies, SDKs, and JWKS rotation current turns future signing migrations into configuration switches once identity providers enable them.</li>
+        </ul>
         <p>
-          Post-quantum readiness follows a shared-responsibility model (Google Cloud secures the platform; customers own application clients, IdPs, proxies, and tool connectors) across four practical steps (see <a href="ref/mtls-and-tokens.html#pqc-crypto-agility">mTLS, Token Exchange, and Post-Quantum Crypto-Agility</a> for the full wire-surface table):
+          <strong>Where PQC rollouts actually break today.</strong> Adopting post-quantum algorithms changes wire packet sizes and library assumptions long before a cryptographically relevant quantum computer exists. Four concrete failure modes appear in enterprise testing:
+        </p>
+        <ul>
+          <li><strong>Multi-packet TLS handshakes dropped by middleboxes:</strong> A hybrid <code>X25519MLKEM768</code> key share adds roughly 1.2 KB to the initial TLS <code>ClientHello</code>, pushing it past a single 1,500-byte Ethernet frame into multiple TCP segments. Older corporate firewalls and inspection appliances that assume a single-packet <code>ClientHello</code> silently drop or stall these connections.</li>
+          <li><strong>HTTP header limits exceeded by larger signatures:</strong> Classical ECDSA signatures take 64 bytes, while NIST <code>ML-DSA</code> and <code>SLH-DSA</code> keys and signatures grow to several kilobytes. Once identity providers issue PQC-signed <code>Token_in</code> or <code>Token_obo</code> JWTs or longer certificate chains, <code>Authorization: Bearer</code> headers can exceed default 8 KB or 16 KB limits on web servers, proxies, and API gateways, returning HTTP <code>431</code> errors.</li>
+          <li><strong>Hardcoded algorithm allowlists and certificate pinning:</strong> Any MCP tool server, gateway, or client that hardcodes <code>alg == "RS256"</code>, checks fixed signature byte lengths, or pins a static leaf certificate fails as soon as an issuer rotates keys.</li>
+          <li><strong>Legacy connectors stuck on TLS 1.2 and handshake overhead:</strong> Older third-party MCP servers or database drivers running outdated OpenSSL builds lack <code>TLS 1.3</code> and fail hybrid negotiation under strict Organization Policies. Larger certificates and signatures also add measurable handshake CPU and bandwidth on high-QPS paths, making pooled connections and TLS session resumption essential.</li>
+        </ul>
+        <p>
+          Google Cloud targets completing its move to post-quantum encryption across main services by 2029 under a shared-responsibility model (Google Cloud secures the platform; customers own application clients, IdPs, proxies, and tool connectors) across four practical steps (see the official <a href="https://cloud.google.com/security/resources/post-quantum-cryptography" target="_blank" rel="noopener">Google Cloud Post-Quantum Cryptography Hub</a> and <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">Post-Quantum TLS documentation</a>):
         </p>
         <ol>
           <li><strong>Map a Cryptographic Bill of Materials (CBOM):</strong> Inventory public-key algorithms, keys, certificates, and IdP issuers across agent and data projects using Cloud Asset Inventory and the Cloud KMS asymmetric PQC insights dashboard.</li>
@@ -3552,7 +3568,7 @@ Security team sees toolbox-sa ran <span class="hl-k">SELECT</span> on orders at 
           <!-- Row 1: Transit -->
           <rect class="node-bad" x="28" y="228" width="396" height="96" rx="8"/>
           <text class="t-mono" x="42" y="249" style="fill:var(--stop);font-size:10.8px">TRANSIT · TLS &amp; mTLS KEY EXCHANGE</text>
-          <text class="t-title" x="42" y="270" style="font-size:14.5px">Store Now, Decrypt Later (SNDL)</text>
+          <text class="t-title" x="42" y="270" style="font-size:14.5px">Harvest Now, Decrypt Later (HNDL)</text>
           <text class="t-sub" x="42" y="291" style="font-size:12.2px">Classical ECDHE/RSA handshakes can be recorded today</text>
           <text class="t-sub" x="42" y="309" style="font-size:12.2px">and decrypted later on long-lived customer records.</text>
 
@@ -4607,7 +4623,7 @@ orders_mcp_toolset = McpToolset(
         <ul>
           <li><strong>1. Inline screening at the gateways (Envoy <code>ext_proc</code> → <code>Model Armor</code>):</strong> The Ingress Agent Gateway (<code>prompt and reply</code>), the Egress Agent Gateway (<code>path in ['/mcp', '/a2a/']</code>), and organization-wide <strong>Model Armor floor settings</strong> on <code>Gemini on Agent Platform</code> all call <strong>Model Armor</strong> templates for prompt-injection and jailbreak detection (<code>piAndJailbreakFilterSettings</code>), malicious URLs, and sensitive data.</li>
           <li><strong>2. Normalization and a fail-closed <code>after_tool_callback</code>:</strong> Before screening tool output in ADK, a Python normalizer unwraps each string field of the MCP <code>CallToolResult</code>, applies Unicode <code>NFKC</code>, strips zero-width and tag characters, and expands Base64, so hidden payloads reach the detector one field at a time. Model Armor runs its <code>pi_and_jailbreak</code> detector on <code>sanitizeUserPrompt</code>, so database rows go through <code>sanitizeUserPrompt</code> before the next model turn. In a VPC with no NAT, the regional endpoint (<code>modelarmor.&lt;region&gt;.rep.googleapis.com</code>) is reached through a Regional PSC NEG behind a Regional Internal HTTPS ALB, with its CA certificate mounted from Secret Manager. Unless Model Armor returns <code>invocation_result == SUCCESS</code> and <code>filter_match_state == NO_MATCH_FOUND</code>, the callback <strong>fails closed</strong> and replaces the tool output with a safe error.</li>
-          <li><strong>3. Surrogate tokens with Cloud SDP:</strong> For free-text columns that may contain PII, <strong>Cloud SDP</strong> (<code>deidentify_content</code> with <code>CryptoDeterministicConfig</code>) replaces raw identifiers with stable tokens (such as <code>[PERSON_TOKEN(12):a9f3...]</code>) before the row reaches the model, so the agent can still refer to people without seeing their PII.</li>
+          <li><strong>3. Surrogate tokens with Cloud SDP:</strong> For free-text columns that may contain PII, <strong>Cloud SDP</strong> (<code>deidentify_content</code> with <code>CryptoDeterministicConfig</code>) replaces raw identifiers with stable tokens (such as <code>[PERSON_TOKEN(12):a9f3...]</code>) before the row reaches the model, so the agent can still refer to people without seeing raw PII.</li>
         </ul>
         <p style="margin-top:12px;">
           Under the hood, an inline content guardrail is not an opaque filter: the proxy pauses the HTTP stream, sends the buffered request or response payload over gRPC (<code>envoy.filters.http.ext_proc</code> with <code>failure_mode_allow: false</code>), and executes the four-stage pipeline shown in Figure 18 before forwarding:
@@ -5058,7 +5074,7 @@ gcloud dns record-sets create <span class="hl-s">"*.run.app."</span> <span class
 
       <div class="closes"><span><b>Closes:</b> T6 public IP exposure &amp; internet routing (zero external IPs, zero Cloud NAT)</span><span><i>Still open:</i> T2 hidden instructions reaching the privileged agent · T6 stolen credentials used from outside the project · T7 human write approval · T8 audit &amp; kill switch</span></div>
       <p class="deeper">Go deeper: <a href="ref/psc-and-vpc-sc.html">Private Service Connect (PSC) &amp; VPC Service Controls Deep Dive — Complete Topology, DNS, and CLI Setup</a> · In the lab: <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/docs/03_PHASE2_GCP_FOUNDATION.md" target="_blank" rel="noopener">Phase 2 Foundation</a> &amp; <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/infra/terraform/02_governed_foundation/network.tf" target="_blank" rel="noopener"><code>network.tf</code></a> · Try it: <a href="ep01_securing_agent_to_database-lab/guide/site/step-2/">Lab Step 2: the governed network</a>.</p>
-      <div class="post-prose" style="margin-top:14px;"><p>Packets now stay on private IPs inside your VPC. But what if an attacker steals an OAuth token or service-account key and calls BigQuery, Cloud SQL, or Cloud Run from their own Google Cloud project? That needs a data perimeter around the project itself.</p></div>
+      <div class="post-prose" style="margin-top:14px;"><p>Packets now stay on private IPs inside your VPC. But what if an attacker steals an OAuth token or service-account key and calls BigQuery, Cloud SQL, or Cloud Run from an outside Google Cloud project? That needs a data perimeter around the project itself.</p></div>
     </div>
   </section>
 
@@ -6432,7 +6448,7 @@ Authorization: Bearer &lt;Token_obo_or_KMS_Context_JWT&gt;
         <h3 id="residual-risk">Residual risk</h3>
         <p>No architecture removes all risk, and this one leaves several open:</p>
         <ul>
-          <li><strong>An authorized user leaking their own data.</strong> The controls stop cross-tenant access; they do not stop a user from exporting rows they are entitled to see.</li>
+          <li><strong>An authorized user leaking authorized data.</strong> The controls stop cross-tenant access; they do not stop a user from exporting rows they are entitled to see.</li>
           <li><strong>A compromised identity provider or administrator.</strong> Every boundary here trusts the token issuer, IAM, and the people who configure them.</li>
           <li><strong>Misconfiguration.</strong> A boundary holds only as configured: one permissive policy, a missing <code>FORCE ROW LEVEL SECURITY</code>, or a wildcard egress rule reopens the path.</li>
           <li><strong>Approval fatigue.</strong> A human who approves every card without reading it is not a control.</li>
