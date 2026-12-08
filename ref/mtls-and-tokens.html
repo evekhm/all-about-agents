@@ -499,8 +499,118 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
       <div class="post-prose" id="pqc-crypto-agility">
         <h3>3. Crypto-Agility and Post-Quantum Cryptography (PQC) on the Agent Wire</h3>
-        <p>Every authentication boundary in this reference relies on asymmetric (public-key) cryptography—both for TLS/mTLS key exchange and for digital signatures on SPIFFE X.509 certificates, OIDC <code>Token_in</code>, exchanged <code>Token_obo</code>, Cloud KMS context JWTs, and <code>ID-JAG</code> assertions. Long-lived customer payloads traveling over classical TLS key exchange face passive <strong>"store now, decrypt later" (SNDL)</strong> traffic harvesting, while certificate authorities and token issuers face long-term pressure from advances in human and agentic cryptanalysis alongside future cryptographically relevant quantum computers (CRQCs). Symmetric ciphers such as AES-256 retain strong security margins with standard key lengths; asymmetric key exchange and digital signatures carry the primary migration priority.</p>
-        <p>Isolating TLS termination, mTLS validation, and JWT verification inside managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> provides <strong>cryptographic agility</strong>: upgrading algorithms happens through configuration, proxy image rollouts, and JWKS or KMS key rotation while keeping agent application code unchanged. Under <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's shared-responsibility PQC model</a>, Google Cloud targets PQC migration across in-scope infrastructure and services by 2029, while customers own application clients, IdPs, Envoy configurations, and third-party tool connectors.</p>
+        <p>Every authentication boundary in this reference trusts public-key cryptography (asymmetric algorithms such as RSA and ECDSA) in two places on the wire:</p>
+        <ol>
+          <li><strong>Locking the wire (TLS and mTLS):</strong> Before the browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a private session key so nobody watching the network can read customer rows in transit.</li>
+          <li><strong>Signing ID badges (tokens and certificates):</strong> Every identity boundary across <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature: <code>Token_in</code> signed by the corporate IdP, <code>Token_obo</code> signed by the token server (binding <code>$1</code> for database RLS), and SPIFFE X.509 certificates signed by the workload CA.</li>
+        </ol>
+        <p>If public-key math is broken (by future cryptographically relevant quantum computers or advances in human and AI-assisted cryptanalysis), two direct failures hit the architecture (Figure 2): first, encrypted wire traffic captured today can be decrypted years later ("store now, decrypt later"), exposing saved customer replies; second, forged RSA or ECDSA signatures mint fake <code>Token_obo</code> assertions or SPIFFE certificates that bypass <code>L1</code>, <code>L4</code>, <code>L5</code>, and database RLS (<code>L7</code>). Meanwhile, database disk storage relies on <strong>AES-256 symmetric encryption</strong>, which retains strong security margins with standard key lengths.</p>
+      </div>
+      <div class="diagram-frame" id="fig-pqc-broken-impact">
+        <svg viewBox="0 0 920 578" role="img" aria-label="What happens to the agent-to-database architecture if public-key encryption breaks: Store Now Decrypt Later on wire traffic and forged ID badges bypassing L1, L4, L5, and L7">
+          <defs>
+            <marker id="arr-brk-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--ink)"/></marker>
+            <marker id="arr-brk-stop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--stop)"/></marker>
+          </defs>
+          <rect class="zone-box" x="14" y="14" width="892" height="550" rx="12"/>
+          <text class="t-zone" x="32" y="38" style="font-size:11.5px">WHAT HAPPENS TO OUR ARCHITECTURE IF PUBLIC-KEY ENCRYPTION BREAKS?</text>
+
+          <rect x="28" y="54" width="162" height="122" rx="8" style="fill:var(--cyan-soft);stroke:var(--cyan);stroke-width:1.8"/>
+          <text class="t-title" x="39" y="77" style="fill:var(--cyan);font-size:14px">1. User (Alice)</text>
+          <text class="t-sub" x="39" y="94" style="font-size:11px">Browser / Chat UI</text>
+          <rect class="node-card" x="37" y="104" width="144" height="62" rx="5"/>
+          <text class="t-sub" x="45" y="122" style="font-size:11px;fill:var(--ink);font-weight:700">Signs in → Token_in</text>
+          <text class="t-mono" x="45" y="139" style="font-size:9.8px;fill:var(--muted)">sub: alice@corp.com</text>
+          <text class="t-sub" x="45" y="156" style="font-size:11px">Sends order question</text>
+
+          <path class="edge-line" d="M190 115 H244" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
+          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 1</text>
+          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">TLS wire</text>
+          <text class="t-sub" x="217" y="135" text-anchor="middle" style="font-size:9.6px">Hides rows</text>
+
+          <rect x="248" y="54" width="194" height="122" rx="8" style="fill:var(--panel-2);stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4"/>
+          <text class="t-title" x="259" y="77" style="font-size:14px">L1 / L5 Gateways</text>
+          <text class="t-sub" x="259" y="94" style="font-size:11px">Ingress · Egress · STS</text>
+          <rect class="node-card" x="257" y="104" width="176" height="62" rx="5"/>
+          <text class="t-sub" x="265" y="122" style="font-size:11px;fill:var(--ink)">Checks Token_in signature</text>
+          <text class="t-sub" x="265" y="139" style="font-size:11px;fill:var(--ink)">Mints signed Token_obo</text>
+          <text class="t-sub" x="265" y="156" style="font-size:11px;fill:var(--ink)">Checks Agent SPIFFE cert</text>
+
+          <path class="edge-line" d="M442 115 H496" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
+          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 2</text>
+          <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">Signed ID</text>
+          <text class="t-sub" x="469" y="135" text-anchor="middle" style="font-size:9.6px">Proves who</text>
+
+          <rect class="node-violet" x="500" y="54" width="168" height="122" rx="8"/>
+          <text class="t-title" x="511" y="77" style="fill:var(--violet);font-size:14px">2. Agent + MCP</text>
+          <text class="t-sub" x="511" y="94" style="font-size:11px">ADK · L4 Tool Server</text>
+          <rect class="node-card" x="509" y="104" width="150" height="62" rx="5"/>
+          <text class="t-sub" x="517" y="122" style="font-size:11px;fill:var(--ink);font-weight:700">L4 trusts Token_obo</text>
+          <text class="t-mono" x="517" y="139" style="font-size:9.8px;fill:var(--muted)">binds $1 = sub claim</text>
+          <text class="t-sub" x="517" y="156" style="font-size:11px">Fixed SQL template</text>
+
+          <path class="edge-line" d="M668 115 H714" marker-end="url(#arr-brk-ink)"/>
+          <text class="t-mono" x="691" y="104" text-anchor="middle" style="font-size:10px;fill:var(--muted)">$1=user</text>
+
+          <rect x="718" y="54" width="174" height="122" rx="8" style="fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.8"/>
+          <text class="t-title" x="729" y="77" style="fill:var(--amber);font-size:14px">3. Database (L7)</text>
+          <text class="t-sub" x="729" y="94" style="font-size:11px">Cloud SQL / BigQuery</text>
+          <rect class="node-card" x="727" y="104" width="156" height="62" rx="5"/>
+          <text class="t-sub" x="735" y="122" style="font-size:11px;fill:var(--ink)">L7 RLS filters by $1</text>
+          <text class="t-mono" x="735" y="139" style="font-size:10px;fill:var(--good)">SAFE: Disk AES-256</text>
+          <text class="t-sub" x="735" y="156" style="font-size:10.8px;fill:var(--good)">Symmetric lock intact</text>
+
+          <rect class="node-bad" x="28" y="196" width="422" height="270" rx="10"/>
+          <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · LOCK 1 BREAKS (WIRE TRAFFIC)</text>
+          <text class="t-title" x="44" y="242" style="font-size:15.5px">"Record Today, Read Tomorrow"</text>
+          <text class="t-sub" x="44" y="261" style="font-size:12px">Breaks privacy of past customer database answers</text>
+
+          <rect class="node-card" x="44" y="274" width="390" height="48" rx="6"/>
+          <text class="t-mono" x="56" y="293" style="font-size:10.5px;fill:var(--ink)">1. TODAY</text>
+          <text class="t-sub" x="56" y="311" style="font-size:11.8px;fill:var(--muted)">Attacker silently copies encrypted traffic off Hops 1–4.</text>
+
+          <path d="M239 322 V337" style="stroke:var(--stop);stroke-width:2;fill:none" marker-end="url(#arr-brk-stop)"/>
+
+          <rect class="node-card" x="44" y="339" width="390" height="48" rx="6"/>
+          <text class="t-mono" x="56" y="358" style="font-size:10.5px;fill:var(--ink)">2. YEARS LATER</text>
+          <text class="t-sub" x="56" y="376" style="font-size:11.8px;fill:var(--muted)">Quantum or math break cracks old handshake → session key.</text>
+
+          <path d="M239 387 V402" style="stroke:var(--stop);stroke-width:2;fill:none" marker-end="url(#arr-brk-stop)"/>
+
+          <rect x="44" y="404" width="390" height="48" rx="6" style="fill:var(--panel);stroke:var(--stop);stroke-width:1.6"/>
+          <text class="t-mono" x="56" y="423" style="font-size:10.5px;fill:var(--stop)">RESULT ON OUR PICTURE</text>
+          <text class="t-sub" x="56" y="441" style="font-size:11.8px;fill:var(--ink)">Saved customer SSNs and orders become plaintext.</text>
+
+          <rect class="node-bad" x="470" y="196" width="422" height="270" rx="10"/>
+          <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · LOCK 2 BREAKS (SIGNED BADGES)</text>
+          <text class="t-title" x="486" y="242" style="font-size:15.5px">"Forged ID Badges Bypass L1, L4, L5 &amp; L7"</text>
+          <text class="t-sub" x="486" y="261" style="font-size:12px">Breaks tenant isolation even with zero config bugs</text>
+
+          <rect class="node-card" x="486" y="274" width="390" height="48" rx="6"/>
+          <text class="t-mono" x="498" y="293" style="font-size:10.5px;fill:var(--ink)">1. FORGED SIGNATURE</text>
+          <text class="t-sub" x="498" y="311" style="font-size:11.8px;fill:var(--muted)">Attacker mints fake Token_obo (sub=ceo@corp.com) or cert.</text>
+
+          <path d="M681 322 V337" style="stroke:var(--stop);stroke-width:2;fill:none" marker-end="url(#arr-brk-stop)"/>
+
+          <rect class="node-card" x="486" y="339" width="390" height="48" rx="6"/>
+          <text class="t-mono" x="498" y="358" style="font-size:10.5px;fill:var(--ink)">2. GATES ACCEPT IT</text>
+          <text class="t-sub" x="498" y="376" style="font-size:11.8px;fill:var(--muted)">L1, L5, and L4 verify the forged signature as genuine.</text>
+
+          <path d="M681 387 V402" style="stroke:var(--stop);stroke-width:2;fill:none" marker-end="url(#arr-brk-stop)"/>
+
+          <rect x="486" y="404" width="390" height="48" rx="6" style="fill:var(--panel);stroke:var(--stop);stroke-width:1.6"/>
+          <text class="t-mono" x="498" y="423" style="font-size:10.5px;fill:var(--stop)">RESULT ON OUR PICTURE</text>
+          <text class="t-sub" x="498" y="441" style="font-size:11.8px;fill:var(--ink)">L7 RLS returns the CEO's rows; T3, T4 &amp; T5 reopen.</text>
+
+          <rect class="node-good" x="28" y="480" width="864" height="70" rx="8"/>
+          <text class="t-mono" x="44" y="501" style="fill:var(--good);font-size:10.8px">WHAT STAYS SAFE · AND WHY OUR ARCHITECTURE MAKES THE FIX PAINLESS</text>
+          <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Because Figure 4 keeps Lock 1 and Lock 2</text>
+          <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">inside gateways and KMS (outside Python agent code), upgrading to quantum-safe locks requires zero agent rewrites.</text>
+        </svg>
+        <div class="fig-caption"><span>Figure 2 — What breaks on our architecture if public-key encryption fails: recorded wire traffic can be decrypted later (Impact 1), and forged signatures bypass L1, L4, L5, and database RLS L7 (Impact 2), while AES-256 disk encryption remains intact.</span></div>
+      </div>
+      <div class="post-prose" style="margin-top:18px;">
+        <p>Isolating TLS termination, mTLS validation, and JWT verification inside managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> provides <strong>cryptographic agility</strong> (Figure 3): upgrading algorithms happens through configuration, proxy image rollouts, and JWKS or KMS key rotation while keeping agent application code unchanged. Under <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's shared-responsibility PQC model</a>, Google Cloud targets PQC migration across in-scope infrastructure and services by 2029, while customers own application clients, IdPs, Envoy configurations, and third-party tool connectors.</p>
       </div>
       <div class="diagram-frame" id="fig-pqc-wire">
         <svg viewBox="0 0 920 556" role="img" aria-label="Post-Quantum Crypto-Agility on the Agent Wire: Public-Key Exposure and Out-of-Process Upgrades on Google Cloud">
@@ -611,7 +721,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="685" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">4. Test Early</text>
           <text class="t-sub" x="685" y="511" style="font-size:11px">PQ APIs &amp; load balancers</text>
         </svg>
-        <div class="fig-caption"><span>Figure 2 — Public-key exposure and post-quantum crypto-agility on the agent wire.</span></div>
+        <div class="fig-caption"><span>Figure 3 — Public-key exposure and post-quantum crypto-agility on the agent wire.</span></div>
       </div>
       <div class="tbl-wrap">
         <table>
