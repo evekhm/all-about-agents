@@ -499,7 +499,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
       <div class="post-prose" id="pqc-crypto-agility">
         <h3>3. Crypto-Agility and Post-Quantum Cryptography (PQC) on the Agent Wire</h3>
-        <p>Post-quantum cryptography (PQC) is regular encryption software running on standard CPUs, built on math problems (geometric lattices in <code>ML-KEM</code> and <code>ML-DSA</code>, hash trees in <code>SLH-DSA</code>) chosen to resist both AI-assisted cryptanalysis and future quantum attacks. Large quantum computers remain years away, yet on December 2, 2026, the NSA and <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's December 2026 PQC guide</a> urged enterprises to speed up the move because rapid progress in human and AI-assisted (agentic) cryptanalysis puts classical RSA and ECDSA under growing pressure, while enterprise crypto migrations routinely take five to ten years.</p>
+        <p>Post-quantum cryptography (PQC) is regular encryption software running on standard CPUs, built on math problems (geometric lattices in <a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener"><code>ML-KEM</code></a> and <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener"><code>ML-DSA</code></a>, hash trees in <a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener"><code>SLH-DSA</code></a>) chosen to resist both AI-assisted cryptanalysis and future quantum attacks. Large quantum computers remain years away, yet on December 2, 2026, the NSA and <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's December 2026 PQC guide</a> urged enterprises to speed up the move because rapid progress in human and AI-assisted (agentic) cryptanalysis puts classical RSA and ECDSA under growing pressure, while enterprise crypto migrations routinely take five to ten years.</p>
         <p>Every authentication boundary in this reference trusts classical public-key cryptography (asymmetric algorithms such as RSA and ECDSA) in two places on the wire:</p>
         <ol>
           <li><strong>Locking the wire (TLS and mTLS):</strong> Before the browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a private session key so nobody watching the network can read customer rows in transit.</li>
@@ -530,7 +530,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="217" y="135" text-anchor="middle" style="font-size:9.6px">Hides rows</text>
 
           <rect x="248" y="54" width="194" height="122" rx="8" style="fill:var(--panel-2);stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4"/>
-          <text class="t-title" x="259" y="77" style="font-size:14px">L1 / L5 Gateways</text>
+          <text class="t-title" x="259" y="77" style="font-size:14px">Auth Gateways</text>
           <text class="t-sub" x="259" y="94" style="font-size:11px">Ingress · Egress · STS</text>
           <rect class="node-card" x="257" y="104" width="176" height="62" rx="5"/>
           <text class="t-sub" x="265" y="122" style="font-size:11px;fill:var(--ink)">Checks Token_in signature</text>
@@ -544,9 +544,9 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
           <rect class="node-violet" x="500" y="54" width="168" height="122" rx="8"/>
           <text class="t-title" x="511" y="77" style="fill:var(--violet);font-size:14px">2. Agent + MCP</text>
-          <text class="t-sub" x="511" y="94" style="font-size:11px">ADK · L4 Tool Server</text>
+          <text class="t-sub" x="511" y="94" style="font-size:11px">ADK · MCP Tool Server</text>
           <rect class="node-card" x="509" y="104" width="150" height="62" rx="5"/>
-          <text class="t-sub" x="517" y="122" style="font-size:11px;fill:var(--ink);font-weight:700">L4 trusts Token_obo</text>
+          <text class="t-sub" x="517" y="122" style="font-size:11px;fill:var(--ink);font-weight:700">MCP trusts Token_obo</text>
           <text class="t-mono" x="517" y="139" style="font-size:9.8px;fill:var(--muted)">binds $1 = sub claim</text>
           <text class="t-sub" x="517" y="156" style="font-size:11px">Fixed SQL template</text>
 
@@ -554,10 +554,10 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-mono" x="691" y="104" text-anchor="middle" style="font-size:10px;fill:var(--muted)">$1=user</text>
 
           <rect x="718" y="54" width="174" height="122" rx="8" style="fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.8"/>
-          <text class="t-title" x="729" y="77" style="fill:var(--amber);font-size:14px">3. Database (L7)</text>
+          <text class="t-title" x="729" y="77" style="fill:var(--amber);font-size:14px">3. Database</text>
           <text class="t-sub" x="729" y="94" style="font-size:11px">Cloud SQL / BigQuery</text>
           <rect class="node-card" x="727" y="104" width="156" height="62" rx="5"/>
-          <text class="t-sub" x="735" y="122" style="font-size:11px;fill:var(--ink)">L7 RLS filters by $1</text>
+          <text class="t-sub" x="735" y="122" style="font-size:11px;fill:var(--ink)">DB RLS filters by $1</text>
           <text class="t-mono" x="735" y="139" style="font-size:10px;fill:var(--good)">SAFE: Disk AES-256</text>
           <text class="t-sub" x="735" y="156" style="font-size:10.8px;fill:var(--good)">Symmetric lock intact</text>
 
@@ -568,7 +568,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
           <rect class="node-card" x="44" y="274" width="390" height="48" rx="6"/>
           <text class="t-mono" x="56" y="293" style="font-size:10.5px;fill:var(--ink)">1. TODAY</text>
-          <text class="t-sub" x="56" y="311" style="font-size:11.8px;fill:var(--muted)">Attacker silently copies encrypted traffic off Hops 1–4.</text>
+          <text class="t-sub" x="56" y="311" style="font-size:11.8px;fill:var(--muted)">Attacker copies encrypted traffic between user, agent, and DB.</text>
 
           <path d="M239 322 V337" style="stroke:var(--stop);stroke-width:2;fill:none" marker-end="url(#arr-brk-stop)"/>
 
@@ -584,8 +584,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
           <rect class="node-bad" x="470" y="196" width="422" height="270" rx="10"/>
           <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · LOCK 2 BREAKS (SIGNED BADGES)</text>
-          <text class="t-title" x="486" y="242" style="font-size:15.5px">"Forged ID Badges Bypass L1, L4, L5 &amp; L7"</text>
-          <text class="t-sub" x="486" y="261" style="font-size:12px">Breaks tenant isolation even with zero config bugs</text>
+          <text class="t-title" x="486" y="242" style="font-size:15px">Forged ID Badges Bypass Every Check</text>
+          <text class="t-sub" x="486" y="261" style="font-size:11.6px">Breaks tenant isolation even with zero config bugs</text>
 
           <rect class="node-card" x="486" y="274" width="390" height="48" rx="6"/>
           <text class="t-mono" x="498" y="293" style="font-size:10.5px;fill:var(--ink)">1. FORGED SIGNATURE</text>
@@ -595,13 +595,13 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
           <rect class="node-card" x="486" y="339" width="390" height="48" rx="6"/>
           <text class="t-mono" x="498" y="358" style="font-size:10.5px;fill:var(--ink)">2. GATES ACCEPT IT</text>
-          <text class="t-sub" x="498" y="376" style="font-size:11.8px;fill:var(--muted)">L1, L5, and L4 verify the forged signature as genuine.</text>
+          <text class="t-sub" x="498" y="376" style="font-size:11.8px;fill:var(--muted)">Gateways and MCP verify the forged signature as genuine.</text>
 
           <path d="M681 387 V402" style="stroke:var(--stop);stroke-width:2;fill:none" marker-end="url(#arr-brk-stop)"/>
 
           <rect x="486" y="404" width="390" height="48" rx="6" style="fill:var(--panel);stroke:var(--stop);stroke-width:1.6"/>
           <text class="t-mono" x="498" y="423" style="font-size:10.5px;fill:var(--stop)">RESULT ON OUR PICTURE</text>
-          <text class="t-sub" x="498" y="441" style="font-size:11.8px;fill:var(--ink)">L7 RLS returns the CEO's rows; T3, T4 &amp; T5 reopen.</text>
+          <text class="t-sub" x="498" y="441" style="font-size:11.8px;fill:var(--ink)">Database RLS returns the CEO's rows; tenant isolation fails.</text>
 
           <rect class="node-good" x="28" y="480" width="864" height="70" rx="8"/>
           <text class="t-mono" x="44" y="501" style="fill:var(--good);font-size:10.8px">WHAT STAYS SAFE · AND WHY OUR ARCHITECTURE MAKES THE FIX PAINLESS</text>
