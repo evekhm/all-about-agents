@@ -782,6 +782,46 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
     
     </div>
   </section>
+
+  <section class="sheet" id="delegated-token-rules">
+    <div class="sheet-h">
+      <div>
+        <span class="sec-badge">From Episode 01 · Token Exchange</span>
+        <h2>Binding Delegated Tokens: What Is Bound, and Five Design Rules</h2>
+        <p>Moved here from the Episode 01 token-exchange step: which parts of the chain are bound, where the auth manager fits, and the rules an exchanged token must follow.</p>
+      </div>
+    </div>
+    <div class="sheet-b">
+      <div class="post-prose">
+        <p>
+          <strong>What is bound, and what is not.</strong> mTLS proves which agent opened the connection to the egress gateway; it says nothing about <code>Token_obo</code>. Google Cloud's managed binding of agent credentials to a certificate and a proof-of-possession key covers the agent's own tokens for Google APIs. It does not cover <code>Token_obo</code>, which your IdP issues for your own tool server.
+        </p>
+        <p>
+          Binding <code>Token_obo</code> takes two parts you supply. First, the issuer embeds the agent's key thumbprint (<code>cnf.jkt</code>) during the exchange, which needs an IdP that supports DPoP at its token endpoint. Second, a verifier checks the proof on every call. MCP Toolbox validates a bearer JWT (signature, <code>iss</code>, <code>aud</code>, <code>exp</code>, scopes) and does not check DPoP proofs, so an Envoy sidecar in front of it checks the proof and thumbprint, then passes the token on over localhost. The proof travels in HTTP headers, so it survives TLS termination at proxies that forward the <code>DPoP</code> header unchanged. Where the IdP cannot bind exchanged tokens, <code>Token_obo</code> stays a bearer token, protected by its single audience, its five-minute lifetime, and the <a href="../ep01_securing_agent_to_database.html#part-10">private network path</a> that only the gateway can use. For certificate-bound tokens (<a href="https://datatracker.ietf.org/doc/html/rfc8705" target="_blank" rel="noopener"><code>RFC 8705</code></a>), keeping the private key in a hypervisor signing oracle, an HSM, or an offload processor such as Google Titanium stops a compromised workload from exporting it.
+        </p>
+        <p>
+          <strong>Where the auth manager fits.</strong> Agent Identity auth manager is a Google-managed credential vault and OAuth broker. It stores API keys and client credentials, runs the user-consent (three-legged) OAuth flow for an external service, and injects the resulting tokens into tool calls. That suits an agent calling a SaaS API after a one-time consent screen. It does not turn the user's incoming token into a new audience-restricted token on each call, which this stage needs, so the internal tool server here uses the IdP or Security Token Service exchange above.
+        </p>
+        <h3>Closing the Gap: Design Rules for Delegated Tokens</h3>
+        <p>
+          A vaulted token proves that a user consented once. It does not say which agent is presenting it, for which task, or to which server. An exchanged token can say all three. Where no managed service issues such tokens for an internal tool server, you assemble the exchange from the identity provider or a self-hosted broker, and five rules decide whether it holds.
+        </p>
+        <ol>
+          <li><strong>Exchange outside the agent.</strong> The egress proxy performs the exchange in its external-authorization step and rewrites the <code>Authorization</code> header. The agent process, which reads untrusted text, never holds the downstream token.</li>
+          <li><strong>Name the user, the actor, and the audience.</strong> <code>sub</code> is the user, <code>act</code> is the agent's workload identity (<a href="https://datatracker.ietf.org/doc/html/rfc8693" target="_blank" rel="noopener"><code>RFC 8693</code></a>), and <code>aud</code> is exactly one tool server (<a href="https://datatracker.ietf.org/doc/html/rfc8707" target="_blank" rel="noopener"><code>RFC 8707</code></a>). The tool server rejects a token that lacks any of the three.</li>
+          <li><strong>Scope to the task, not only to the user and the agent.</strong> Effective authority becomes <code>Agent Scope ∩ User Scope ∩ Task Scope</code>. A request about order ORD-104 needs a token good for order ORD-104, not for every order the user owns. The limit can travel as <code>authorization_details</code> (<a href="https://datatracker.ietf.org/doc/html/rfc9396" target="_blank" rel="noopener"><code>RFC 9396</code></a>, Rich Authorization Requests) or in an attenuable token such as <a href="https://www.biscuitsec.org/" target="_blank" rel="noopener">Biscuit</a>, where each hop may add a restriction and none may remove one.</li>
+          <li><strong>Bind the restriction to the token.</strong> A restriction carried in a separate header can be dropped by any intermediary, and the token then works unrestricted. Place the restriction inside the signed token, or bind the two (for example, the header carries a hash of the token) so that neither is accepted alone.</li>
+          <li><strong>Fail closed, and treat the restriction as part of the identity.</strong> The broker rejects the call when it cannot attach the restriction. The verifier rejects a token whose expected restriction is absent. Any cache of validated tokens is keyed on the token and the restriction together, and the restriction is redacted from logs because it describes customer resources.</li>
+        </ol>
+        <p>
+          In the self-managed sidecar pattern, this episode meets rules 1, 2, and 5: Envoy and <code>tokenx</code> perform the exchange, MCP Toolbox checks <code>aud</code>, and the Envoy sidecar in front of it checks <code>act</code> (MCP Toolbox validates only the bearer JWT). On Agent Runtime the exchange runs as custom ADK code inside the agent process, so rule 1 holds only in the sidecar pattern. Rule 3 is met in part: <code>Token_obo</code> carries one audience and one scope (<code>orders:read</code>) but no per-task limit; <a href="../ep01_securing_agent_to_database.html#part-05">row-level security and stored procedures</a> enforce the row and amount limits one layer down. Rule 4 applies once a task limit is added.
+        </p>
+        <p>
+          <strong>Two newer patterns: IETF Cross-App Access (<code>ID-JAG</code>) and off-node credential injection.</strong> A one-step <code>RFC 8693</code> exchange ties token issuance to the calling runtime and assumes every target trusts the corporate IdP directly. The emerging <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/" target="_blank" rel="noopener">Identity Assertion JWT Authorization Grant (<code>ID-JAG</code>, Cross-App Access)</a> splits delegation into two legs, first <code>RFC 8693</code> and then <a href="https://datatracker.ietf.org/doc/html/rfc7523" target="_blank" rel="noopener"><code>RFC 7523</code></a>. Leg 1 turns the caller's identity into a short-lived assertion that grants no API access by itself. Policy and content checks run between the legs. Leg 2 redeems the assertion at the target's authorization server only after those checks pass. Separately, managed agent platforms (such as the design announced with <a href="https://cloud.google.com/blog/topics/ai-infrastructure/introducing-agent-compute-engine-and-expanded-agent-governance" target="_blank" rel="noopener">Agent Compute Engine</a> and Agent Gateway) move the credential swap off the agent's host into a gateway; the lab's <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/PROGRESS.md" target="_blank" rel="noopener">gateway-injection spike</a> tried this with <code>AuthzExtension</code> rewriting <code>Authorization</code> outside <code>AgentRuntime</code>. For older APIs without an OAuth exchange, the gateway can use <strong>synthetic credential substitution</strong>: the agent holds only a placeholder string, and the gateway swaps in the real vaulted credential over TLS to the allowed host.
+        </p>
+      </div>
+    </div>
+  </section>
 </main>
 <script>
 document.getElementById("theme-toggle").addEventListener("click", function() {
