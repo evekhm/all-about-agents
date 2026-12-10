@@ -7,6 +7,7 @@ from pathlib import Path
 LAB_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = LAB_ROOT.parent
 EPISODE_HTML = REPO_ROOT / "ep01_securing_agent_to_database.html"
+AUDIT_REF_HTML = REPO_ROOT / "ref" / "audit-and-containment.html"
 
 
 def test_episode_html_snippets_match_lab_symbols() -> None:
@@ -35,10 +36,12 @@ def test_episode_html_snippets_match_lab_symbols() -> None:
     assert "class SafeNoteSummary" in quarantine and "SafeNoteSummary" in html
     assert 'include_contents="none"' in quarantine and "include_contents" in html
 
-    # Stage 13: chain_of_custody.sql trace_id join
+    # Build Step 11: chain_of_custody.sql trace_id join (the SQL lives on the audit reference page)
     coc = (LAB_ROOT / "db" / "bigquery" / "03_chain_of_custody.sql").read_text(encoding="utf-8")
+    audit_ref: str = AUDIT_REF_HTML.read_text(encoding="utf-8")
     assert "agent_tool_turns" in coc and "db_data_access" in coc
-    assert "agent_tool_turns" in html and "db_data_access" in html
+    assert "agent_tool_turns" in audit_ref and "db_data_access" in audit_ref
+    assert "ref/audit-and-containment.html#forensic-join" in html
 
 
 ADK_SNIPPETS: tuple[str, ...] = (

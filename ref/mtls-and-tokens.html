@@ -502,8 +502,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
         <p>Post-quantum cryptography (PQC) is regular encryption software running on standard CPUs, built on math problems (geometric lattices in <a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener"><code>ML-KEM</code></a> and <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener"><code>ML-DSA</code></a>, hash trees in <a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener"><code>SLH-DSA</code></a>) chosen to resist both AI-assisted cryptanalysis and future quantum attacks. Large quantum computers remain years away, yet on December 2, 2026, the NSA and <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's December 2026 PQC guide</a> urged enterprises to speed up the move because rapid progress in human and AI-assisted (agentic) cryptanalysis puts classical RSA and ECDSA under growing pressure, while enterprise crypto migrations routinely take five to ten years.</p>
         <p>Every authentication boundary in this reference trusts classical public-key cryptography (asymmetric algorithms such as RSA and ECDSA) in two places on the wire:</p>
         <ol>
-          <li><strong>Locking the wire (TLS and mTLS):</strong> Before the browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a private session key so nobody watching the network can read customer rows in transit.</li>
-          <li><strong>Verifying ID badges (tokens and certificates):</strong> Every identity boundary across <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1</code> for database RLS) from the token server, and SPIFFE X.509 certificates from the workload CA.</li>
+          <li><strong>Wire encryption (TLS and mTLS):</strong> Before the browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a private session key so nobody watching the network can read customer rows in transit.</li>
+          <li><strong>Identity signatures (tokens and certificates):</strong> Every identity check across gateways, MCP Toolbox, and the database trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1</code> for database RLS) from the token server, and SPIFFE X.509 certificates from the workload CA.</li>
         </ol>
         <p>If either lock fails, two direct failures hit the architecture (Figure 2): first, under a <strong>Harvest Now, Decrypt Later (HNDL)</strong> tactic, an adversary passively taps transit links or peering points today and archives encrypted wire traffic at negligible cost (leaving zero alert), waiting until AI-assisted cryptanalysis or a future quantum break cracks the recorded classical handshake and exposes long-shelf-life records (SSNs, medical records, financial disclosures, or trade secrets that stay sensitive for 10 to 20 years); second, forged RSA or ECDSA signatures mint fake <code>Token_obo</code> assertions or SPIFFE certificates that bypass <code>L1</code>, <code>L4</code>, <code>L5</code>, and database RLS (<code>L7</code>). Meanwhile, database disk storage relies on <strong>AES-256 symmetric encryption</strong>, which retains strong security margins with standard key lengths.</p>
       </div>
@@ -525,8 +525,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="45" y="156" style="font-size:11px">Sends order question</text>
 
           <path class="edge-line" d="M190 115 H244" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 1</text>
-          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">TLS wire</text>
+          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">WIRE TLS</text>
+          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">Encrypts</text>
           <text class="t-sub" x="217" y="135" text-anchor="middle" style="font-size:9.6px">Hides rows</text>
 
           <rect x="248" y="54" width="194" height="122" rx="8" style="fill:var(--panel-2);stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4"/>
@@ -538,8 +538,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="265" y="156" style="font-size:11px;fill:var(--ink)">Checks Agent SPIFFE cert</text>
 
           <path class="edge-line" d="M442 115 H496" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 2</text>
-          <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">Signed ID</text>
+          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">ID SIGS</text>
+          <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">Signed ID</text>
           <text class="t-sub" x="469" y="135" text-anchor="middle" style="font-size:9.6px">Proves who</text>
 
           <rect class="node-violet" x="500" y="54" width="168" height="122" rx="8"/>
@@ -562,7 +562,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="735" y="156" style="font-size:10.8px;fill:var(--good)">Symmetric lock intact</text>
 
           <rect class="node-bad" x="28" y="196" width="422" height="270" rx="10"/>
-          <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · LOCK 1 BREAKS (WIRE TRAFFIC)</text>
+          <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · WIRE ENCRYPTION BREAKS (TLS)</text>
           <text class="t-title" x="44" y="242" style="font-size:15px">Harvest Now, Decrypt Later (HNDL)</text>
           <text class="t-sub" x="44" y="261" style="font-size:11.6px">Why: cheap to store now; secrets stay sensitive for years</text>
 
@@ -583,7 +583,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="56" y="441" style="font-size:11.8px;fill:var(--ink)">Saved customer SSNs and orders become plaintext.</text>
 
           <rect class="node-bad" x="470" y="196" width="422" height="270" rx="10"/>
-          <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · LOCK 2 BREAKS (SIGNED BADGES)</text>
+          <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · IDENTITY SIGNATURES BREAK</text>
           <text class="t-title" x="486" y="242" style="font-size:15px">Forged ID Badges Bypass Every Check</text>
           <text class="t-sub" x="486" y="261" style="font-size:11.6px">Breaks tenant isolation even with zero config bugs</text>
 
@@ -605,8 +605,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
           <rect class="node-good" x="28" y="480" width="864" height="70" rx="8"/>
           <text class="t-mono" x="44" y="501" style="fill:var(--good);font-size:10.8px">WHAT STAYS SAFE · AND WHY OUR ARCHITECTURE MAKES THE FIX PAINLESS</text>
-          <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Because Figure 4 keeps Lock 1 and Lock 2</text>
-          <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">inside gateways and KMS (outside Python agent code), upgrading to quantum-safe locks requires zero agent rewrites.</text>
+          <text class="t-sub" x="44" y="521" style="font-size:12px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Keeping wire encryption and identity</text>
+          <text class="t-sub" x="44" y="539" style="font-size:12px;fill:var(--ink)">signatures inside gateways and KMS (outside Python agent code) turns post-quantum upgrades into zero agent rewrites.</text>
         </svg>
         <div class="fig-caption"><span>Figure 2 — What breaks on our architecture if public-key encryption fails: recorded wire traffic can be decrypted years later under a Harvest Now, Decrypt Later (HNDL) tactic (Impact 1), and forged signatures bypass L1, L4, L5, and database RLS L7 (Impact 2), while AES-256 disk encryption remains intact.</span></div>
       </div>
@@ -704,23 +704,23 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="476" y="419" style="font-size:12.2px">out-of-process proxies turn upgrades into routine key rotations.</text>
 
           <rect x="28" y="448" width="864" height="80" rx="8" style="fill:var(--panel-2);stroke:var(--good);stroke-width:1.5"/>
-          <text class="t-mono" x="42" y="468" style="fill:var(--good);font-size:10.5px">SHARED RESPONSIBILITY · GOOGLE CLOUD TARGETS 2029 ACROSS IN-SCOPE SERVICES · FOUR CUSTOMER STEPS:</text>
+          <text class="t-mono" x="42" y="468" style="fill:var(--good);font-size:10.5px">SHARED RESPONSIBILITY · GOOGLE CLOUD TARGETS 2029 ACROSS IN-SCOPE SERVICES · WHAT STAYS WITH THE CUSTOMER:</text>
 
           <rect class="node-card" x="42" y="478" width="201" height="40" rx="5"/>
-          <text class="t-sub" x="52" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">1. Map CBOM</text>
-          <text class="t-sub" x="52" y="511" style="font-size:11px">Asset Inventory &amp; KMS</text>
+          <text class="t-sub" x="52" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">Crypto inventory</text>
+          <text class="t-sub" x="52" y="511" style="font-size:11px">Keys, certs &amp; issuers</text>
 
           <rect class="node-card" x="253" y="478" width="201" height="40" rx="5"/>
-          <text class="t-sub" x="263" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">2. Enforce TLS 1.3</text>
-          <text class="t-sub" x="263" y="511" style="font-size:11px">Hybrid X25519MLKEM768</text>
+          <text class="t-sub" x="263" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">Client TLS</text>
+          <text class="t-sub" x="263" y="511" style="font-size:11px">Hybrid needs both ends</text>
 
           <rect class="node-card" x="464" y="478" width="201" height="40" rx="5"/>
-          <text class="t-sub" x="474" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">3. Stay Crypto-Agile</text>
+          <text class="t-sub" x="474" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">Libraries</text>
           <text class="t-sub" x="474" y="511" style="font-size:11px">SDKs, Envoy, Tink &amp; HPKE</text>
 
           <rect class="node-card" x="675" y="478" width="201" height="40" rx="5"/>
-          <text class="t-sub" x="685" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">4. Test Early</text>
-          <text class="t-sub" x="685" y="511" style="font-size:11px">PQ APIs &amp; load balancers</text>
+          <text class="t-sub" x="685" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">Size limits</text>
+          <text class="t-sub" x="685" y="511" style="font-size:11px">Firewalls, headers &amp; pins</text>
         </svg>
         <div class="fig-caption"><span>Figure 3 — Public-key exposure and post-quantum crypto-agility on the agent wire.</span></div>
       </div>
@@ -763,7 +763,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
         </table>
       </div>
       <div class="post-prose">
-        <p><strong>What ships today vs. what waits on standards:</strong> Hybrid post-quantum <code>TLS 1.3</code> (<code>X25519MLKEM768</code>) is already live across Cloud Load Balancing, <code>*.googleapis.com</code>, and modern browsers. NIST signing algorithms (<code>ML-DSA</code> and <code>SLH-DSA</code>) are live in Cloud KMS, <code>BoringSSL</code>, and Tink for custom signing workloads, while corporate OIDC identity providers, OAuth/JWT token specs (<code>Token_in</code> and <code>Token_obo</code>), and SPIFFE certificate chains are still rolling out PQC support. Designing for PQC adds zero custom cryptography to agent code: keeping proxies, SDKs, and JWKS rotation current while avoiding hardcoded algorithm allowlists (<code>alg == "RS256"</code>) or pinned leaf certificates lets teams adopt PQC signatures once identity providers enable them.</p>
+        <p><strong>What ships today vs. what waits on standards:</strong> Every HTTPS connection opens with a key-exchange handshake to agree on a session key. A <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">hybrid post-quantum <code>TLS 1.3</code> handshake</a> (<code>X25519MLKEM768</code>) combines classical <code>X25519</code> and post-quantum <code>ML-KEM</code> (FIPS 203) in the same handshake so an attacker must break both to read recorded traffic. Cloud Load Balancing and <code>*.googleapis.com</code> enable this by default (since October 2026) whenever the calling client advertises TLS 1.3 and <code>X25519MLKEM768</code> support; teams keep the default active on load-balancer SSL policies (avoiding <code>DEFERRED</code> mode), enforce TLS 1.3, and keep clients, SDKs, and Envoy proxies updated. Meanwhile, NIST signing algorithms (<code>ML-DSA</code> and <code>SLH-DSA</code>) are live in Cloud KMS, <code>BoringSSL</code>, and Tink for custom signing workloads, while corporate OIDC identity providers, OAuth/JWT token specs (<code>Token_in</code> and <code>Token_obo</code>), and SPIFFE certificate chains are still rolling out PQC support. Designing for PQC adds zero custom cryptography to agent code: keeping proxies, SDKs, and JWKS rotation current while avoiding hardcoded algorithm allowlists (<code>alg == "RS256"</code>) or pinned leaf certificates lets teams adopt PQC signatures once identity providers enable them.</p>
         <p><strong>Where PQC rollouts actually break in testing:</strong></p>
         <ul>
           <li><strong>Multi-packet TLS handshakes dropped by middleboxes:</strong> A hybrid <code>X25519MLKEM768</code> key share adds roughly 1.2 KB to the initial TLS <code>ClientHello</code>, pushing it past a 1,500-byte Ethernet frame. Legacy firewalls and inspection appliances expecting a single-packet <code>ClientHello</code> silently drop or stall these connections.</li>
@@ -780,6 +780,46 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
         </ol>
       </div>
     
+    </div>
+  </section>
+
+  <section class="sheet" id="delegated-token-rules">
+    <div class="sheet-h">
+      <div>
+        <span class="sec-badge">From Episode 01 · Token Exchange</span>
+        <h2>Binding Delegated Tokens: What Is Bound, and Five Design Rules</h2>
+        <p>Moved here from the Episode 01 token-exchange step: which parts of the chain are bound, where the auth manager fits, and the rules an exchanged token must follow.</p>
+      </div>
+    </div>
+    <div class="sheet-b">
+      <div class="post-prose">
+        <p>
+          <strong>What is bound, and what is not.</strong> mTLS proves which agent opened the connection to the egress gateway; it says nothing about <code>Token_obo</code>. Google Cloud's managed binding of agent credentials to a certificate and a proof-of-possession key covers the agent's own tokens for Google APIs. It does not cover <code>Token_obo</code>, which your IdP issues for your own tool server.
+        </p>
+        <p>
+          Binding <code>Token_obo</code> takes two parts you supply. First, the issuer embeds the agent's key thumbprint (<code>cnf.jkt</code>) during the exchange, which needs an IdP that supports DPoP at its token endpoint. Second, a verifier checks the proof on every call. MCP Toolbox validates a bearer JWT (signature, <code>iss</code>, <code>aud</code>, <code>exp</code>, scopes) and does not check DPoP proofs, so an Envoy sidecar in front of it checks the proof and thumbprint, then passes the token on over localhost. The proof travels in HTTP headers, so it survives TLS termination at proxies that forward the <code>DPoP</code> header unchanged. Where the IdP cannot bind exchanged tokens, <code>Token_obo</code> stays a bearer token, protected by its single audience, its five-minute lifetime, and the <a href="../ep01_securing_agent_to_database.html#part-10">private network path</a> that only the gateway can use. For certificate-bound tokens (<a href="https://datatracker.ietf.org/doc/html/rfc8705" target="_blank" rel="noopener"><code>RFC 8705</code></a>), keeping the private key in a hypervisor signing oracle, an HSM, or an offload processor such as Google Titanium stops a compromised workload from exporting it.
+        </p>
+        <p>
+          <strong>Where the auth manager fits.</strong> Agent Identity auth manager is a Google-managed credential vault and OAuth broker. It stores API keys and client credentials, runs the user-consent (three-legged) OAuth flow for an external service, and injects the resulting tokens into tool calls. That suits an agent calling a SaaS API after a one-time consent screen. It does not turn the user's incoming token into a new audience-restricted token on each call, which this stage needs, so the internal tool server here uses the IdP or Security Token Service exchange above.
+        </p>
+        <h3>Closing the Gap: Design Rules for Delegated Tokens</h3>
+        <p>
+          A vaulted token proves that a user consented once. It does not say which agent is presenting it, for which task, or to which server. An exchanged token can say all three. Where no managed service issues such tokens for an internal tool server, you assemble the exchange from the identity provider or a self-hosted broker, and five rules decide whether it holds.
+        </p>
+        <ol>
+          <li><strong>Exchange outside the agent.</strong> The egress proxy performs the exchange in its external-authorization step and rewrites the <code>Authorization</code> header. The agent process, which reads untrusted text, never holds the downstream token.</li>
+          <li><strong>Name the user, the actor, and the audience.</strong> <code>sub</code> is the user, <code>act</code> is the agent's workload identity (<a href="https://datatracker.ietf.org/doc/html/rfc8693" target="_blank" rel="noopener"><code>RFC 8693</code></a>), and <code>aud</code> is exactly one tool server (<a href="https://datatracker.ietf.org/doc/html/rfc8707" target="_blank" rel="noopener"><code>RFC 8707</code></a>). The tool server rejects a token that lacks any of the three.</li>
+          <li><strong>Scope to the task, not only to the user and the agent.</strong> Effective authority becomes <code>Agent Scope ∩ User Scope ∩ Task Scope</code>. A request about order ORD-104 needs a token good for order ORD-104, not for every order the user owns. The limit can travel as <code>authorization_details</code> (<a href="https://datatracker.ietf.org/doc/html/rfc9396" target="_blank" rel="noopener"><code>RFC 9396</code></a>, Rich Authorization Requests) or in an attenuable token such as <a href="https://www.biscuitsec.org/" target="_blank" rel="noopener">Biscuit</a>, where each hop may add a restriction and none may remove one.</li>
+          <li><strong>Bind the restriction to the token.</strong> A restriction carried in a separate header can be dropped by any intermediary, and the token then works unrestricted. Place the restriction inside the signed token, or bind the two (for example, the header carries a hash of the token) so that neither is accepted alone.</li>
+          <li><strong>Fail closed, and treat the restriction as part of the identity.</strong> The broker rejects the call when it cannot attach the restriction. The verifier rejects a token whose expected restriction is absent. Any cache of validated tokens is keyed on the token and the restriction together, and the restriction is redacted from logs because it describes customer resources.</li>
+        </ol>
+        <p>
+          In the self-managed sidecar pattern, this episode meets rules 1, 2, and 5: Envoy and <code>tokenx</code> perform the exchange, MCP Toolbox checks <code>aud</code>, and the Envoy sidecar in front of it checks <code>act</code> (MCP Toolbox validates only the bearer JWT). On Agent Runtime the exchange runs as custom ADK code inside the agent process, so rule 1 holds only in the sidecar pattern. Rule 3 is met in part: <code>Token_obo</code> carries one audience and one scope (<code>orders:read</code>) but no per-task limit; <a href="../ep01_securing_agent_to_database.html#part-05">row-level security and stored procedures</a> enforce the row and amount limits one layer down. Rule 4 applies once a task limit is added.
+        </p>
+        <p>
+          <strong>Two newer patterns: IETF Cross-App Access (<code>ID-JAG</code>) and off-node credential injection.</strong> A one-step <code>RFC 8693</code> exchange ties token issuance to the calling runtime and assumes every target trusts the corporate IdP directly. The emerging <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/" target="_blank" rel="noopener">Identity Assertion JWT Authorization Grant (<code>ID-JAG</code>, Cross-App Access)</a> splits delegation into two legs, first <code>RFC 8693</code> and then <a href="https://datatracker.ietf.org/doc/html/rfc7523" target="_blank" rel="noopener"><code>RFC 7523</code></a>. Leg 1 turns the caller's identity into a short-lived assertion that grants no API access by itself. Policy and content checks run between the legs. Leg 2 redeems the assertion at the target's authorization server only after those checks pass. Separately, managed agent platforms (such as the design announced with <a href="https://cloud.google.com/blog/topics/ai-infrastructure/introducing-agent-compute-engine-and-expanded-agent-governance" target="_blank" rel="noopener">Agent Compute Engine</a> and Agent Gateway) move the credential swap off the agent's host into a gateway; the lab's <a href="https://github.com/evekhm/all-about-agents/blob/main/ep01_securing_agent_to_database-lab/PROGRESS.md" target="_blank" rel="noopener">gateway-injection spike</a> tried this with <code>AuthzExtension</code> rewriting <code>Authorization</code> outside <code>AgentRuntime</code>. For older APIs without an OAuth exchange, the gateway can use <strong>synthetic credential substitution</strong>: the agent holds only a placeholder string, and the gateway swaps in the real vaulted credential over TLS to the allowed host.
+        </p>
+      </div>
     </div>
   </section>
 </main>
