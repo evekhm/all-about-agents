@@ -5,12 +5,12 @@ Architecture notes, field guides, and reference blueprints on building and opera
 ## Read Online
 
 - **Series home:** <https://evekhm.github.io/all-about-agents/>
-- **Episode 01 — Securing the Agent-to-Database Connection:** [web page](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html) · [PDF](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.pdf)
+- **Episode 01 — Securing the Agent-to-Database Connection:** [web page](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html) · [PDF](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.pdf) · [Medium](https://medium.com/google-cloud/securing-ai-agents-threats-defenses-and-post-quantum-readiness-9be7202e1efc)
 - **Episode 02 — A Mental Model for Designing Agentic Systems:** [web page](https://evekhm.github.io/all-about-agents/ep02_designing_agentic_systems.html) · [PDF](https://evekhm.github.io/all-about-agents/ep02_designing_agentic_systems.pdf) · [Medium](https://medium.com/google-cloud/a-mental-model-for-designing-agentic-systems-aaf90dcc9f3d)
 - **Episode 03 — AI System Design Interview Questions:** [Question 01 · Trust](https://evekhm.github.io/all-about-agents/ep03_q1_enterprise_llm_trust.html) · [Question 02 · Model Spectrum](https://evekhm.github.io/all-about-agents/ep03_q2_model_spectrum_economics.html) · [Question 03 · Forecasting](https://evekhm.github.io/all-about-agents/ep03_q3_retail_demand_forecasting.html) · [Question 04 · Context & RAG](https://evekhm.github.io/all-about-agents/ep03_q4_modern_rag_pairings.html) · [Question 05 · Domain Agent](https://evekhm.github.io/all-about-agents/ep03_q5_domain_specific_agent.html) · [Question 06 · GPU Serving](https://evekhm.github.io/all-about-agents/ep03_q6_llm_gpu_serving_mechanics.html)
 ## Topic: Agentic Governance
 
-### [Episode 01 — Securing the Agent-to-Database Connection](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html) ([PDF](ep01_securing_agent_to_database.pdf))
+### [Episode 01 — Securing the Agent-to-Database Connection](https://evekhm.github.io/all-about-agents/ep01_securing_agent_to_database.html) ([PDF](ep01_securing_agent_to_database.pdf) · [Medium](https://medium.com/google-cloud/securing-ai-agents-threats-defenses-and-post-quantum-readiness-9be7202e1efc))
 
 Follows a customer request from the top-level picture (user, agent, and database) down to the low-level details of each hop: which token travels on each call, which SQL runs, and whose identity the database sees. Maps where threats strike on the wire and layers defense-in-depth guardrails aligned to the OWASP Agentic Top 10 (2026) and OWASP LLM Top 10 (2025). The resulting architecture brings together workload identity, gateways, engine-level access rules, private networking, human approval, and audit on Google Cloud.
 
