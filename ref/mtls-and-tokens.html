@@ -502,8 +502,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
         <p>Post-quantum cryptography (PQC) is regular encryption software running on standard CPUs, built on math problems (geometric lattices in <a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener"><code>ML-KEM</code></a> and <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener"><code>ML-DSA</code></a>, hash trees in <a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener"><code>SLH-DSA</code></a>) chosen to resist both AI-assisted cryptanalysis and future quantum attacks. Large quantum computers remain years away, yet on December 2, 2026, the NSA and <a href="https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now" target="_blank" rel="noopener">Google Cloud's December 2026 PQC guide</a> urged enterprises to speed up the move because rapid progress in human and AI-assisted (agentic) cryptanalysis puts classical RSA and ECDSA under growing pressure, while enterprise crypto migrations routinely take five to ten years.</p>
         <p>Every authentication boundary in this reference trusts classical public-key cryptography (asymmetric algorithms such as RSA and ECDSA) in two places on the wire:</p>
         <ol>
-          <li><strong>Locking the wire (TLS and mTLS):</strong> Before the browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a private session key so nobody watching the network can read customer rows in transit.</li>
-          <li><strong>Verifying ID badges (tokens and certificates):</strong> Every identity boundary across <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1</code> for database RLS) from the token server, and SPIFFE X.509 certificates from the workload CA.</li>
+          <li><strong>Wire encryption (TLS and mTLS):</strong> Before the browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a private session key so nobody watching the network can read customer rows in transit.</li>
+          <li><strong>Identity signatures (tokens and certificates):</strong> Every identity check across gateways, MCP Toolbox, and the database trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1</code> for database RLS) from the token server, and SPIFFE X.509 certificates from the workload CA.</li>
         </ol>
         <p>If either lock fails, two direct failures hit the architecture (Figure 2): first, under a <strong>Harvest Now, Decrypt Later (HNDL)</strong> tactic, an adversary passively taps transit links or peering points today and archives encrypted wire traffic at negligible cost (leaving zero alert), waiting until AI-assisted cryptanalysis or a future quantum break cracks the recorded classical handshake and exposes long-shelf-life records (SSNs, medical records, financial disclosures, or trade secrets that stay sensitive for 10 to 20 years); second, forged RSA or ECDSA signatures mint fake <code>Token_obo</code> assertions or SPIFFE certificates that bypass <code>L1</code>, <code>L4</code>, <code>L5</code>, and database RLS (<code>L7</code>). Meanwhile, database disk storage relies on <strong>AES-256 symmetric encryption</strong>, which retains strong security margins with standard key lengths.</p>
       </div>
@@ -525,8 +525,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="45" y="156" style="font-size:11px">Sends order question</text>
 
           <path class="edge-line" d="M190 115 H244" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 1</text>
-          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">TLS wire</text>
+          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">WIRE TLS</text>
+          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">Encrypts</text>
           <text class="t-sub" x="217" y="135" text-anchor="middle" style="font-size:9.6px">Hides rows</text>
 
           <rect x="248" y="54" width="194" height="122" rx="8" style="fill:var(--panel-2);stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4"/>
@@ -538,8 +538,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="265" y="156" style="font-size:11px;fill:var(--ink)">Checks Agent SPIFFE cert</text>
 
           <path class="edge-line" d="M442 115 H496" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 2</text>
-          <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">Signed ID</text>
+          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">ID SIGS</text>
+          <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">Signed ID</text>
           <text class="t-sub" x="469" y="135" text-anchor="middle" style="font-size:9.6px">Proves who</text>
 
           <rect class="node-violet" x="500" y="54" width="168" height="122" rx="8"/>
@@ -562,7 +562,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="735" y="156" style="font-size:10.8px;fill:var(--good)">Symmetric lock intact</text>
 
           <rect class="node-bad" x="28" y="196" width="422" height="270" rx="10"/>
-          <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · LOCK 1 BREAKS (WIRE TRAFFIC)</text>
+          <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · WIRE ENCRYPTION BREAKS (TLS)</text>
           <text class="t-title" x="44" y="242" style="font-size:15px">Harvest Now, Decrypt Later (HNDL)</text>
           <text class="t-sub" x="44" y="261" style="font-size:11.6px">Why: cheap to store now; secrets stay sensitive for years</text>
 
@@ -583,7 +583,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
           <text class="t-sub" x="56" y="441" style="font-size:11.8px;fill:var(--ink)">Saved customer SSNs and orders become plaintext.</text>
 
           <rect class="node-bad" x="470" y="196" width="422" height="270" rx="10"/>
-          <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · LOCK 2 BREAKS (SIGNED BADGES)</text>
+          <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · IDENTITY SIGNATURES BREAK</text>
           <text class="t-title" x="486" y="242" style="font-size:15px">Forged ID Badges Bypass Every Check</text>
           <text class="t-sub" x="486" y="261" style="font-size:11.6px">Breaks tenant isolation even with zero config bugs</text>
 
@@ -605,8 +605,8 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
 
           <rect class="node-good" x="28" y="480" width="864" height="70" rx="8"/>
           <text class="t-mono" x="44" y="501" style="fill:var(--good);font-size:10.8px">WHAT STAYS SAFE · AND WHY OUR ARCHITECTURE MAKES THE FIX PAINLESS</text>
-          <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Because Figure 4 keeps Lock 1 and Lock 2</text>
-          <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">inside gateways and KMS (outside Python agent code), upgrading to quantum-safe locks requires zero agent rewrites.</text>
+          <text class="t-sub" x="44" y="521" style="font-size:12px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Keeping wire encryption and identity</text>
+          <text class="t-sub" x="44" y="539" style="font-size:12px;fill:var(--ink)">signatures inside gateways and KMS (outside Python agent code) turns post-quantum upgrades into zero agent rewrites.</text>
         </svg>
         <div class="fig-caption"><span>Figure 2 — What breaks on our architecture if public-key encryption fails: recorded wire traffic can be decrypted years later under a Harvest Now, Decrypt Later (HNDL) tactic (Impact 1), and forged signatures bypass L1, L4, L5, and database RLS L7 (Impact 2), while AES-256 disk encryption remains intact.</span></div>
       </div>
@@ -763,7 +763,7 @@ ALLOWED_AGENT_ACTORS = {<span class="hl-s">"spiffe://agents.global.org-123.syste
         </table>
       </div>
       <div class="post-prose">
-        <p><strong>What ships today vs. what waits on standards:</strong> Hybrid post-quantum <code>TLS 1.3</code> (<code>X25519MLKEM768</code>) is already live across Cloud Load Balancing, <code>*.googleapis.com</code>, and modern browsers. NIST signing algorithms (<code>ML-DSA</code> and <code>SLH-DSA</code>) are live in Cloud KMS, <code>BoringSSL</code>, and Tink for custom signing workloads, while corporate OIDC identity providers, OAuth/JWT token specs (<code>Token_in</code> and <code>Token_obo</code>), and SPIFFE certificate chains are still rolling out PQC support. Designing for PQC adds zero custom cryptography to agent code: keeping proxies, SDKs, and JWKS rotation current while avoiding hardcoded algorithm allowlists (<code>alg == "RS256"</code>) or pinned leaf certificates lets teams adopt PQC signatures once identity providers enable them.</p>
+        <p><strong>What ships today vs. what waits on standards:</strong> Every HTTPS connection opens with a key-exchange handshake to agree on a session key. A <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">hybrid post-quantum <code>TLS 1.3</code> handshake</a> (<code>X25519MLKEM768</code>) combines classical <code>X25519</code> and post-quantum <code>ML-KEM</code> (FIPS 203) in the same handshake so an attacker must break both to read recorded traffic. Cloud Load Balancing and <code>*.googleapis.com</code> enable this by default (since October 2026) whenever the calling client advertises TLS 1.3 and <code>X25519MLKEM768</code> support; teams keep the default active on load-balancer SSL policies (avoiding <code>DEFERRED</code> mode), enforce TLS 1.3, and keep clients, SDKs, and Envoy proxies updated. Meanwhile, NIST signing algorithms (<code>ML-DSA</code> and <code>SLH-DSA</code>) are live in Cloud KMS, <code>BoringSSL</code>, and Tink for custom signing workloads, while corporate OIDC identity providers, OAuth/JWT token specs (<code>Token_in</code> and <code>Token_obo</code>), and SPIFFE certificate chains are still rolling out PQC support. Designing for PQC adds zero custom cryptography to agent code: keeping proxies, SDKs, and JWKS rotation current while avoiding hardcoded algorithm allowlists (<code>alg == "RS256"</code>) or pinned leaf certificates lets teams adopt PQC signatures once identity providers enable them.</p>
         <p><strong>Where PQC rollouts actually break in testing:</strong></p>
         <ul>
           <li><strong>Multi-packet TLS handshakes dropped by middleboxes:</strong> A hybrid <code>X25519MLKEM768</code> key share adds roughly 1.2 KB to the initial TLS <code>ClientHello</code>, pushing it past a 1,500-byte Ethernet frame. Legacy firewalls and inspection appliances expecting a single-packet <code>ClientHello</code> silently drop or stall these connections.</li>

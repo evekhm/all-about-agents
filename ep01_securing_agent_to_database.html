@@ -5889,8 +5889,8 @@ db_data_access <span class="hl-k">AS</span> (
           Every security boundary in this architecture depends on classical public-key cryptography (such as RSA and ECDSA) for two jobs on the wire:
         </p>
         <ol>
-          <li><strong>Lock 1, hiding data on the wire (TLS and mTLS):</strong> Before Alice's browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a secret session key, so no one watching the network can read customer rows.</li>
-          <li><strong>Lock 2, checking ID badges (tokens and certificates):</strong> Every identity boundary across <code>L1</code>, <code>L4</code>, <code>L5</code>, and <code>L7</code> trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1 = alice@corp.com</code> for database RLS) from the token server, and the agent's SPIFFE certificate from the workload CA.</li>
+          <li><strong>Wire encryption (TLS and mTLS):</strong> Before Alice's browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a secret session key, so no one watching the network can read customer rows.</li>
+          <li><strong>Identity signatures (tokens and certificates):</strong> Every identity check across gateways, MCP Toolbox, and the database trusts a digital signature from an issuer: <code>Token_in</code> from the corporate IdP, <code>Token_obo</code> (binding <code>$1 = alice@corp.com</code> for database RLS) from the token server, and the agent's SPIFFE certificate from the workload CA.</li>
         </ol>
         <p>
           Figure 26A shows the two direct ways this hits our architecture if either lock fails:
@@ -5921,10 +5921,10 @@ db_data_access <span class="hl-k">AS</span> (
           <text class="t-mono" x="45" y="139" style="font-size:9.8px;fill:var(--muted)">sub: alice@corp.com</text>
           <text class="t-sub" x="45" y="156" style="font-size:11px">Sends order question</text>
 
-          <!-- Arrow 1: Lock 1 (TLS) -->
+          <!-- Arrow 1: Wire encryption (TLS) -->
           <path class="edge-line" d="M190 115 H244" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 1</text>
-          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">TLS wire</text>
+          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">WIRE TLS</text>
+          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">Encrypts</text>
           <text class="t-sub" x="217" y="135" text-anchor="middle" style="font-size:9.6px">Hides rows</text>
 
           <!-- Auth Gateways -->
@@ -5936,10 +5936,10 @@ db_data_access <span class="hl-k">AS</span> (
           <text class="t-sub" x="265" y="139" style="font-size:11px;fill:var(--ink)">Mints signed Token_obo</text>
           <text class="t-sub" x="265" y="156" style="font-size:11px;fill:var(--ink)">Checks Agent SPIFFE cert</text>
 
-          <!-- Arrow 2: Lock 2 (Signed ID) -->
+          <!-- Arrow 2: Identity signatures (Signed ID) -->
           <path class="edge-line" d="M442 115 H496" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 2</text>
-          <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">Signed ID</text>
+          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">ID SIGS</text>
+          <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">Signed ID</text>
           <text class="t-sub" x="469" y="135" text-anchor="middle" style="font-size:9.6px">Proves who</text>
 
           <!-- 2. Agent + MCP -->
@@ -5967,7 +5967,7 @@ db_data_access <span class="hl-k">AS</span> (
           <!-- Band 2: Two side-by-side Concrete Failure Paths -->
           <!-- Left Card: Impact 1 (Wire Confidentiality / HNDL) -->
           <rect class="node-bad" x="28" y="196" width="422" height="270" rx="10"/>
-          <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · LOCK 1 BREAKS (WIRE TRAFFIC)</text>
+          <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · WIRE ENCRYPTION BREAKS (TLS)</text>
           <text class="t-title" x="44" y="242" style="font-size:15px">Harvest Now, Decrypt Later (HNDL)</text>
           <text class="t-sub" x="44" y="261" style="font-size:11.6px">Why: cheap to store now; secrets stay sensitive for years</text>
 
@@ -5989,7 +5989,7 @@ db_data_access <span class="hl-k">AS</span> (
 
           <!-- Right Card: Impact 2 (Forged ID Badges / Identity Collapse) -->
           <rect class="node-bad" x="470" y="196" width="422" height="270" rx="10"/>
-          <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · LOCK 2 BREAKS (SIGNED BADGES)</text>
+          <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · IDENTITY SIGNATURES BREAK</text>
           <text class="t-title" x="486" y="242" style="font-size:15px">Forged ID Badges Bypass Every Check</text>
           <text class="t-sub" x="486" y="261" style="font-size:11.6px">Breaks tenant isolation even with zero config bugs</text>
 
@@ -6012,8 +6012,8 @@ db_data_access <span class="hl-k">AS</span> (
           <!-- Band 3: Green Takeaway Bar -->
           <rect class="node-good" x="28" y="480" width="864" height="70" rx="8"/>
           <text class="t-mono" x="44" y="501" style="fill:var(--good);font-size:10.8px">WHAT STAYS SAFE · AND WHY OUR ARCHITECTURE MAKES THE FIX PAINLESS</text>
-          <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Because Figure 4 keeps Lock 1 and Lock 2</text>
-          <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">inside gateways and KMS (outside Python agent code), upgrading to quantum-safe locks requires zero agent rewrites.</text>
+          <text class="t-sub" x="44" y="521" style="font-size:12px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Keeping wire encryption and identity</text>
+          <text class="t-sub" x="44" y="539" style="font-size:12px;fill:var(--ink)">signatures inside gateways and KMS (outside Python agent code) turns post-quantum upgrades into zero agent rewrites.</text>
         </svg>
         <div class="fig-caption"><span>Figure 26A — If public-key cryptography breaks, recorded traffic can be read years later (harvest now, decrypt later, Impact 1) and forged badges pass every identity check (Impact 2). Data on disk, under AES-256, stays safe.</span></div>
       </div>
@@ -6026,7 +6026,7 @@ db_data_access <span class="hl-k">AS</span> (
           Figure 26B shows this <strong>cryptographic agility</strong> in practice: managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> handle the algorithms, so the Python agent code stays the same. Readiness splits into what works today and what waits on identity standards:
         </p>
         <ul>
-          <li><strong>Live today (transit encryption and agile code):</strong> <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">Hybrid post-quantum TLS 1.3</a> (<code>X25519MLKEM768</code>) already runs across Google Cloud API endpoints (<code>*.googleapis.com</code>), Cloud Load Balancers, and Chrome, pairing classical <code>X25519</code> with <code>ML-KEM</code> (FIPS 203). Application gateways and MCP servers stay agile by avoiding hardcoded algorithm checks (such as <code>alg == "RS256"</code>) and static leaf certificate pinning.</li>
+          <li><strong>Live today (wire encryption and agile code):</strong> Every HTTPS connection opens with a key-exchange handshake to agree on a session key. A <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">hybrid post-quantum TLS 1.3 handshake</a> (<code>X25519MLKEM768</code>) combines the classical algorithm (<code>X25519</code>) and the post-quantum algorithm (<code>ML-KEM</code>, FIPS 203) in the same handshake, so an attacker must break both to read recorded traffic. Google Cloud load balancers and API endpoints (<code>*.googleapis.com</code>) enable this by default (since October 2026) whenever the calling side advertises TLS 1.3 and <code>X25519MLKEM768</code> support. On the application side, the concrete actions are to keep the default active on load-balancer SSL policies (avoiding <code>DEFERRED</code> mode), enforce TLS 1.3, keep clients, SDKs, and Envoy proxies updated so both ends negotiate the hybrid handshake, and avoid hardcoded algorithm checks (such as <code>alg == "RS256"</code>) or static leaf certificate pinning.</li>
           <li><strong>Waiting on ecosystem standards (signed ID badges):</strong> <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener"><code>ML-KEM</code></a> (FIPS 203), <code>ML-DSA</code> (FIPS 204), <code>SLH-DSA</code> (FIPS 205), and quantum-safe key import (HPKE) are available in Cloud KMS, BoringSSL, and Tink for custom signing workloads, while mainstream corporate OIDC identity providers, OAuth/JWT token specs (<code>Token_in</code> and <code>Token_obo</code>), and SPIFFE certificate chains are still rolling out PQC support. Keeping proxies, SDKs, and JWKS rotation current turns future signing migrations into configuration switches once identity providers enable them.</li>
         </ul>
         <p>
