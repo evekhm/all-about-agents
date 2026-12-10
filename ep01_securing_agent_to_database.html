@@ -5756,10 +5756,10 @@ privileged_order_responder = LlmAgent(
           <text class="t-mono" x="45" y="139" style="font-size:9.8px;fill:var(--muted)">sub: alice@corp.com</text>
           <text class="t-sub" x="45" y="156" style="font-size:11px">Sends order question</text>
 
-          <!-- Arrow 1: Lock 1 (TLS) -->
+          <!-- Arrow 1: Wire encryption (TLS) -->
           <path class="edge-line" d="M190 115 H244" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">WIRE TLS</text>
-          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">Encrypts</text>
+          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">WIRE TLS</text>
+          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">Encrypts</text>
           <text class="t-sub" x="217" y="135" text-anchor="middle" style="font-size:9.6px">Hides rows</text>
 
           <!-- Auth Gateways -->
@@ -5771,10 +5771,10 @@ privileged_order_responder = LlmAgent(
           <text class="t-sub" x="265" y="139" style="font-size:11px;fill:var(--ink)">Mints signed Token_obo</text>
           <text class="t-sub" x="265" y="156" style="font-size:11px;fill:var(--ink)">Checks Agent SPIFFE cert</text>
 
-          <!-- Arrow 2: Lock 2 (Signed ID) -->
+          <!-- Arrow 2: Identity signatures (Signed ID) -->
           <path class="edge-line" d="M442 115 H496" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">ID SIGS</text>
-          <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">Signed ID</text>
+          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">ID SIGS</text>
+          <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.6px;fill:var(--stop)">Signed ID</text>
           <text class="t-sub" x="469" y="135" text-anchor="middle" style="font-size:9.6px">Proves who</text>
 
           <!-- 2. Agent + MCP -->
@@ -5847,8 +5847,8 @@ privileged_order_responder = LlmAgent(
           <!-- Band 3: Green Takeaway Bar -->
           <rect class="node-good" x="28" y="480" width="864" height="70" rx="8"/>
           <text class="t-mono" x="44" y="501" style="fill:var(--good);font-size:10.8px">WHAT STAYS SAFE · AND WHY OUR ARCHITECTURE MAKES THE FIX PAINLESS</text>
-          <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Keeping wire encryption and identity</text>
-          <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">signatures inside gateways and KMS (outside Python agent code) turns post-quantum upgrades into zero agent rewrites.</text>
+          <text class="t-sub" x="44" y="521" style="font-size:12px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Keeping wire encryption and identity</text>
+          <text class="t-sub" x="44" y="539" style="font-size:12px;fill:var(--ink)">signatures inside gateways and KMS (outside Python agent code) turns post-quantum upgrades into zero agent rewrites.</text>
         </svg>
         <div class="fig-caption"><span>Figure 26A — If public-key cryptography breaks, recorded traffic can be read years later (harvest now, decrypt later, Impact 1) and forged badges pass every identity check (Impact 2). Data on disk, under AES-256, stays safe.</span></div>
       </div>
