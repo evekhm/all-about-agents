@@ -463,6 +463,64 @@
     
     </div>
   </section>
+
+  <section class="sheet" id="forensic-join">
+    <div class="sheet-h">
+      <div>
+        <span class="sec-badge">From Episode 01 · Audit</span>
+        <h2>Joining Agent Events with Database Audit Logs</h2>
+        <p>Moved here from the Episode 01 audit step: one query that links every database read to the agent turn and the person behind it, and flags anomalies.</p>
+      </div>
+    </div>
+    <div class="sheet-b">
+      <div class="post-prose">
+        </div>
+      <div class="code-card">
+        <div class="code-title">forensic_trace_join_and_anomaly.sql — Joining BigQueryAgentAnalyticsPlugin Events with 400-Day Database Audit Logs on W3C trace_id</div>
+<pre><span class="hl-c">-- Reconstructs end-to-end chain of custody (User → Agent Turn → MCP Tool → Database SQL)</span>
+<span class="hl-k">WITH</span> agent_tool_turns <span class="hl-k">AS</span> (
+  <span class="hl-k">SELECT</span>
+    trace_id,
+    invocation_id,
+    session_id,
+    user_id,
+    agent_name,
+    JSON_VALUE(content, <span class="hl-s">'$.tool_name'</span>) <span class="hl-k">AS</span> mcp_tool_name,
+    JSON_VALUE(content, <span class="hl-s">'$.tool_provenance'</span>) <span class="hl-k">AS</span> tool_provenance,
+    timestamp <span class="hl-k">AS</span> tool_timestamp
+  <span class="hl-k">FROM</span> <span class="hl-s">`prod-sec-project.security_telemetry.agent_events`</span>
+  <span class="hl-k">WHERE</span> timestamp &gt;= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), <span class="hl-k">INTERVAL</span> <span class="hl-n">24</span> HOUR)
+    <span class="hl-k">AND</span> event_type = <span class="hl-s">'TOOL_STARTING'</span>
+),
+db_data_access <span class="hl-k">AS</span> (
+  <span class="hl-k">SELECT</span>
+    REGEXP_EXTRACT(JSON_VALUE(protopayload_auditlog.requestJson, <span class="hl-s">'$.statement'</span>),
+                   <span class="hl-s">r"traceparent='00-([a-f0-9]{32})-"</span>) <span class="hl-k">AS</span> trace_id,
+    protopayload_auditlog.authenticationInfo.principalEmail <span class="hl-k">AS</span> db_principal,
+    protopayload_auditlog.methodName <span class="hl-k">AS</span> db_method,
+    JSON_VALUE(protopayload_auditlog.requestJson, <span class="hl-s">'$.statement'</span>) <span class="hl-k">AS</span> executed_sql,
+    timestamp <span class="hl-k">AS</span> db_timestamp
+  <span class="hl-k">FROM</span> <span class="hl-s">`prod-sec-project.security_telemetry.cloudaudit_googleapis_com_data_access`</span>
+  <span class="hl-k">WHERE</span> timestamp &gt;= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), <span class="hl-k">INTERVAL</span> <span class="hl-n">24</span> HOUR)
+)
+<span class="hl-k">SELECT</span>
+  a.tool_timestamp,
+  a.user_id <span class="hl-k">AS</span> verified_human_caller,
+  a.agent_name,
+  a.mcp_tool_name,
+  a.tool_provenance,
+  d.db_principal,
+  d.executed_sql,
+  a.trace_id
+<span class="hl-k">FROM</span> agent_tool_turns <span class="hl-k">AS</span> a
+<span class="hl-k">INNER</span> <span class="hl-k">JOIN</span> db_data_access <span class="hl-k">AS</span> d
+  <span class="hl-k">USING</span> (trace_id)
+<span class="hl-k">ORDER</span> <span class="hl-k">BY</span> a.tool_timestamp <span class="hl-k">DESC</span>;</pre>
+      </div>
+      <div>
+      </div>
+    </div>
+  </section>
 </main>
 <script>
 document.getElementById("theme-toggle").addEventListener("click", function() {
