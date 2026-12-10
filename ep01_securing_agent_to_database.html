@@ -5711,7 +5711,7 @@ privileged_order_responder = LlmAgent(
       </div>
     </div>
     <div class="sheet-b">
-      <div class="post-prose"><div class="closes answer-brief" id="part-pqc-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Turn on hybrid post-quantum TLS now. Keep every piece of cryptography in proxies and key services, so the rest of the upgrade is a setting and a key rotation.</p></div></div>
+      <div class="post-prose"><div class="closes answer-brief" id="part-pqc-takeaway" style="margin-top:0;"><p><b>Takeaway.</b> Hybrid post-quantum TLS already protects most traffic into Google Cloud. Because this design keeps cryptography out of agent code, the rest of the upgrade happens in proxies and key services, not in the agent.</p></div></div>
       <div class="post-prose">
         <h3 id="pqc-crypto-agility">Cryptographic Agility and Post-Quantum Readiness (PQC)</h3>
         <p>
@@ -5724,14 +5724,14 @@ privileged_order_responder = LlmAgent(
           Every security boundary in this architecture depends on classical public-key cryptography (such as RSA and ECDSA) for two jobs on the wire:
         </p>
         <ol>
-          <li><strong>Lock 1, hiding data on the wire (TLS and mTLS):</strong> Before Alice's browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a secret session key, so no one watching the network can read customer rows.</li>
-          <li><strong>Lock 2, checking ID badges (tokens and certificates):</strong> every identity check trusts a digital signature: the user's sign-in token from the identity provider, the one-tool token from the token service, and the agent's certificate from its certificate authority.</li>
+          <li><strong>Wire encryption (TLS and mTLS):</strong> Before Alice's browser talks to the Ingress Gate, or the agent talks to MCP Toolbox, both sides run a public-key handshake to agree on a secret session key, so no one watching the network can read customer rows.</li>
+          <li><strong>Identity signatures (tokens and certificates):</strong> every identity check trusts a digital signature: the user's sign-in token from the identity provider, the one-tool token from the token service, and the agent's certificate from its certificate authority.</li>
         </ol>
         <p>
-          Figure 26A shows the two direct ways this hits our architecture if either lock fails:
+          Figure 26A shows the two direct ways this hits our architecture if either one fails:
         </p>
         <ul>
-          <li><strong>Impact 1, harvest now, decrypt later (HNDL):</strong> copying encrypted traffic is cheap and silent, and the attacker can wait until the key exchange can be broken. Records that must stay secret for 10 to 20 years are exposed from the day they cross the wire. Hybrid post-quantum TLS 1.3 protects traffic from now on; data on disk uses <strong>AES-256</strong>, which stays strong.</li>
+          <li><strong>Impact 1, harvest now, decrypt later (HNDL):</strong> copying encrypted traffic is cheap and silent, and the attacker can wait until the key exchange can be broken. Records that must stay secret for 10 to 20 years are exposed from the day they cross the wire. Hybrid post-quantum TLS 1.3 protects new traffic; data on disk uses <strong>AES-256</strong>, which stays strong.</li>
           <li><strong>Impact 2, forged ID badges:</strong> an attacker who can forge signatures can mint a token that says <code>sub=ceo@corp.com</code>, or a fake agent certificate. Every gate accepts it, and row-level security serves the CEO's rows, with zero misconfigurations.</li>
         </ul>
       </div>
@@ -5758,8 +5758,8 @@ privileged_order_responder = LlmAgent(
 
           <!-- Arrow 1: Lock 1 (TLS) -->
           <path class="edge-line" d="M190 115 H244" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 1</text>
-          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">TLS wire</text>
+          <text class="t-mono" x="217" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">WIRE TLS</text>
+          <text class="t-sub" x="217" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">Encrypts</text>
           <text class="t-sub" x="217" y="135" text-anchor="middle" style="font-size:9.6px">Hides rows</text>
 
           <!-- Auth Gateways -->
@@ -5773,7 +5773,7 @@ privileged_order_responder = LlmAgent(
 
           <!-- Arrow 2: Lock 2 (Signed ID) -->
           <path class="edge-line" d="M442 115 H496" style="stroke:var(--stop);stroke-width:2.2" marker-end="url(#arr-brk-stop)"/>
-          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">LOCK 2</text>
+          <text class="t-mono" x="469" y="91" text-anchor="middle" style="font-size:10px;fill:var(--stop)">ID SIGS</text>
           <text class="t-sub" x="469" y="104" text-anchor="middle" style="font-size:9.8px;fill:var(--stop)">Signed ID</text>
           <text class="t-sub" x="469" y="135" text-anchor="middle" style="font-size:9.6px">Proves who</text>
 
@@ -5802,7 +5802,7 @@ privileged_order_responder = LlmAgent(
           <!-- Band 2: Two side-by-side Concrete Failure Paths -->
           <!-- Left Card: Impact 1 (Wire Confidentiality / HNDL) -->
           <rect class="node-bad" x="28" y="196" width="422" height="270" rx="10"/>
-          <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · LOCK 1 BREAKS (WIRE TRAFFIC)</text>
+          <text class="t-mono" x="44" y="219" style="fill:var(--stop);font-size:11px">IMPACT 1 · WIRE ENCRYPTION BREAKS (TLS)</text>
           <text class="t-title" x="44" y="242" style="font-size:15px">Harvest Now, Decrypt Later (HNDL)</text>
           <text class="t-sub" x="44" y="261" style="font-size:11.6px">Why: cheap to store now; secrets stay sensitive for years</text>
 
@@ -5824,7 +5824,7 @@ privileged_order_responder = LlmAgent(
 
           <!-- Right Card: Impact 2 (Forged ID Badges / Identity Collapse) -->
           <rect class="node-bad" x="470" y="196" width="422" height="270" rx="10"/>
-          <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · LOCK 2 BREAKS (SIGNED BADGES)</text>
+          <text class="t-mono" x="486" y="219" style="fill:var(--stop);font-size:11px">IMPACT 2 · IDENTITY SIGNATURES BREAK</text>
           <text class="t-title" x="486" y="242" style="font-size:15px">Forged ID Badges Bypass Every Check</text>
           <text class="t-sub" x="486" y="261" style="font-size:11.6px">Breaks tenant isolation even with zero config bugs</text>
 
@@ -5847,8 +5847,8 @@ privileged_order_responder = LlmAgent(
           <!-- Band 3: Green Takeaway Bar -->
           <rect class="node-good" x="28" y="480" width="864" height="70" rx="8"/>
           <text class="t-mono" x="44" y="501" style="fill:var(--good);font-size:10.8px">WHAT STAYS SAFE · AND WHY OUR ARCHITECTURE MAKES THE FIX PAINLESS</text>
-          <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Because Figure 4 keeps Lock 1 and Lock 2</text>
-          <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">inside gateways and KMS (outside Python agent code), upgrading to quantum-safe locks requires zero agent rewrites.</text>
+          <text class="t-sub" x="44" y="521" style="font-size:12.2px;fill:var(--ink)">Database disk encryption uses AES-256 (symmetric math), which stays strong. Keeping wire encryption and identity</text>
+          <text class="t-sub" x="44" y="539" style="font-size:12.2px;fill:var(--ink)">signatures inside gateways and KMS (outside Python agent code) turns post-quantum upgrades into zero agent rewrites.</text>
         </svg>
         <div class="fig-caption"><span>Figure 26A — If public-key cryptography breaks, recorded traffic can be read years later (harvest now, decrypt later, Impact 1) and forged badges pass every identity check (Impact 2). Data on disk, under AES-256, stays safe.</span></div>
       </div>
@@ -5858,14 +5858,14 @@ privileged_order_responder = LlmAgent(
           <strong>Why keeping cryptography outside agent code pays off twice:</strong> it keeps credentials away from a prompt-injected model today, and it turns tomorrow's algorithm upgrade into a proxy setting and a key rotation.
         </div>
         <p>
-          Figure 26B shows this <strong>cryptographic agility</strong> in practice: managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> handle the algorithms, so the Python agent code stays the same. Readiness splits into what works today and what waits on identity standards:
+          Figure 26B shows this <strong>cryptographic agility</strong> in practice: managed load balancers, BoringSSL-backed Envoy sidecars, Cloud KMS, and <a href="https://developers.google.com/tink" target="_blank" rel="noopener">Google Tink</a> handle the algorithms, so the Python agent code stays the same. Here is where things stand:
         </p>
         <ul>
-          <li><strong>Live today:</strong> <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">hybrid post-quantum TLS 1.3</a> (<code>X25519MLKEM768</code>) already runs on <code>*.googleapis.com</code>, Google Cloud load balancers, and Chrome.</li>
-          <li><strong>Waiting on standards:</strong> <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener"><code>ML-KEM</code></a>, <code>ML-DSA</code>, and <code>SLH-DSA</code> are available in Cloud KMS, BoringSSL, and Tink, but sign-in tokens and agent certificates switch only when identity providers and token standards do. Keep proxies, SDKs, and key rotation current so that switch is a setting.</li>
+          <li><strong>Wire encryption is already post-quantum at most Google Cloud front doors.</strong> A <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">hybrid TLS 1.3 handshake</a> (<code>X25519MLKEM768</code>) runs the classical <code>X25519</code> and the post-quantum <code>ML-KEM</code> together, so recorded traffic stays private unless both are broken. Google Cloud load balancers have used it by default since October 2026 for the connection from the client, and <code>*.googleapis.com</code> and Chrome support it too. A connection gets it only when both ends support it; older clients and proxies fall back to classical TLS, and the hop from the load balancer to the backend still uses classical key exchange.</li>
+          <li><strong>Identity signatures are waiting on standards.</strong> <a href="https://docs.cloud.google.com/kms/docs/algorithms" target="_blank" rel="noopener"><code>ML-KEM</code></a>, <code>ML-DSA</code>, and <code>SLH-DSA</code> are available in Cloud KMS, BoringSSL, and Tink, but sign-in tokens and agent certificates switch only when identity providers and token standards do. In this design those checks run in proxies and key services, so the switch lands there.</li>
         </ul>
         <p>
-          <strong>Where rollouts break.</strong> Post-quantum keys and signatures are much larger. Test for four failure modes:
+          <strong>Where rollouts break.</strong> Post-quantum keys and signatures are much larger, and four failure modes come from that:
         </p>
         <ul>
           <li><strong>Bigger TLS handshakes:</strong> the hybrid key share adds about 1.2 KB, splitting the first handshake message across packets; some older firewalls drop it.</li>
@@ -5874,14 +5874,8 @@ privileged_order_responder = LlmAgent(
           <li><strong>Old connectors:</strong> TLS 1.2-only drivers and MCP servers can't negotiate hybrid TLS 1.3.</li>
         </ul>
         <p>
-          Google Cloud plans to finish its own move by 2029; you own the clients, identity providers, proxies, and connectors. Four steps (see the <a href="https://cloud.google.com/security/resources/post-quantum-cryptography" target="_blank" rel="noopener">Google Cloud Post-Quantum Cryptography Hub</a> and <a href="https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls" target="_blank" rel="noopener">post-quantum TLS docs</a>):
+          Google Cloud plans to finish its own move by 2029. Clients, identity providers, proxies, and connectors stay with the customer; the <a href="https://cloud.google.com/security/resources/post-quantum-cryptography" target="_blank" rel="noopener">Google Cloud Post-Quantum Cryptography Hub</a> has the timeline and Google's guidance.
         </p>
-        <ol>
-          <li><strong>Inventory your cryptography:</strong> list keys, certificates, algorithms, and token issuers (a cryptographic bill of materials).</li>
-          <li><strong>Turn on hybrid TLS 1.3</strong> on clients and Envoy, and enforce TLS 1.3 by organization policy.</li>
-          <li><strong>Keep libraries current</strong> (SDKs, Envoy, Tink) so signing migrations become routine key rotations.</li>
-          <li><strong>Test early</strong> against Google Cloud's quantum-safe endpoints (playbooks on the <a href="https://cloud.google.com/security/resources/post-quantum-cryptography" target="_blank" rel="noopener">PQC Hub</a>).</li>
-        </ol>
       </div>
 
       <div class="diagram-frame" id="fig-pqc-wire">
@@ -5985,23 +5979,23 @@ privileged_order_responder = LlmAgent(
 
           <!-- Band 3: Shared Responsibility & 4 Customer Steps -->
           <rect x="28" y="448" width="864" height="80" rx="8" style="fill:var(--panel-2);stroke:var(--good);stroke-width:1.5"/>
-          <text class="t-mono" x="42" y="468" style="fill:var(--good);font-size:10.5px">SHARED RESPONSIBILITY · GOOGLE CLOUD TARGETS 2029 ACROSS IN-SCOPE SERVICES · FOUR CUSTOMER STEPS:</text>
+          <text class="t-mono" x="42" y="468" style="fill:var(--good);font-size:10.5px">SHARED RESPONSIBILITY · GOOGLE CLOUD TARGETS 2029 ACROSS IN-SCOPE SERVICES · WHAT STAYS WITH THE CUSTOMER:</text>
 
           <rect class="node-card" x="42" y="478" width="201" height="40" rx="5"/>
-          <text class="t-sub" x="52" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">1. Map CBOM</text>
-          <text class="t-sub" x="52" y="511" style="font-size:11px">Asset Inventory &amp; KMS</text>
+          <text class="t-sub" x="52" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">Crypto inventory</text>
+          <text class="t-sub" x="52" y="511" style="font-size:11px">Keys, certs &amp; issuers</text>
 
           <rect class="node-card" x="253" y="478" width="201" height="40" rx="5"/>
-          <text class="t-sub" x="263" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">2. Enforce TLS 1.3</text>
-          <text class="t-sub" x="263" y="511" style="font-size:11px">Hybrid X25519MLKEM768</text>
+          <text class="t-sub" x="263" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">Client TLS</text>
+          <text class="t-sub" x="263" y="511" style="font-size:11px">Hybrid needs both ends</text>
 
           <rect class="node-card" x="464" y="478" width="201" height="40" rx="5"/>
-          <text class="t-sub" x="474" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">3. Stay Crypto-Agile</text>
+          <text class="t-sub" x="474" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">Libraries</text>
           <text class="t-sub" x="474" y="511" style="font-size:11px">SDKs, Envoy, Tink &amp; HPKE</text>
 
           <rect class="node-card" x="675" y="478" width="201" height="40" rx="5"/>
-          <text class="t-sub" x="685" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">4. Test Early</text>
-          <text class="t-sub" x="685" y="511" style="font-size:11px">PQ APIs &amp; load balancers</text>
+          <text class="t-sub" x="685" y="495" style="font-weight:700;fill:var(--ink);font-size:12px">Size limits</text>
+          <text class="t-sub" x="685" y="511" style="font-size:11px">Firewalls, headers &amp; pins</text>
         </svg>
         <div class="fig-caption"><span>Figure 26B — TLS, mTLS, and token checks live in managed load balancers, Envoy (BoringSSL), Cloud KMS, and Tink, so the post-quantum upgrade happens there and the Python agent code stays the same.</span></div>
       </div>
